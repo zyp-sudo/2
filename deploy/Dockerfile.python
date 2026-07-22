@@ -23,6 +23,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # ---- application code -------------------------------------------------------
 COPY app/ /app/app/
+# ETL/admin operations need the deployment scripts and their source datasets.
+COPY scripts/ /app/scripts/
+COPY data/ /app/data/
 
 # ---- runtime user -----------------------------------------------------------
 RUN chown -R xh:xh /app

@@ -41,9 +41,12 @@ const assessmentSamples=():Assessment[]=>[
   {id:"sample-anonymous",createdAt:new Date(Date.now()-130*60000).toISOString(),jobId:"frontend",jobTitle:"资深前端工程师",candidateName:"匿名候选人",score:82,matchLevel:"样本 · 良好匹配",radar:{technical:86,experience:74,collaboration:86,education:76,softSkills:84},experienceMatch:{relevance:84,alignment:78},skillGaps:["大型前端架构","性能监控"],highlights:["React、TypeScript 和可视化技能匹配","团队协作证据较完整"]},
 ];
 const history: Assessment[] = assessmentSamples();
-const projectRoot = path.resolve(process.cwd(), "..");
-const hrStatePath = path.join(projectRoot, "data", "hr_state.json");
-const databasePath = path.join(process.cwd(),"data","talentmatch.sqlite");
+// Local development reads ../data. Containers can point this at a read-only
+// reference-data mount and keep mutable state in a separate persistent volume.
+const projectRoot = process.env.TALENTMATCH_PROJECT_ROOT || path.resolve(process.cwd(), "..");
+const runtimeDataDir = process.env.TALENTMATCH_RUNTIME_DIR || path.join(process.cwd(), "data");
+const hrStatePath = path.join(runtimeDataDir, "hr_state.json");
+const databasePath = path.join(runtimeDataDir, "talentmatch.sqlite");
 mkdirSync(path.dirname(databasePath),{recursive:true});
 const database=new DatabaseSync(databasePath);
 database.exec("CREATE TABLE IF NOT EXISTS trend_snapshots (id INTEGER PRIMARY KEY AUTOINCREMENT, job_id TEXT NOT NULL, fetched_at TEXT NOT NULL, payload_json TEXT NOT NULL)");

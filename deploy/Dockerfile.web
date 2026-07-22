@@ -44,7 +44,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /build/dist/ ./dist/
 
 # Non-root user
-RUN chown -R xh:xh /app
+RUN mkdir -p /app/runtime-data && chown -R xh:xh /app
 USER xh
 
 # ---- health check -----------------------------------------------------------

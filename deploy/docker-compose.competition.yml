@@ -22,7 +22,7 @@ services:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-password}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-job_kg}
     ports:
-      - "${MYSQL_PORT:-3307}:3306"
+      - "127.0.0.1:${MYSQL_PORT:-3307}:3306"
     volumes:
       - comp_mysql_data:/var/lib/mysql
     healthcheck:
@@ -40,8 +40,8 @@ services:
       NEO4J_server_memory_heap_initial__size: 512m
       NEO4J_server_memory_heap_max__size: 1G
     ports:
-      - "${NEO4J_HTTP_PORT:-7474}:7474"
-      - "${NEO4J_BOLT_PORT:-7687}:7687"
+      - "127.0.0.1:${NEO4J_HTTP_PORT:-7474}:7474"
+      - "127.0.0.1:${NEO4J_BOLT_PORT:-7687}:7687"
     volumes:
       - comp_neo4j_data:/data
     healthcheck:
@@ -60,7 +60,7 @@ services:
       xpack.security.enrollment.enabled: "false"
       ES_JAVA_OPTS: -Xms512m -Xmx512m
     ports:
-      - "${ES_PORT:-9200}:9200"
+      - "127.0.0.1:${ES_PORT:-9200}:9200"
     volumes:
       - comp_elasticsearch_data:/usr/share/elasticsearch/data
     healthcheck:
@@ -112,8 +112,8 @@ services:
       ETCD_ENDPOINTS: milvus-etcd:2379
       MINIO_ADDRESS: milvus-minio:9000
     ports:
-      - "${MILVUS_PORT:-19530}:19530"
-      - "${MILVUS_WEBUI_PORT:-9091}:9091"
+      - "127.0.0.1:${MILVUS_PORT:-19530}:19530"
+      - "127.0.0.1:${MILVUS_WEBUI_PORT:-9091}:9091"
     volumes:
       - comp_milvus_data:/var/lib/milvus
     depends_on:
@@ -152,8 +152,13 @@ services:
       MILVUS_TOKEN: ${MILVUS_TOKEN:-}
       # Java proxy
       JAVA_BACKEND_URL: http://java:8081
+      COMPANY_AGENT_ENABLED: ${COMPANY_AGENT_ENABLED:-false}
+      COMPANY_AGENT_BASE_URL: ${COMPANY_AGENT_BASE_URL:-}
+      COMPANY_AGENT_API_KEY: ${COMPANY_AGENT_API_KEY:-}
+      COMPANY_AGENT_TIMEOUT_SECONDS: ${COMPANY_AGENT_TIMEOUT_SECONDS:-30}
+      COMPANY_AGENT_MAX_RETRIES: ${COMPANY_AGENT_MAX_RETRIES:-1}
     ports:
-      - "${STORAGE_API_PORT:-8080}:8080"
+      - "127.0.0.1:${STORAGE_API_PORT:-8080}:8080"
     depends_on:
       mysql:
         condition: service_healthy
@@ -180,7 +185,7 @@ services:
     environment:
       BACKEND_PORT: "8081"
     ports:
-      - "${JAVA_API_PORT:-8081}:8081"
+      - "127.0.0.1:${JAVA_API_PORT:-8081}:8081"
     # CSV data mounted read-only — data is included in image as fallback,
     # but bind-mount supplies live files for the competition demo.
     volumes:
@@ -208,9 +213,14 @@ services:
       AI_PROVIDER: ${AI_PROVIDER:-google}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
       AI_BASE_URL: ${AI_BASE_URL:-}
-      APP_URL: http://localhost:3000
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      TALENTMATCH_PROJECT_ROOT: /app/reference-root
+      TALENTMATCH_RUNTIME_DIR: /app/runtime-data
+    volumes:
+      - ../data:/app/reference-root/data:ro
+      - comp_web_runtime_data:/app/runtime-data
     ports:
-      - "${WEB_PORT:-3000}:3000"
+      - "${WEB_BIND_IP:-0.0.0.0}:${WEB_PORT:-3000}:3000"
     depends_on:
       python:
         condition: service_healthy
@@ -233,3 +243,4 @@ volumes:
   comp_milvus_etcd_data:
   comp_milvus_minio_data:
   comp_milvus_data:
+  comp_web_runtime_data:
