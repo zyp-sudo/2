@@ -15,6 +15,7 @@ initiate network activity.
 from __future__ import annotations
 
 import email.utils as _email_utils
+import errno as _errno
 import json as _json
 import math as _math
 import urllib.error as _urllib_error
@@ -143,7 +144,7 @@ def default_executor(request: AdapterRequest, timeout: float) -> tuple[int, Mapp
             url = f"{url}{sep}{encoded}"
         data_bytes = None
     else:  # POST
-        if request.body:
+        if request.body is not None:
             serializable = _to_json_serializable(request.body)
             data_bytes = _json.dumps(serializable).encode("utf-8")
             if _existing_ct is None:
@@ -219,14 +220,52 @@ def _validate_finite_positive(value: float, name: str) -> None:
 
 # ── Exception classification ─────────────────────────────────────────────────
 
-# Only these exception types trigger a retry (and their subclasses).
-# ValueError, TypeError, json.JSONDecodeError, RuntimeError, etc. are NOT retryable.
-_RETRYABLE_EXCEPTIONS: tuple = (TimeoutError, ConnectionError, OSError)
+# Transient network errno values — only these justify a retry for a bare OSError.
+# Errno values are platform-independent; the errno module defines Windows
+# constants (e.g. WSAECONNRESET) under the POSIX names.
+_NETWORK_ERRNOS: frozenset = frozenset(
+    e
+    for e in (
+        getattr(_errno, "ECONNRESET", None),
+        getattr(_errno, "ECONNABORTED", None),
+        getattr(_errno, "ECONNREFUSED", None),
+        getattr(_errno, "ENETUNREACH", None),
+        getattr(_errno, "ENETDOWN", None),
+        getattr(_errno, "ENETRESET", None),
+        getattr(_errno, "EHOSTUNREACH", None),
+        getattr(_errno, "EHOSTDOWN", None),
+        getattr(_errno, "ETIMEDOUT", None),
+    )
+    if e is not None
+)
 
 
 def _is_retryable_exception(exc: Exception) -> bool:
-    """Return True only for timeout / connection / IO-level transport failures."""
-    return isinstance(exc, _RETRYABLE_EXCEPTIONS)
+    """Return True only for timeout / connection / URL-level transport failures.
+
+    Retryable:
+      - TimeoutError and ConnectionError (and their subclasses) — always network
+      - urllib.error.URLError (and subclasses) — wraps network-level urlopen failures
+      - Bare OSError whose errno is in the network-errno whitelist
+
+    NOT retryable (single attempt, no sleep, immediate fail):
+      - FileNotFoundError, PermissionError — local filesystem errors
+      - Any OSError without a recognised network errno
+      - ValueError, TypeError, RuntimeError, JSON errors
+    """
+    # TimeoutError / ConnectionError are always network transport failures
+    if isinstance(exc, (TimeoutError, ConnectionError)):
+        return True
+    # urllib.error.URLError wraps network-level failures; always retryable
+    if isinstance(exc, _urllib_error.URLError):
+        return True
+    # For other OSError subclasses, only retry on recognised network errno
+    if isinstance(exc, OSError):
+        errno_val = getattr(exc, "errno", None)
+        if errno_val is not None and errno_val in _NETWORK_ERRNOS:
+            return True
+        return False
+    return False
 
 
 # ── Retry-After parsing ──────────────────────────────────────────────────────

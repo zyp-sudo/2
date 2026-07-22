@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json as _json
 import math as _math
+import urllib.error as _urllib_error
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from types import MappingProxyType
@@ -316,10 +317,13 @@ class TestRetryOnTransportException:
             fetch_raw(req, executor=exe, policy=RetryPolicy(max_attempts=3), sleep=FakeSleep())
         assert len(exe.calls) == 3
 
-    def test_oserror_retries(self) -> None:
-        """R1: OSError (urllib.error.URLError base) is retryable."""
+    def test_oserror_with_network_errno_retries(self) -> None:
+        """R2: OSError with recognised network errno (ECONNREFUSED) IS retryable."""
         fake_sleep = FakeSleep()
-        exe = FakeExecutor(responses=[OSError("network unreachable"), _ok_response()])
+        import errno
+        net_err = OSError("connection refused")
+        net_err.errno = getattr(errno, "ECONNREFUSED", 111)
+        exe = FakeExecutor(responses=[net_err, _ok_response()])
         req = _make_request()
         result = fetch_raw(req, executor=exe, policy=RetryPolicy(max_attempts=3), sleep=fake_sleep)
         assert result.status == 200
@@ -411,6 +415,89 @@ class TestNonRetryableExceptions:
         except TransportError as e:
             msg = str(e)
             assert "sk-abcdefgh" not in msg
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# 5c. R2: Narrowed retryable exceptions — local I/O errors must NOT retry
+# ═══════════════════════════════════════════════════════════════════════════════
+
+
+class TestR2NonRetryableLocalErrors:
+    """R2: FileNotFoundError, PermissionError, bare OSError → 1 call, 0 sleep, fast fail."""
+
+    def test_filenotfounderror_no_retry_does_not_consume_success(self) -> None:
+        """R2: FileNotFoundError → 1 call only, must NOT consume the second success response."""
+        fake_sleep = FakeSleep()
+        exe = FakeExecutor(responses=[FileNotFoundError("no such file"), _ok_response()])
+        req = _make_request()
+        try:
+            fetch_raw(req, executor=exe, policy=RetryPolicy(max_attempts=5), sleep=fake_sleep)
+        except TransportError as e:
+            assert len(exe.calls) == 1  # only 1 call — no retry
+            assert len(fake_sleep.delays) == 0
+            assert e.__cause__ is not None
+            assert isinstance(e.__cause__, FileNotFoundError)
+            assert "after 1 attempt" in str(e)
+            # The success response must still be queued — proof it was NOT consumed
+            assert len(exe.responses) == 1
+            assert exe.responses[0] == _ok_response()
+
+    def test_permissionerror_no_retry(self) -> None:
+        """R2: PermissionError → 1 call, 0 sleep."""
+        fake_sleep = FakeSleep()
+        exe = FakeExecutor(responses=[PermissionError("permission denied"), _ok_response()])
+        req = _make_request()
+        try:
+            fetch_raw(req, executor=exe, policy=RetryPolicy(max_attempts=3), sleep=fake_sleep)
+        except TransportError:
+            assert len(exe.calls) == 1
+            assert len(fake_sleep.delays) == 0
+
+    def test_bare_oserror_no_network_errno_no_retry(self) -> None:
+        """R2: Bare OSError without a network errno → 1 call, 0 sleep (not retryable)."""
+        fake_sleep = FakeSleep()
+        exe = FakeExecutor(responses=[OSError("unknown error"), _ok_response()])
+        req = _make_request()
+        try:
+            fetch_raw(req, executor=exe, policy=RetryPolicy(max_attempts=3), sleep=fake_sleep)
+        except TransportError:
+            assert len(exe.calls) == 1
+            assert len(fake_sleep.delays) == 0
+
+
+class TestR2RetryableNetworkExceptions:
+    """R2: TimeoutError, ConnectionError, URLError remain retryable with backoff."""
+
+    def test_urlerror_retries_then_succeeds(self) -> None:
+        """R2: urllib.error.URLError is retryable — retry happens, then success."""
+        fake_sleep = FakeSleep()
+        exe = FakeExecutor(responses=[
+            _urllib_error.URLError("temporary network error"),
+            _ok_response(),
+        ])
+        req = _make_request()
+        result = fetch_raw(req, executor=exe, policy=RetryPolicy(max_attempts=3), sleep=fake_sleep)
+        assert result.status == 200
+        assert len(exe.calls) == 2  # 1 failure + 1 success
+        assert len(fake_sleep.delays) == 1
+
+    def test_timeouterror_still_retries(self) -> None:
+        """R2: TimeoutError remains retryable (regression guard)."""
+        fake_sleep = FakeSleep()
+        exe = FakeExecutor(responses=[TimeoutError("timeout"), _ok_response()])
+        req = _make_request()
+        result = fetch_raw(req, executor=exe, policy=RetryPolicy(max_attempts=3), sleep=fake_sleep)
+        assert result.status == 200
+        assert len(exe.calls) == 2
+
+    def test_connectionerror_still_retries(self) -> None:
+        """R2: ConnectionError remains retryable (regression guard)."""
+        fake_sleep = FakeSleep()
+        exe = FakeExecutor(responses=[ConnectionError("refused"), _ok_response()])
+        req = _make_request()
+        result = fetch_raw(req, executor=exe, policy=RetryPolicy(max_attempts=3), sleep=fake_sleep)
+        assert result.status == 200
+        assert len(exe.calls) == 2
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -930,6 +1017,69 @@ class TestDefaultExecutorPost:
 
         request_obj = mock_urlopen.call_args[0][0]
         assert request_obj.get_header("Content-type") == "application/x-custom"
+
+
+class TestR2EmptyJsonBody:
+    """R2: POST body={} must be distinguished from body=None."""
+
+    def test_post_empty_dict_body_sends_json(self) -> None:
+        """R2: POST body={} → one urlopen call, data=b'{}', Content-Type set."""
+        mock_urlopen = MagicMock()
+        mock_resp = MagicMock()
+        mock_resp.getcode.return_value = 200
+        mock_resp.geturl.return_value = "https://test.invalid/api"
+        mock_resp.headers = MagicMock()
+        mock_resp.headers.items.return_value = []
+        mock_resp.read.return_value = b'{"ok":1}'
+        mock_urlopen.return_value.__enter__.return_value = mock_resp
+
+        req = _make_request(method="POST", body={})
+        with patch("urllib.request.urlopen", mock_urlopen):
+            default_executor(req, 10.0)
+
+        assert mock_urlopen.call_count == 1
+        request_obj = mock_urlopen.call_args[0][0]
+        assert request_obj.data is not None
+        assert request_obj.data.decode("utf-8") == "{}"
+        assert request_obj.get_header("Content-type") == "application/json; charset=utf-8"
+
+    def test_post_body_none_no_data(self) -> None:
+        """R2: POST body=None → data is None, no Content-Type forced."""
+        mock_urlopen = MagicMock()
+        mock_resp = MagicMock()
+        mock_resp.getcode.return_value = 200
+        mock_resp.geturl.return_value = "https://test.invalid/api"
+        mock_resp.headers = MagicMock()
+        mock_resp.headers.items.return_value = []
+        mock_resp.read.return_value = b'{"ok":1}'
+        mock_urlopen.return_value.__enter__.return_value = mock_resp
+
+        req = _make_request(method="POST", body=None)
+        with patch("urllib.request.urlopen", mock_urlopen):
+            default_executor(req, 10.0)
+
+        assert mock_urlopen.call_count == 1
+        request_obj = mock_urlopen.call_args[0][0]
+        assert request_obj.data is None
+
+    def test_post_empty_dict_with_existing_ct_respected(self) -> None:
+        """R2: POST body={} with existing Content-Type → not overwritten."""
+        mock_urlopen = MagicMock()
+        mock_resp = MagicMock()
+        mock_resp.getcode.return_value = 200
+        mock_resp.geturl.return_value = "https://test.invalid/api"
+        mock_resp.headers = MagicMock()
+        mock_resp.headers.items.return_value = []
+        mock_resp.read.return_value = b'{"ok":1}'
+        mock_urlopen.return_value.__enter__.return_value = mock_resp
+
+        req = _make_request(method="POST", body={}, headers={"Content-Type": "application/x-custom"})
+        with patch("urllib.request.urlopen", mock_urlopen):
+            default_executor(req, 10.0)
+
+        request_obj = mock_urlopen.call_args[0][0]
+        assert request_obj.get_header("Content-type") == "application/x-custom"
+        assert request_obj.data.decode("utf-8") == "{}"
 
 
 class TestDefaultExecutorUnsupportedMethod:
