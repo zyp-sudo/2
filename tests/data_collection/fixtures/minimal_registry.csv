@@ -1,0 +1,5 @@
+sourceId,sourceName,sourceType,status,baseUrl,collectionMethod,updateFrequency,trustWeight,licenseNote
+test_active,Test Active Source,official_enterprise_api,active,https://test-active.invalid/api,public_api,daily,0.90,Test active source - fixture only.
+test_supported,Test Supported Source,local_file_import,supported,file://data/imports/,csv_import,on_demand,0.75,Test supported source - fixture only.
+test_planned,Test Planned Source,public_employment_service,planned,https://planned.invalid/,public_site,daily,0.88,Test planned source - fixture only.
+test_disabled,Test Disabled Source,remote_job_board_api,disabled_foreign,https://disabled.invalid/api,public_api,disabled,0.84,Test disabled_foreign source - fixture only.

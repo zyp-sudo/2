@@ -1,0 +1,35 @@
+{
+  "Data": {
+    "Posts": [
+      {
+        "PostId": "fixture-tc-001",
+        "RecruitPostName": "Senior Backend Engineer",
+        "ComName": "Tencent",
+        "BGName": "CSIG",
+        "ProductName": "Tencent Cloud",
+        "CategoryName": "Engineering",
+        "LocationName": "Shenzhen",
+        "RequireWorkYearsName": "5-10 Years",
+        "LastUpdateTime": "2026-07-15",
+        "Responsibility": "Design and implement cloud-native backend services",
+        "Requirement": "Proficient in Java, Go, Kubernetes",
+        "PostURL": "http://careers.tencent.com/jobdesc.html?postId=fixture-tc-001"
+      },
+      {
+        "PostId": "fixture-tc-002",
+        "RecruitPostName": "AI Research Scientist",
+        "ComName": "",
+        "BGName": "TEG",
+        "ProductName": "",
+        "CategoryName": "Research",
+        "LocationName": "Beijing",
+        "RequireWorkYearsName": "",
+        "LastUpdateTime": "2026-07-10",
+        "Responsibility": "Research on large language models and NLP",
+        "Requirement": "PhD in CS, deep learning, PyTorch, NLP expertise",
+        "PostURL": ""
+      }
+    ],
+    "Count": 2
+  }
+}
