@@ -1,0 +1,4 @@
+# Keep hashed text fixtures byte-stable across platforms.
+adapters/*.html text eol=lf
+adapters/*.json text eol=lf
+minimal_registry.csv text eol=lf
