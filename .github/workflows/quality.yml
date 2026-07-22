@@ -14,7 +14,9 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements-dev.txt
-      - run: python -m pytest
+      - run: python -B -m pytest
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
       - run: python scripts/evaluate_accuracy.py --output /tmp/accuracy_report.json
       - run: python scripts/evaluate_holdout.py --output /tmp/accuracy_holdout_report.json --min-skill-f1 0.6 --min-category-accuracy 0.6
 
