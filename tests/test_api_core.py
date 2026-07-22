@@ -85,7 +85,10 @@ def teardown_function():
     app.dependency_overrides.clear()
 
 
-def test_fastapi_search_analysis_storage_happy_paths():
+def test_fastapi_search_analysis_storage_happy_paths(monkeypatch):
+    """Mock only Milvus health; all other deps use FakeES / FakeMySQL / FakeGraph via overrides."""
+    monkeypatch.setattr("app.api.routes.storage.TalentVectorStore.health", lambda _self: None)
+
     client = _client()
     assert client.get("/api/search/jobs?keyword=Python").json()["total"] == 1
     assert client.get("/api/analysis/skills?size=2").json()["hot_skills"][0]["count"] == 2
