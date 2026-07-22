@@ -17,7 +17,7 @@ RUN npm ci
 COPY tsconfig.json vite.config.ts index.html ./
 COPY server.ts ./
 COPY src/ ./src/
-COPY assets/ ./assets/
+COPY public/ ./public/
 
 # Build: vite produces dist/ (SPA), esbuild bundles server.ts → dist/server.cjs
 RUN npm run build

@@ -1,5 +1,7 @@
 # XH-202621 TalentMatch — Competition Deployment
 
+> 阿里云 Ubuntu 生产部署请阅读 [ALIYUN_UBUNTU_DOCKER.md](./ALIYUN_UBUNTU_DOCKER.md)。
+
 ## Quick Start
 
 ```bash
