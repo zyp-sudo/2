@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from types import MappingProxyType
 from typing import Any, Dict, List, Optional
-from unittest.mock import patch
+from unittest.mock import patch, MagicMock
 
 import pytest
 
@@ -24,6 +24,7 @@ from scripts.data_collection.transport import (
     fetch,
     FetchExecutor,
     default_executor,
+    _to_json_serializable,
 )
 
 
@@ -119,6 +120,12 @@ class TestRetryPolicyValid:
         p = RetryPolicy(base_backoff=0.0)
         assert p.base_backoff == 0.0
 
+    def test_both_backoffs_zero(self) -> None:
+        """R1: base_backoff=0 and max_backoff=0 is legal (zero-sleep policy)."""
+        p = RetryPolicy(base_backoff=0.0, max_backoff=0.0)
+        assert p.base_backoff == 0.0
+        assert p.max_backoff == 0.0
+
 
 class TestRetryPolicyInvalid:
     def test_attempts_zero(self) -> None:
@@ -171,7 +178,6 @@ class TestRetryPolicyInvalid:
 
     def test_nan_max_attempts(self) -> None:
         with pytest.raises(ValueError):
-            # int(float("nan")) itself raises ValueError before reaching RetryPolicy
             RetryPolicy(max_attempts=int(float("nan")))
 
 
@@ -261,6 +267,13 @@ class TestFetchJson:
         result = fetch(req, executor=exe, sleep=FakeSleep())
         assert result == [1, 2, 3]
 
+    def test_case_insensitive_content_type(self) -> None:
+        """R1: Content-Type case insensitive — 'CONTENT-TYPE' works."""
+        exe = FakeExecutor(responses=[(200, {"CONTENT-TYPE": "application/json"}, b'[1,2,3]', "https://x.invalid")])
+        req = _make_request()
+        result = fetch(req, executor=exe, sleep=FakeSleep())
+        assert result == [1, 2, 3]
+
 
 class TestFetchText:
     def test_html_returns_string(self) -> None:
@@ -278,7 +291,7 @@ class TestFetchText:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# 5. Retry on transport exceptions (timeout / connection)
+# 5. Retry on transport exceptions (timeout / connection) — only retryable types
 # ═══════════════════════════════════════════════════════════════════════════════
 
 
@@ -303,6 +316,15 @@ class TestRetryOnTransportException:
             fetch_raw(req, executor=exe, policy=RetryPolicy(max_attempts=3), sleep=FakeSleep())
         assert len(exe.calls) == 3
 
+    def test_oserror_retries(self) -> None:
+        """R1: OSError (urllib.error.URLError base) is retryable."""
+        fake_sleep = FakeSleep()
+        exe = FakeExecutor(responses=[OSError("network unreachable"), _ok_response()])
+        req = _make_request()
+        result = fetch_raw(req, executor=exe, policy=RetryPolicy(max_attempts=3), sleep=fake_sleep)
+        assert result.status == 200
+        assert len(exe.calls) == 2
+
 
 class TestMaxAttemptsNeverExceeded:
     def test_exactly_max_attempts_calls(self) -> None:
@@ -325,6 +347,70 @@ class TestMaxAttemptsNeverExceeded:
         result = fetch_raw(req, executor=exe, policy=RetryPolicy(max_attempts=1), sleep=FakeSleep())
         assert result.status == 200
         assert len(exe.calls) == 1
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# 5b. R1: Non-retryable exceptions — must NOT retry
+# ═══════════════════════════════════════════════════════════════════════════════
+
+
+class TestNonRetryableExceptions:
+    def test_valueerror_no_retry(self) -> None:
+        """R1: ValueError must fail fast — 1 call, 0 sleep, cause preserved."""
+        fake_sleep = FakeSleep()
+        exe = FakeExecutor(responses=[ValueError("bad input"), _ok_response()])
+        req = _make_request()
+        try:
+            fetch_raw(req, executor=exe, policy=RetryPolicy(max_attempts=5), sleep=fake_sleep)
+        except TransportError as e:
+            assert len(exe.calls) == 1  # only 1 call — no retry
+            assert len(fake_sleep.delays) == 0
+            assert e.__cause__ is not None  # cause preserved
+            assert isinstance(e.__cause__, ValueError)
+            # Public message must contain attempts_made=1, not policy.max_attempts
+            assert "after 1 attempt" in str(e)
+
+    def test_typeerror_no_retry(self) -> None:
+        """R1: TypeError must fail fast — 1 call, 0 sleep."""
+        fake_sleep = FakeSleep()
+        exe = FakeExecutor(responses=[TypeError("wrong type"), _ok_response()])
+        req = _make_request()
+        try:
+            fetch_raw(req, executor=exe, policy=RetryPolicy(max_attempts=3), sleep=fake_sleep)
+        except TransportError:
+            assert len(exe.calls) == 1
+            assert len(fake_sleep.delays) == 0
+
+    def test_runtimeerror_no_retry(self) -> None:
+        """R1: Unknown RuntimeError must fail fast — 1 call only."""
+        fake_sleep = FakeSleep()
+        exe = FakeExecutor(responses=[RuntimeError("unexpected"), _ok_response()])
+        req = _make_request()
+        try:
+            fetch_raw(req, executor=exe, policy=RetryPolicy(max_attempts=3), sleep=fake_sleep)
+        except TransportError:
+            assert len(exe.calls) == 1
+            assert len(fake_sleep.delays) == 0
+
+    def test_valueerror_message_no_exc_text_leak(self) -> None:
+        """R1: Error message must NOT contain the original exception text."""
+        exe = FakeExecutor(responses=[ValueError("secret password is hunter2")])
+        req = _make_request()
+        try:
+            fetch_raw(req, executor=exe, policy=RetryPolicy(max_attempts=1), sleep=FakeSleep())
+        except TransportError as e:
+            msg = str(e)
+            assert "hunter2" not in msg
+            assert "secret password" not in msg
+
+    def test_typeerror_message_no_exc_text_leak(self) -> None:
+        exe = FakeExecutor(responses=[TypeError("api_key: sk-abcdefgh")])
+        req = _make_request()
+        try:
+            fetch_raw(req, executor=exe, policy=RetryPolicy(max_attempts=1), sleep=FakeSleep())
+        except TransportError as e:
+            msg = str(e)
+            assert "sk-abcdefgh" not in msg
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -360,6 +446,22 @@ class TestNoRetryOnNonRetryableStatus:
         assert len(exe.calls) == 1  # only one call, no retry
 
 
+class Test3xxNonRetryable:
+    def test_301_fast_fail(self) -> None:
+        exe = FakeExecutor(responses=[_status_response(301)])
+        req = _make_request()
+        with pytest.raises(TransportError, match="redirect"):
+            fetch_raw(req, executor=exe, policy=RetryPolicy(max_attempts=3), sleep=FakeSleep())
+        assert len(exe.calls) == 1
+
+    def test_302_fast_fail(self) -> None:
+        exe = FakeExecutor(responses=[_status_response(302)])
+        req = _make_request()
+        with pytest.raises(TransportError, match="redirect"):
+            fetch_raw(req, executor=exe, policy=RetryPolicy(max_attempts=3), sleep=FakeSleep())
+        assert len(exe.calls) == 1
+
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # 7. Exponential backoff sequence and max_backoff clipping
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -389,6 +491,16 @@ class TestExponentialBackoff:
         req = _make_request()
         fetch_raw(req, executor=exe, policy=RetryPolicy(max_attempts=5, base_backoff=1.0, max_backoff=1.5), sleep=fake_sleep)
         assert fake_sleep.delays == [1.0, 1.5, 1.5]
+
+    def test_zero_backoff_no_sleep(self) -> None:
+        """R1: base_backoff=0, max_backoff=0 → all delays are 0, but still calls sleep(0)."""
+        fake_sleep = FakeSleep()
+        exe = FakeExecutor(responses=[TimeoutError("e1"), TimeoutError("e2"), _ok_response()])
+        req = _make_request()
+        fetch_raw(req, executor=exe, policy=RetryPolicy(max_attempts=5, base_backoff=0.0, max_backoff=0.0), sleep=fake_sleep)
+        # Delays are 0.0 — sleep may or may not be called for 0.0
+        for d in fake_sleep.delays:
+            assert d == 0.0
 
 
 class TestNoSleepAfterLastFailure:
@@ -430,6 +542,18 @@ class Test429RetryAfterSeconds:
         req = _make_request()
         fetch_raw(req, executor=exe, policy=RetryPolicy(max_attempts=3), sleep=fake_sleep, now=lambda: FIXED_NOW)
         assert len(fake_sleep.delays) <= 1  # 0-delay may or may not call sleep
+
+    def test_retry_after_case_insensitive(self) -> None:
+        """R1: 'retry-after' (lowercase) header works."""
+        fake_sleep = FakeSleep()
+        exe = FakeExecutor(responses=[
+            _status_response(429, headers={"retry-after": "7"}),
+            _ok_response(),
+        ])
+        req = _make_request()
+        fetch_raw(req, executor=exe, policy=RetryPolicy(max_attempts=3, max_backoff=30.0),
+                  sleep=fake_sleep, now=lambda: FIXED_NOW)
+        assert fake_sleep.delays == [7.0]
 
 
 class Test429RetryAfterHttpDate:
@@ -587,7 +711,6 @@ class TestSecretExclusion:
         except TransportError as e:
             msg = str(e)
             assert "sk-abcdef" not in msg
-            # Note: error message uses source_id/stage/page, not URL or params
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -670,7 +793,6 @@ class TestFetchProtocol:
         exe = FakeExecutor(responses=[_ok_response(b'{"a":1}')])
         req = _make_request()
         result = fetch(req, executor=exe, sleep=FakeSleep())
-        # AdapterTransport.fetch returns object — and so does fetch()
         assert result == {"a": 1}
 
 
@@ -684,3 +806,213 @@ class TestFrozenDataclass:
         r = TransportResponse(status=200, headers={}, body=b"", final_url="x")
         with pytest.raises(Exception):
             r.status = 500  # type: ignore[misc]
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# 15. R1: Default executor request preparation (offline, via urlopen patch)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+
+class TestDefaultExecutorGet:
+    def test_get_url_and_params_encoded(self) -> None:
+        """R1: GET params are URL-encoded in the actual Request sent to urlopen."""
+        mock_urlopen = MagicMock()
+        mock_resp = MagicMock()
+        mock_resp.getcode.return_value = 200
+        mock_resp.geturl.return_value = "https://test.invalid/api?key=val"
+        mock_resp.headers = MagicMock()
+        mock_resp.headers.items.return_value = [("Content-Type", "application/json")]
+        mock_resp.read.return_value = b'{"ok":1}'
+        mock_urlopen.return_value.__enter__.return_value = mock_resp
+
+        req = _make_request(url="https://test.invalid/api", params={"key": "val"})
+        with patch("urllib.request.urlopen", mock_urlopen):
+            status, headers, body, final_url = default_executor(req, 10.0)
+
+        assert status == 200
+        # Verify the Request object passed to urlopen
+        call_args = mock_urlopen.call_args
+        request_obj = call_args[0][0]
+        assert "key=val" in request_obj.full_url
+        assert request_obj.full_url.startswith("https://test.invalid/api")
+        assert call_args[1]["timeout"] == 10.0
+
+    def test_get_timeout_passed(self) -> None:
+        mock_urlopen = MagicMock()
+        mock_resp = MagicMock()
+        mock_resp.getcode.return_value = 200
+        mock_resp.geturl.return_value = "https://test.invalid/api"
+        mock_resp.headers = MagicMock()
+        mock_resp.headers.items.return_value = []
+        mock_resp.read.return_value = b"ok"
+        mock_urlopen.return_value.__enter__.return_value = mock_resp
+
+        req = _make_request()
+        with patch("urllib.request.urlopen", mock_urlopen):
+            default_executor(req, 7.5)
+
+        assert mock_urlopen.call_args[1]["timeout"] == 7.5
+
+
+class TestDefaultExecutorPost:
+    def test_post_meituan_nested_body_encoded(self) -> None:
+        """R1: Meituan-style nested frozen body (MappingProxyType + tuples) is
+        correctly JSON-encoded in default executor — no TypeError, 1 urlopen call."""
+        mock_urlopen = MagicMock()
+        mock_resp = MagicMock()
+        mock_resp.getcode.return_value = 200
+        mock_resp.geturl.return_value = "https://meituan.invalid/api"
+        mock_resp.headers = MagicMock()
+        mock_resp.headers.items.return_value = [("Content-Type", "application/json")]
+        mock_resp.read.return_value = b'{"code":0}'
+        mock_urlopen.return_value.__enter__.return_value = mock_resp
+
+        meituan_body = {
+            "page": {"pageNo": 1, "pageSize": 100},
+            "jobType": [{"code": "3", "subCode": []}],
+            "keywords": "",
+            "cityList": [],
+        }
+        req = AdapterRequest(
+            source_id="meituan_careers", stage="page", method="POST",
+            url="https://meituan.invalid/api", body=meituan_body,
+            headers={"Referer": "https://meituan.invalid"},
+            page=1,
+        )
+
+        with patch("urllib.request.urlopen", mock_urlopen):
+            status, headers, body, final_url = default_executor(req, 10.0)
+
+        assert status == 200
+        assert mock_urlopen.call_count == 1
+
+        # Verify the POST body is correct JSON
+        request_obj = mock_urlopen.call_args[0][0]
+        assert request_obj.data is not None
+        decoded = _json.loads(request_obj.data.decode("utf-8"))
+        assert decoded["page"] == {"pageNo": 1, "pageSize": 100}
+        assert decoded["jobType"] == [{"code": "3", "subCode": []}]
+        # Content-Type was set because no content-type header was in the request
+        assert request_obj.get_header("Content-type") == "application/json; charset=utf-8"
+
+    def test_post_headers_preserved(self) -> None:
+        """R1: Caller-provided headers are forwarded to urlopen."""
+        mock_urlopen = MagicMock()
+        mock_resp = MagicMock()
+        mock_resp.getcode.return_value = 200
+        mock_resp.geturl.return_value = "https://test.invalid/api"
+        mock_resp.headers = MagicMock()
+        mock_resp.headers.items.return_value = []
+        mock_resp.read.return_value = b'{"ok":1}'
+        mock_urlopen.return_value.__enter__.return_value = mock_resp
+
+        req = _make_request(method="POST", body={"x": 1}, headers={"X-API-Key": "sk-123"})
+        with patch("urllib.request.urlopen", mock_urlopen):
+            default_executor(req, 10.0)
+
+        request_obj = mock_urlopen.call_args[0][0]
+        assert request_obj.get_header("X-api-key") == "sk-123"
+
+    def test_post_existing_content_type_respected(self) -> None:
+        """R1: If Content-Type is already set, don't overwrite."""
+        mock_urlopen = MagicMock()
+        mock_resp = MagicMock()
+        mock_resp.getcode.return_value = 200
+        mock_resp.geturl.return_value = "https://test.invalid/api"
+        mock_resp.headers = MagicMock()
+        mock_resp.headers.items.return_value = []
+        mock_resp.read.return_value = b'{"ok":1}'
+        mock_urlopen.return_value.__enter__.return_value = mock_resp
+
+        req = _make_request(method="POST", body={"x": 1}, headers={"content-type": "application/x-custom"})
+        with patch("urllib.request.urlopen", mock_urlopen):
+            default_executor(req, 10.0)
+
+        request_obj = mock_urlopen.call_args[0][0]
+        assert request_obj.get_header("Content-type") == "application/x-custom"
+
+
+class TestDefaultExecutorUnsupportedMethod:
+    def test_put_raises_before_network(self) -> None:
+        """R1: Unsupported method (PUT) raises ValueError — 0 urlopen calls."""
+        mock_urlopen = MagicMock()
+        req = _make_request(method="PUT")
+        with patch("urllib.request.urlopen", mock_urlopen):
+            with pytest.raises(ValueError, match="PUT"):
+                default_executor(req, 10.0)
+        assert mock_urlopen.call_count == 0  # No network
+
+    def test_delete_raises_before_network(self) -> None:
+        """R1: Unsupported method (DELETE) raises ValueError — 0 urlopen calls."""
+        mock_urlopen = MagicMock()
+        req = _make_request(method="DELETE")
+        with patch("urllib.request.urlopen", mock_urlopen):
+            with pytest.raises(ValueError, match="DELETE"):
+                default_executor(req, 10.0)
+        assert mock_urlopen.call_count == 0
+
+    def test_unsupported_method_not_retried_by_fetch_raw(self) -> None:
+        """R1: Unsupported method in fetch_raw: default executor ValueError → 1 call only."""
+        fake_sleep = FakeSleep()
+        req = _make_request(method="DELETE")
+        try:
+            fetch_raw(req, policy=RetryPolicy(max_attempts=3), sleep=fake_sleep)
+        except TransportError:
+            # Should fail fast (1 attempt, 0 sleep), not retry ValueError
+            assert len(fake_sleep.delays) == 0
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# 16. R1: _to_json_serializable helper
+# ═══════════════════════════════════════════════════════════════════════════════
+
+
+class TestToJsonSerializable:
+    def test_plain_dict_unchanged(self) -> None:
+        d = {"a": 1, "b": "hello", "c": None, "d": True, "e": 3.14}
+        result = _to_json_serializable(d)
+        assert result == d
+        assert isinstance(result, dict)
+        assert type(result) == dict  # plain dict, not MappingProxyType
+
+    def test_mapping_proxy_converted(self) -> None:
+        d = MappingProxyType({"x": 1, "y": [1, 2, 3]})
+        result = _to_json_serializable(d)
+        assert result == {"x": 1, "y": [1, 2, 3]}
+        assert type(result) == dict
+
+    def test_tuple_converted(self) -> None:
+        t = (1, 2, 3)
+        result = _to_json_serializable(t)
+        assert result == [1, 2, 3]
+        assert type(result) == list
+
+    def test_nested_freezes_converted(self) -> None:
+        """Simulate what AdapterRequest does: nested MappingProxyType + tuple."""
+        inner = MappingProxyType({"code": "3", "subCode": ()})
+        body = MappingProxyType({"page": MappingProxyType({"pageNo": 1}), "jobType": (inner,), "cityList": ()})
+        result = _to_json_serializable(body)
+        assert result == {"page": {"pageNo": 1}, "jobType": [{"code": "3", "subCode": []}], "cityList": []}
+        # Round-trip through json.dumps must not raise
+        _json.dumps(result)
+
+    def test_set_raises(self) -> None:
+        with pytest.raises(TypeError, match="set"):
+            _to_json_serializable({1, 2, 3})
+
+    def test_bytes_raises(self) -> None:
+        with pytest.raises(TypeError, match="bytes"):
+            _to_json_serializable(b"hello")
+
+    def test_custom_object_raises(self) -> None:
+        class Foo:
+            pass
+        with pytest.raises(TypeError, match="Foo"):
+            _to_json_serializable(Foo())
+
+    def test_scalars_unchanged(self) -> None:
+        assert _to_json_serializable("hello") == "hello"
+        assert _to_json_serializable(42) == 42
+        assert _to_json_serializable(3.14) == 3.14
+        assert _to_json_serializable(True) is True
+        assert _to_json_serializable(None) is None

@@ -22,14 +22,14 @@ import urllib.parse as _url_parse
 import urllib.request as _urllib_request
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from types import MappingProxyType as _MappingProxyType
 from typing import Any, Callable, Dict, List, Mapping, Optional, Protocol, Union
 
 from scripts.data_collection.adapters.base import (
     AdapterRequest,
-    AdapterTransport,
     TransportError,
-    _safe_transport_error,
 )
+
 
 # ── Retry policy ─────────────────────────────────────────────────────────────
 
@@ -48,7 +48,7 @@ class RetryPolicy:
     def __post_init__(self) -> None:
         _validate_finite_positive_int(self.max_attempts, "max_attempts", at_least=1)
         _validate_finite_non_negative(self.base_backoff, "base_backoff")
-        _validate_finite_positive(self.max_backoff, "max_backoff")
+        _validate_finite_non_negative(self.max_backoff, "max_backoff")
         _validate_finite_positive(self.timeout, "timeout")
         if self.max_backoff < self.base_backoff:
             raise ValueError(
@@ -90,16 +90,50 @@ class FetchExecutor(Protocol):
         ...
 
 
+# ── Recursive JSON-serializable conversion ───────────────────────────────────
+# AdapterRequest freezes nested dicts → MappingProxyType, lists → tuple.
+# json.dumps() cannot serialize those; _to_json_serializable recursively
+# converts to plain dict/list while preserving scalars.
+
+
+def _to_json_serializable(obj: Any) -> Any:
+    """Recursively convert frozen containers to JSON-serializable plain dict/list.
+
+    - MappingProxyType / Mapping → new dict (keys+values recursively converted)
+    - tuple / list → new list (items recursively converted)
+    - frozenset / set, bytes, custom objects → TypeError immediately
+    - str, int, float, bool, None → returned as-is
+    """
+    if obj is None or isinstance(obj, (str, int, float, bool)):
+        return obj
+    if isinstance(obj, (Mapping, _MappingProxyType)):
+        return {k: _to_json_serializable(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_to_json_serializable(v) for v in obj]
+    raise TypeError(
+        f"Cannot JSON-serialize value of type {type(obj).__name__}: {obj!r}"
+    )
+
+
 # ── Default urllib executor ──────────────────────────────────────────────────
 # No global state, no import-time network.
+
+_ALLOWED_METHODS: frozenset = frozenset({"GET", "POST"})
 
 
 def default_executor(request: AdapterRequest, timeout: float) -> tuple[int, Mapping[str, str], bytes, str]:
     """Real HTTP call via urllib.request.  Only called explicitly by fetch_raw."""
+    method = request.method.upper()
+
+    # Unsupported method → fail fast, no network
+    if method not in _ALLOWED_METHODS:
+        raise ValueError(f"Unsupported HTTP method: {request.method!r} (allowed: GET, POST)")
+
     url = request.url
     headers: Dict[str, str] = dict(request.headers or {})
+    _existing_ct = _header_get(headers, "content-type")
 
-    if request.method == "GET":
+    if method == "GET":
         if request.params:
             encoded = _url_parse.urlencode(
                 [(k, str(v)) for k, v in (request.params or {}).items()],
@@ -108,21 +142,20 @@ def default_executor(request: AdapterRequest, timeout: float) -> tuple[int, Mapp
             sep = "&" if "?" in url else "?"
             url = f"{url}{sep}{encoded}"
         data_bytes = None
-    elif request.method == "POST":
+    else:  # POST
         if request.body:
-            data_bytes = _json.dumps(dict(request.body)).encode("utf-8")
-            if "content-type" not in {k.lower() for k in headers}:
+            serializable = _to_json_serializable(request.body)
+            data_bytes = _json.dumps(serializable).encode("utf-8")
+            if _existing_ct is None:
                 headers["Content-Type"] = "application/json; charset=utf-8"
         else:
             data_bytes = None
-    else:
-        data_bytes = None  # Unsupported methods → raw url
 
     req = _urllib_request.Request(
         url,
         data=data_bytes,
         headers=headers,
-        method=request.method,
+        method=method,
     )
 
     try:
@@ -140,6 +173,18 @@ def default_executor(request: AdapterRequest, timeout: float) -> tuple[int, Mapp
         return status, resp_headers, body, final_url
 
     # All other exceptions pass through to caller (no silent swallowing)
+
+
+# ── Case-insensitive header lookup ───────────────────────────────────────────
+
+
+def _header_get(headers: Mapping[str, str], name: str) -> Optional[str]:
+    """Case-insensitive header lookup. Returns value or None."""
+    name_lower = name.lower()
+    for k, v in headers.items():
+        if k.lower() == name_lower:
+            return v
+    return None
 
 
 # ── Validation helpers (no import-time side effects) ─────────────────────────
@@ -170,6 +215,18 @@ def _validate_finite_positive(value: float, name: str) -> None:
         raise ValueError(f"{name} must be finite, got {value}")
     if value <= 0:
         raise ValueError(f"{name} must be > 0, got {value}")
+
+
+# ── Exception classification ─────────────────────────────────────────────────
+
+# Only these exception types trigger a retry (and their subclasses).
+# ValueError, TypeError, json.JSONDecodeError, RuntimeError, etc. are NOT retryable.
+_RETRYABLE_EXCEPTIONS: tuple = (TimeoutError, ConnectionError, OSError)
+
+
+def _is_retryable_exception(exc: Exception) -> bool:
+    """Return True only for timeout / connection / IO-level transport failures."""
+    return isinstance(exc, _RETRYABLE_EXCEPTIONS)
 
 
 # ── Retry-After parsing ──────────────────────────────────────────────────────
@@ -210,8 +267,7 @@ def _parse_retry_after(value: Optional[str], now_dt: datetime) -> Optional[float
 
 def _deep_freeze_headers(headers: Mapping[str, str]) -> Mapping[str, str]:
     """Defensive copy into an immutable dict-like for TransportResponse."""
-    from types import MappingProxyType
-    return MappingProxyType({str(k): str(v) for k, v in dict(headers).items()})
+    return _MappingProxyType({str(k): str(v) for k, v in dict(headers).items()})
 
 
 # ── Core: bounded retry fetch_raw ────────────────────────────────────────────
@@ -228,7 +284,9 @@ def fetch_raw(
     """Execute an HTTP request with finite retry and exponential backoff.
 
     - Never exceeds policy.max_attempts total calls.
-    - Retries only on: timeout/transport exceptions, and HTTP 408/425/429/500/502/503/504.
+    - Retries only on: TimeoutError / ConnectionError / OSError (transport layer)
+      and HTTP 408/425/429/500/502/503/504.
+    - ValueError, TypeError, RuntimeError, JSON errors → NO retry (immediate fail).
     - HTTP 429: prioritises Retry-After (seconds or HTTP-date), fallback to exponential.
     - Retry-After is clamped by max_backoff; past dates → 0s.
     - 4xx non-retryable → single attempt, no retry.
@@ -265,26 +323,46 @@ def fetch_raw(
         except Exception as exc:
             last_exception = exc
             last_status = None
-            # Transport exceptions (timeout, connection error) are retryable
+            attempts_made = attempt
+
+            # Only retry on transport-level exceptions (timeout, connection, IO)
+            if not _is_retryable_exception(exc):
+                # Programming error / bad request / serialization error → fail immediately
+                raise _build_terminal_error(
+                    source_id, stage, page, attempts_made, policy, exc, None
+                )
+
+            # Retryable transport exception
             if attempt < policy.max_attempts:
                 delay = _compute_backoff_seconds(attempt - 1, policy, None, None)
                 if delay > 0:
                     sleep(delay)
                 continue
             # Last attempt exhausted
-            raise _build_terminal_error(source_id, stage, page, policy, exc, None)
+            raise _build_terminal_error(
+                source_id, stage, page, attempts_made, policy, exc, None
+            )
 
         # Executor returned successfully — check HTTP status
         last_exception = None
         last_status = status
 
-        if status < 400:
+        if 200 <= status < 300:
             # Success → return immediately
             return TransportResponse(
                 status=status,
                 headers=resp_headers,
                 body=body,
                 final_url=final_url,
+            )
+
+        # 3xx: non-retryable (redirects not followed transparently at transport layer)
+        if 300 <= status < 400:
+            raise TransportError(
+                f"HTTP {status} (redirect) for source '{source_id}' at stage '{stage}' (page {page})",
+                source_id=source_id,
+                stage=stage,
+                exc=None,
             )
 
         if status not in _RETRYABLE_STATUSES:
@@ -299,16 +377,15 @@ def fetch_raw(
         # Retryable status
         if attempt >= policy.max_attempts:
             # Last attempt exhausted
-            raise _build_terminal_error(source_id, stage, page, policy, None, status)
+            raise _build_terminal_error(
+                source_id, stage, page, attempts_made, policy, None, status
+            )
 
         # Compute delay: 429 with Retry-After takes priority
         retry_after: Optional[str] = None
         current_now: Optional[datetime] = None
         if status == 429:
-            try:
-                retry_after = resp_headers.get("Retry-After", resp_headers.get("retry-after"))
-            except Exception:
-                retry_after = None
+            retry_after = _header_get(resp_headers, "retry-after")
             if retry_after is not None:
                 current_now = now()
 
@@ -317,7 +394,7 @@ def fetch_raw(
             sleep(delay)
 
     # Unreachable — all paths above either return, continue to retry, or raise
-    raise _build_terminal_error(source_id, stage, page, policy, last_exception, last_status)
+    raise _build_terminal_error(source_id, stage, page, attempts_made, policy, last_exception, last_status)
 
 
 # ── Backoff computation ──────────────────────────────────────────────────────
@@ -356,15 +433,21 @@ def _build_terminal_error(
     source_id: str,
     stage: str,
     page: int,
+    attempts_made: int,
     policy: RetryPolicy,
     exc: Optional[Exception],
     last_status: Optional[int],
 ) -> TransportError:
-    """Build a safe TransportError — never includes secrets/body/query in message."""
+    """Build a safe TransportError — never includes secrets/body/query in message.
+
+    Reports the *actual* number of attempts made, not policy.max_attempts,
+    so single-attempt fast-fail errors are accurate.
+    """
     status_info = f", last_status={last_status}" if last_status is not None else ""
+    exc_name: str = type(exc).__name__ if exc is not None else "HTTPError"
     transport_err = TransportError(
         f"Request failed for source '{source_id}' at stage '{stage}' (page {page}) "
-        f"after {policy.max_attempts} attempt(s){status_info}: {type(exc).__name__}",
+        f"after {attempts_made} attempt(s){status_info}: {exc_name}",
         source_id=source_id,
         stage=stage,
         exc=exc,
@@ -393,9 +476,9 @@ def fetch(
     Raises TransportError on failure (parsing, connectivity, retries exhausted).
     """
     response = fetch_raw(request, policy=policy, executor=executor, sleep=sleep, now=now)
-    content_type: str = str(response.headers.get("Content-Type", response.headers.get("content-type", "")))
+    content_type: Optional[str] = _header_get(response.headers, "content-type")
 
-    if "json" in content_type.lower():
+    if content_type and "json" in content_type.lower():
         try:
             return _json.loads(response.body.decode("utf-8"))
         except (_json.JSONDecodeError, UnicodeDecodeError) as exc:
