@@ -42,6 +42,7 @@
           <span class="dot"></span>
           <span>检测中…</span>
         </div>
+        <button class="btn" id="admin-logout" type="button">退出登录</button>
       </div>
     </header>
 
@@ -63,6 +64,20 @@
 
 <script src="/static/admin/app.js"></script>
 <script>
+// ---- Logout --------------------------------------------------------------
+document.getElementById('admin-logout').addEventListener('click', async function () {
+  this.disabled = true;
+  this.textContent = '退出中…';
+  try {
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      credentials: 'same-origin',
+    });
+  } finally {
+    window.location.replace('/admin/login');
+  }
+});
+
 // ---- Health badge — poll every 30s ---------------------------------------
 (async function updateBadge() {
   try {

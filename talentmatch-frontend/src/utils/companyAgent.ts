@@ -1,3 +1,4 @@
+import { authFetch } from "../auth";
 import type { CompanyAgentHealth, CompanyAgentResult } from "../types";
 
 const BASE = "/api/platform/storage/api/company-agent";
@@ -151,7 +152,7 @@ export async function evaluateWithAgent(payload: {
 
   let resp: Response;
   try {
-    resp = await fetch(`${BASE}/evaluate`, {
+    resp = await authFetch(`${BASE}/evaluate`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

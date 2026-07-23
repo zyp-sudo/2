@@ -1,0 +1,498 @@
+﻿alias,canonical_role_id,canonical_role,evidence_count
+高级技术翻译,role-技术翻译,技术翻译,7
+商业分析师,role-商业分析师,商业分析师,4
+物流经理,role-物流经理,物流经理,4
+单板硬件工程师,role-单板硬件工程师,单板硬件工程师,3
+腾讯云银行业KA销售,role-腾讯云银行业ka销售,腾讯云银行业KA销售,3
+"Senior Researcher, Speech Synthesis and Multimodal LLM｜高级研究员 - 语音合成与多模态大模型",ai-algorithm-engineer,AI 算法工程师,2
+AI开发工程师,role-ai开发工程师,AI开发工程师,2
+元宝高级数据仓库开发工程师,role-元宝数据仓库开发工程师,元宝数据仓库开发工程师,2
+四川区域酒店业务经理,role-四川区域酒店业务经理,四川区域酒店业务经理,2
+《王者荣耀》游戏客户端开发工程师—图形渲染方向,mobile-engineer,移动端工程师,2
+美团外卖-KA大客户经理,role-美团外卖-ka大客户经理,美团外卖-KA大客户经理,2
+美团外卖-供应链采购专家,role-美团外卖-供应链采购,美团外卖-供应链采购,2
+芯片验证工程师,role-芯片验证工程师,芯片验证工程师,2
+下沉市场-合作商运营策略,operations-specialist,运营,2
+3A级开放世界-资深角色模型,role-3a级开放世界-角色模型,3A级开放世界-角色模型,1
+3D 动作游戏《狩》研发项目管理（版本PM/技术PM）,role-3d-动作游戏-狩-研发项目管理,3D 动作游戏《狩》研发项目管理,1
+3D动作游戏《狩》-剧情文案策划,role-3d动作游戏-狩-剧情文案策划,3D动作游戏《狩》-剧情文案策划,1
+AI Agent 工程师｜工程架构 / 业务应用开发方向,role-ai-agent-工程师-工程架构-业务应用开发方向,AI Agent 工程师｜工程架构 / 业务应用开发方向,1
+AI Infra Intern 107682,role-ai-infra-intern-107682,AI Infra Intern 107682,1
+AI builder-模型方向,role-ai-builder-模型方向,AI builder-模型方向,1
+AI builder-策略方向,role-ai-builder-策略方向,AI builder-策略方向,1
+AI infra研发工程师(北京/深圳),role-ai-infra研发工程师,AI infra研发工程师,1
+AI 方案架构师-游戏电竞方向,role-ai-方案架构师-游戏电竞方向,AI 方案架构师-游戏电竞方向,1
+Keeta技术-大模型算法工程师/专家,ai-algorithm-engineer,AI 算法工程师,1
+LongCat - 基座 Agent 评测分析算法研究员,ai-algorithm-engineer,AI 算法工程师,1
+LongCat - 基座大模型评测分析算法研究员,ai-algorithm-engineer,AI 算法工程师,1
+LongCat - 大模型基座认知分析算法研究员（具身前沿研究、多模态评测）,ai-algorithm-engineer,AI 算法工程师,1
+LongCat - 大模型数据工程师（AI Coding方向）,ai-algorithm-engineer,AI 算法工程师,1
+LongCat大模型 - Agent 评测产品经理（欢迎算法/工程转型）,ai-algorithm-engineer,AI 算法工程师,1
+Longcat大模型-品牌视觉设计师,ai-algorithm-engineer,AI 算法工程师,1
+QQ-#社交推荐算法工程师#,ai-algorithm-engineer,AI 算法工程师,1
+三维重建算法专家,ai-algorithm-engineer,AI 算法工程师,1
+大模型与智能体算法工程师,ai-algorithm-engineer,AI 算法工程师,1
+大模型存储研发Leader/架构师,ai-algorithm-engineer,AI 算法工程师,1
+大模型应用算法工程师 - 商业分析智能体 (BA Agent),ai-algorithm-engineer,AI 算法工程师,1
+大模型应用算法工程师（客服Agent/NLP方向）,ai-algorithm-engineer,AI 算法工程师,1
+大模型推理性能优化工程师,ai-algorithm-engineer,AI 算法工程师,1
+大模型数据工程高级研究员,ai-algorithm-engineer,AI 算法工程师,1
+大模型生态 (AI开发者关系、开发者社区),ai-algorithm-engineer,AI 算法工程师,1
+大模型系统工程首席,ai-algorithm-engineer,AI 算法工程师,1
+太极机器学习平台产品经理（深圳/北京./上海）,ai-algorithm-engineer,AI 算法工程师,1
+微信-AI Infra工程师-大模型推理方向,ai-algorithm-engineer,AI 算法工程师,1
+微信-WeLM -多模态大模型算法专家（深圳，上海）,ai-algorithm-engineer,AI 算法工程师,1
+微信-WeLM 大模型 RL 环境构建研发工程师（深圳、上海）,ai-algorithm-engineer,AI 算法工程师,1
+微信-多模态大模型算法工程师-OCR与文档理解方向（北京）,ai-algorithm-engineer,AI 算法工程师,1
+微信-大模型后训练算法专家,ai-algorithm-engineer,AI 算法工程师,1
+微信小店-大模型算法工程师,ai-algorithm-engineer,AI 算法工程师,1
+微信小店-风控算法工程师,ai-algorithm-engineer,AI 算法工程师,1
+微信小店-高级风控算法工程师,ai-algorithm-engineer,AI 算法工程师,1
+微信小程序-大模型算法工程师-智能体方向,ai-algorithm-engineer,AI 算法工程师,1
+微信视频号-开发工程师-推荐大模型方向,ai-algorithm-engineer,AI 算法工程师,1
+微信视频号-直播推荐高级算法工程师-大模型电商方向（深圳）,ai-algorithm-engineer,AI 算法工程师,1
+微信读书-大模型后台开发工程师,ai-algorithm-engineer,AI 算法工程师,1
+微信输入法-大模型后台开发工程师,ai-algorithm-engineer,AI 算法工程师,1
+技术社区运营（大模型评测方向）,ai-algorithm-engineer,AI 算法工程师,1
+无人车业务部-算法数据开发工程师,ai-algorithm-engineer,AI 算法工程师,1
+无人车业务部-自动驾驶决策规划算法工程师,ai-algorithm-engineer,AI 算法工程师,1
+智能体-强化学习算法研究员-CodeBuddy/WorkBuddy,ai-algorithm-engineer,AI 算法工程师,1
+智能体算法工程师（商业智能方向）,ai-algorithm-engineer,AI 算法工程师,1
+智能体（Agent）算法工程师,ai-algorithm-engineer,AI 算法工程师,1
+混元多模态大模型服务增长运营（北京）,ai-algorithm-engineer,AI 算法工程师,1
+混元大语言模型后训练算法工程师-垂域方向（北京/深圳/上海）,ai-algorithm-engineer,AI 算法工程师,1
+理财通AI算法工程师,ai-algorithm-engineer,AI 算法工程师,1
+算法工程师｜LLM / AI Agent 方向,ai-algorithm-engineer,AI 算法工程师,1
+腾讯在线视频算法工程师,ai-algorithm-engineer,AI 算法工程师,1
+腾讯游戏平台-AI算法研究员-新星引力计划,ai-algorithm-engineer,AI 算法工程师,1
+腾讯营销-大模型推荐算法负责人,ai-algorithm-engineer,AI 算法工程师,1
+腾讯营销-大模型深度LTV-算法工程师,ai-algorithm-engineer,AI 算法工程师,1
+语言大模型资深科学家,ai-algorithm-engineer,AI 算法工程师,1
+语言大模型高级研究员,ai-algorithm-engineer,AI 算法工程师,1
+资产方向算法工程师,ai-algorithm-engineer,AI 算法工程师,1
+运筹调度算法专家,ai-algorithm-engineer,AI 算法工程师,1
+预测算法专家,ai-algorithm-engineer,AI 算法工程师,1
+骑行营销算法负责人,ai-algorithm-engineer,AI 算法工程师,1
+高级AIGC后台开发工程师,ai-algorithm-engineer,AI 算法工程师,1
+AI产品技术方案架构师,role-ai产品技术方案架构师,AI产品技术方案架构师,1
+AI协作产品全栈开发工程师,role-ai协作产品全栈开发工程师,AI协作产品全栈开发工程师,1
+AI战略研究员,role-ai战略研究员,AI战略研究员,1
+AI策略分析师（商业分析/战略分析）,role-ai策略分析师,AI策略分析师,1
+AI计算库开发工程师(北京/深圳),role-ai计算库开发工程师,AI计算库开发工程师,1
+高级 Agent 开发工程师（全栈）,role-agent-开发工程师,Agent 开发工程师,1
+Branding Senior Manager – Kuwait,role-branding-manager-kuwait,Branding Manager – Kuwait,1
+Business Development,role-business-development,Business Development,1
+Business Development Intern 107839,role-business-development-intern-107839,Business Development Intern 107839,1
+Senior Business Development Manager,role-business-development-manager,Business Development Manager,1
+Senior Data Center Operations Engineer,role-data-center-operations-engineer,Data Center Operations Engineer,1
+Data Insight Intern 107826,role-data-insight-intern-107826,Data Insight Intern 107826,1
+Data/AI Engineer Intern 107564,role-data-ai-engineer-intern-107564,Data/AI Engineer Intern 107564,1
+Senior Engine Engineer,role-engine-engineer,Engine Engineer,1
+Financial Accounting and Analysis Intern (4-6 Months) 107818,role-financial-accounting-and-analysis-intern-107818,Financial Accounting and Analysis Intern 107818,1
+Financial Risk Control Manager,role-financial-risk-control-manager,Financial Risk Control Manager,1
+Global Talent Sourcing Intern 107831,role-global-talent-sourcing-intern-107831,Global Talent Sourcing Intern 107831,1
+Global Talent Sourcing Intern 107832,role-global-talent-sourcing-intern-107832,Global Talent Sourcing Intern 107832,1
+Global Talent Sourcing Intern 107834,role-global-talent-sourcing-intern-107834,Global Talent Sourcing Intern 107834,1
+HRBP（外派巴西）,role-hrbp,HRBP,1
+Internal Audit Analyst,role-internal-audit-analyst,Internal Audit Analyst,1
+International Regulatory Senior Counsel,role-international-regulatory-counsel,International Regulatory Counsel,1
+J3-UE5动作游戏-角色原画设计,role-j3-ue5动作游戏-角色原画设计,J3-UE5动作游戏-角色原画设计,1
+J3-技术美术组长,role-j3-技术美术组长,J3-技术美术组长,1
+KA大客户品牌经理,role-ka大客户品牌经理,KA大客户品牌经理,1
+KA大客户品牌经理（西式快餐）,role-ka大客户品牌经理,KA大客户品牌经理,1
+KSA-物流运输经理,role-ksa-物流运输经理,KSA-物流运输经理,1
+Keemart 财务BP-综合分析,role-keemart-财务bp-综合分析,Keemart 财务BP-综合分析,1
+Keemart-仓储经理,role-keemart-仓储经理,Keemart-仓储经理,1
+Keeta财务FPA,role-keeta财务fpa,Keeta财务FPA,1
+Legal Counsel (Overseas Advertising Platform & Public Welfare Projects Compliance),role-legal-counsel,Legal Counsel,1
+OpenClaw 全栈工程师,role-openclaw-全栈工程师,OpenClaw 全栈工程师,1
+PUBG Mobile-高级关卡策划,role-pubg-mobile-关卡策划,PUBG Mobile-关卡策划,1
+PUBG Mobile-关卡策划-新星引力计划,role-pubg-mobile-关卡策划-新星引力计划,PUBG Mobile-关卡策划-新星引力计划,1
+PUBG Mobile-怪物策划-新星引力计划,role-pubg-mobile-怪物策划-新星引力计划,PUBG Mobile-怪物策划-新星引力计划,1
+PUBG Mobile-高级战斗策划,role-pubg-mobile-战斗策划,PUBG Mobile-战斗策划,1
+PUBG Mobile-游戏策划 (UGC玩法方向)-新星引力计划,role-pubg-mobile-游戏策划-新星引力计划,PUBG Mobile-游戏策划 -新星引力计划,1
+PUBG Mobile-高级游戏策划-UGC玩法方向,role-pubg-mobile-游戏策划-ugc玩法方向,PUBG Mobile-游戏策划-UGC玩法方向,1
+Patent Litigation Attorney,role-patent-litigation-attorney,Patent Litigation Attorney,1
+Senior Procurement Manager,role-procurement-manager,Procurement Manager,1
+QQ经典农场-高级游戏策划,role-qq经典农场-游戏策划,QQ经典农场-游戏策划,1
+"Senior Researcher, Video Generation Foundation Model Researcher｜高级研究员-视频生成模型",role-researcher-video-generation-foundation-model-researcher-研究员-视频生成模型,"Researcher, Video Generation Foundation Model Researcher｜研究员-视频生成模型",1
+S2-CSIG财务管理(产品财务BP),role-s2-csig财务管理,S2-CSIG财务管理,1
+SSV-视频号主理人,role-ssv-视频号主理人,SSV-视频号主理人,1
+Senior Site Reliability Engineer,role-site-reliability-engineer,Site Reliability Engineer,1
+Site Reliability Engineer Intern 107470,role-site-reliability-engineer-intern-107470,Site Reliability Engineer Intern 107470,1
+"Senior Software Engineer, Cross-Border Payment Systems",role-software-engineer-cross-border-payment-systems,"Software Engineer, Cross-Border Payment Systems",1
+Supercell产品《皇室战争》-游戏策划,role-supercell产品-皇室战争-游戏策划,Supercell产品《皇室战争》-游戏策划,1
+Supercell游戏-海外业务合作与管理,role-supercell游戏-海外业务合作与管理,Supercell游戏-海外业务合作与管理,1
+"Senior Technical Architect, Finance IT Systems",role-technical-architect-finance-it-systems,"Technical Architect, Finance IT Systems",1
+Tencent Cloud - Technical Account Manager (Korea),role-tencent-cloud-technical-account-manager,Tencent Cloud - Technical Account Manager,1
+Training Specialist,role-training-specialist,Training Specialist,1
+UE微恐轻动作项目-主关卡,role-ue微恐轻动作项目-主关卡,UE微恐轻动作项目-主关卡,1
+UE微恐轻动作项目-手游美术项目管理,role-ue微恐轻动作项目-手游美术项目管理,UE微恐轻动作项目-手游美术项目管理,1
+UE微恐轻动作项目-游戏研发PM（版本管理）,role-ue微恐轻动作项目-游戏研发pm,UE微恐轻动作项目-游戏研发PM,1
+Vendor Operations Specialist,role-vendor-operations-specialist,Vendor Operations Specialist,1
+《三角洲行动》叙事专家,role-三角洲行动-叙事,《三角洲行动》叙事,1
+《使命召唤手游》-关卡策划,role-使命召唤手游-关卡策划,《使命召唤手游》-关卡策划,1
+《异人之下》战斗策划（怪物设计与制作）,role-异人之下-战斗策划,《异人之下》战斗策划,1
+《彩虹六号》-电竞品牌经理,role-彩虹六号-电竞品牌经理,《彩虹六号》-电竞品牌经理,1
+《怪物猎人：旅人》-资深3D角色模型,role-怪物猎人-旅人-3d角色模型,《怪物猎人：旅人》-3D角色模型,1
+《无畏契约手游》-用户推广,role-无畏契约手游-用户推广,《无畏契约手游》-用户推广,1
+《洛克王国：世界》赛事品牌经理,role-洛克王国-世界-赛事品牌经理,《洛克王国：世界》赛事品牌经理,1
+《洛克王国：世界》赛事联盟管理经理,role-洛克王国-世界-赛事联盟管理经理,《洛克王国：世界》赛事联盟管理经理,1
+《王者万象棋》角色原画,role-王者万象棋-角色原画,《王者万象棋》角色原画,1
+《王者荣耀世界》资深剧情策划,role-王者荣耀世界-剧情策划,《王者荣耀世界》剧情策划,1
+《王者荣耀世界》资深场景概念设计,role-王者荣耀世界-场景概念设计,《王者荣耀世界》场景概念设计,1
+《穿越火线手游》服务器开发工程师（gameplay方向）,role-穿越火线手游-服务器开发工程师,《穿越火线手游》服务器开发工程师,1
+《英雄联盟》-高级游戏策划,role-英雄联盟-游戏策划,《英雄联盟》-游戏策划,1
+《逆战》-音频策划,role-逆战-音频策划,《逆战》-音频策划,1
+《逆战：未来》怪物策划-新星引力计划,role-逆战-未来-怪物策划-新星引力计划,《逆战：未来》怪物策划-新星引力计划,1
+《金铲铲之战》-品牌经理,role-金铲铲之战-品牌经理,《金铲铲之战》-品牌经理,1
+アニメーター｜Animator,role-animator,アニメーター｜Animator,1
+パブリッシングプロデューサー（スタジオ パブリッシング）｜Publishing Producer（Studio Publishing）,role-publishing-producer,パブリッシングプロデューサー｜Publishing Producer,1
+业务拓展代表,role-业务拓展代表,业务拓展代表,1
+业务经营管理部-CSIG经营分析经理,role-业务经营管理部-csig经营分析经理,业务经营管理部-CSIG经营分析经理,1
+Senior Big Data Platform SRE Engineer,cloud-sre-engineer,云原生/SRE 工程师,1
+云存储高级研发工程师,role-云存储研发工程师,云存储研发工程师,1
+交换机软件研发工程师,role-交换机软件研发工程师,交换机软件研发工程师,1
+产业研究与投资-科技投资,role-产业研究与投资-科技投资,产业研究与投资-科技投资,1
+AI 策略产品经理-游戏电竞方向,product-manager,产品经理,1
+AI产品经理,product-manager,产品经理,1
+AI搜索推荐产品经理,product-manager,产品经理,1
+B端AI商业化产品经理,product-manager,产品经理,1
+B端产品经理,product-manager,产品经理,1
+Project Manager Intern 107817,product-manager,产品经理,1
+《使命召唤手游》-项目经理（版本方向）,product-manager,产品经理,1
+《金铲铲之战》-赛事发行策划项目经理,product-manager,产品经理,1
+企业级Agent解决方案产品经理,product-manager,产品经理,1
+元宝- AI策略产品经理,product-manager,产品经理,1
+外卖流量策略产品经理（商业化）,product-manager,产品经理,1
+微信支付-基础支付产品经理,product-manager,产品经理,1
+搜索推荐产品经理（非餐品类）,product-manager,产品经理,1
+数据中台产品经理（J103483）,product-manager,产品经理,1
+用户产品经理（导购）,product-manager,产品经理,1
+腾讯云- MaaS高级产品经理,product-manager,产品经理,1
+腾讯云数据智能平台-资深产品经理-出海方向,product-manager,产品经理,1
+腾讯云数据智能平台-资深产品经理-数据治理方向,product-manager,产品经理,1
+腾讯互娱-数字人衍生互动产品经理,product-manager,产品经理,1
+腾讯会议-AI产品经理-AI应用体验方向,product-manager,产品经理,1
+腾讯视频-AI 产品经理,product-manager,产品经理,1
+证券-产品经理-金融搜索方向,product-manager,产品经理,1
+评估产品经理（J51963）,product-manager,产品经理,1
+赛事策划-项目经理,product-manager,产品经理,1
+通讯-平台产品经理-商业化方向,product-manager,产品经理,1
+通讯-平台产品经理-用户运营方向,product-manager,产品经理,1
+高级AI产品经理（B端）,product-manager,产品经理,1
+产教业务发展专家,role-产教业务发展,产教业务发展,1
+人力资源助理（编辑）,role-人力资源助理,人力资源助理,1
+仓配BP财务-仓服,role-仓配bp财务-仓服,仓配BP财务-仓服,1
+仓配BP财务-运输,role-仓配bp财务-运输,仓配BP财务-运输,1
+代表处法律事务官,role-代表处法律事务官,代表处法律事务官,1
+企业微信-生态合作经理-私有化部署,role-企业微信-生态合作经理-私有化部署,企业微信-生态合作经理-私有化部署,1
+企业解决方案中级助理,role-企业解决方案助理,企业解决方案助理,1
+企客-华南-大客户经理,role-企客-华南-大客户经理,企客-华南-大客户经理,1
+供应链与物流商业分析师,role-供应链与物流商业分析师,供应链与物流商业分析师,1
+充电宝渠道-渠道经理-河南,role-充电宝渠道-渠道经理-河南,充电宝渠道-渠道经理-河南,1
+全球签证专家- Global Visa Manager,role-全球签证-global-visa-manager,全球签证- Global Visa Manager,1
+全球网红营销经理,role-全球网红营销经理,全球网红营销经理,1
+公司AI治理内控,role-公司ai治理内控,公司AI治理内控,1
+具身智能产品性能优化工程师,role-具身智能产品性能优化工程师,具身智能产品性能优化工程师,1
+冻禽集采专家,role-冻禽集采,冻禽集采,1
+出入境服务专员,role-出入境服务专员,出入境服务专员,1
+分销-销售BD（北京广州深圳）,role-分销-销售bd,分销-销售BD,1
+到餐-资深商业分析师（管理岗）,role-到餐-商业分析师,到餐-商业分析师,1
+到餐-大客户销售BD,role-到餐-大客户销售bd,到餐-大客户销售BD,1
+高级前端研发工程师（J68094）,frontend-engineer,前端工程师,1
+医药健康-快递电商-物流组负责人,role-医药健康-快递电商-物流组负责人,医药健康-快递电商-物流组负责人,1
+医药健康FPA,role-医药健康fpa,医药健康FPA,1
+医药健康事业部-医疗业务部财务BP TL,role-医药健康事业部-医疗业务部财务bp-tl,医药健康事业部-医疗业务部财务BP TL,1
+叙事游戏-高级游戏策划,role-叙事游戏-游戏策划,叙事游戏-游戏策划,1
+合作商策略专家（招投标方向）,role-合作商策略,合作商策略,1
+合规调查专家,role-合规调查,合规调查,1
+PUBG Mobile-游戏后台开发工程师(UGC方向)-新星引力计划,backend-engineer,后端工程师,1
+微信小店-后台开发工程师-推荐系统方向,backend-engineer,后端工程师,1
+腾讯云API-后台研发leader,backend-engineer,后端工程师,1
+商业分析（经营规划与绩效分析）,role-商业分析,商业分析,1
+商业分析师（商品方向）,role-商业分析师,商业分析师,1
+商业分析师（物流方向）,role-商业分析师,商业分析师,1
+商业分析师-业务BP,role-商业分析师-业务bp,商业分析师-业务BP,1
+商业分析师-物流方向,role-商业分析师-物流方向,商业分析师-物流方向,1
+在研3D动作游戏-UE5引擎开发工程师（深圳/北京）,role-在研3d动作游戏-ue5引擎开发工程师,在研3D动作游戏-UE5引擎开发工程师,1
+在研UE5射击游戏-关卡策划,role-在研ue5射击游戏-关卡策划,在研UE5射击游戏-关卡策划,1
+在研UE5项目-资深关卡策划,role-在研ue5项目-关卡策划,在研UE5项目-关卡策划,1
+在研剑来IP单机游戏-2D场景原画,role-在研剑来ip单机游戏-2d场景原画,在研剑来IP单机游戏-2D场景原画,1
+在研剑来IP单机游戏-场景美术师,role-在研剑来ip单机游戏-场景美术师,在研剑来IP单机游戏-场景美术师,1
+外卖柜渠道经理,role-外卖柜渠道经理,外卖柜渠道经理,1
+外卖校园-招投标专家,role-外卖校园-招投标,外卖校园-招投标,1
+多媒体实验室-多媒体标准专家,role-多媒体实验室-多媒体标准,多媒体实验室-多媒体标准,1
+多平台动作搜打撤-场景/关卡编辑,role-多平台动作搜打撤-场景-关卡编辑,多平台动作搜打撤-场景/关卡编辑,1
+大众点评品牌整合营销,role-大众点评品牌整合营销,大众点评品牌整合营销,1
+大客户业务发展首席总监,role-大客户业务发展首席总监,大客户业务发展首席总监,1
+大客户技术支持（J103174）,role-大客户技术支持,大客户技术支持,1
+资深大客户经理-天刀,role-大客户经理-天刀,大客户经理-天刀,1
+大客户销售经理（机械电子）（J66075）,role-大客户销售经理,大客户销售经理,1
+大客户销售经理（长沙/武汉）,role-大客户销售经理,大客户销售经理,1
+天美J1工作室-游戏测试开发工程师,role-天美j1工作室-游戏测试开发工程师,天美J1工作室-游戏测试开发工程师,1
+天美游戏广告分析师,role-天美游戏广告分析师,天美游戏广告分析师,1
+子公司财经经理,role-子公司财经经理,子公司财经经理,1
+安全事务经理,role-安全事务经理,安全事务经理,1
+审计师,role-审计师,审计师,1
+小象事业部—鲜活水产运力管理专家,role-小象事业部-鲜活水产运力管理,小象事业部—鲜活水产运力管理,1
+小象财务-物流财务BP,role-小象财务-物流财务bp,小象财务-物流财务BP,1
+小象超市-资深数据分析师,role-小象超市-数据分析师,小象超市-数据分析师,1
+小象超市-渠道经理,role-小象超市-渠道经理,小象超市-渠道经理,1
+小象超市-配送渠道经理（南宁）,role-小象超市-配送渠道经理,小象超市-配送渠道经理,1
+小象超市-配送渠道经理（天津）,role-小象超市-配送渠道经理,小象超市-配送渠道经理,1
+小象超市-配送渠道经理（宁波）,role-小象超市-配送渠道经理,小象超市-配送渠道经理,1
+小象超市-配送渠道经理（成都）,role-小象超市-配送渠道经理,小象超市-配送渠道经理,1
+小象超市工程经理-北京,role-小象超市工程经理-北京,小象超市工程经理-北京,1
+履约-众包站长-东莞,role-履约-众包站长-东莞,履约-众包站长-东莞,1
+工程财务BP,role-工程财务bp,工程财务BP,1
+应用网关高级开发工程师,role-应用网关开发工程师,应用网关开发工程师,1
+资深店面设计开发总监（店面空间设计与开发）,role-店面设计开发总监,店面设计开发总监,1
+微信小店-产品策划-物流发货与体验方向,role-微信小店-产品策划-物流发货与体验方向,微信小店-产品策划-物流发货与体验方向,1
+微信小店-产品策划-资金产品方向,role-微信小店-产品策划-资金产品方向,微信小店-产品策划-资金产品方向,1
+微信游戏-产品策划,role-微信游戏-产品策划,微信游戏-产品策划,1
+微信视频号-商业数据分析-加热方向,role-微信视频号-商业数据分析-加热方向,微信视频号-商业数据分析-加热方向,1
+快乐猴-杭州门店店长,role-快乐猴-杭州门店店长,快乐猴-杭州门店店长,1
+快乐猴-湖州门店店长,role-快乐猴-湖州门店店长,快乐猴-湖州门店店长,1
+快乐猴-门店选址网络规划专家-华北,role-快乐猴-门店选址网络规划-华北,快乐猴-门店选址网络规划-华北,1
+政企大客户专家,role-政企大客户,政企大客户,1
+数据中心规划专家,role-数据中心规划,数据中心规划,1
+数据中心项目建设管理,role-数据中心项目建设管理,数据中心项目建设管理,1
+具身仿真与数据工程师（J103480）,data-engineer,数据工程师,1
+大数据产品经理（深圳/北京）,data-engineer,数据工程师,1
+大数据开发工程师,data-engineer,数据工程师,1
+大数据调度工具开发工程师（DataOps 方向）（深圳/北京）,data-engineer,数据工程师,1
+管线数据工程师（深圳/北京）,data-engineer,数据工程师,1
+腾讯云-大数据产品客户成功经理（北京/深圳）,data-engineer,数据工程师,1
+金融科技-AI数据产品经理-数据开发方向,data-engineer,数据工程师,1
+骑行-数据开发工程师,data-engineer,数据工程师,1
+魔方工作室-数据科学家-AI数据工程方向,data-engineer,数据工程师,1
+数据平台研发工程师｜AI + 数据 / OLAP / 实时计算方向,role-数据平台研发工程师-ai-数据-olap-实时计算方向,数据平台研发工程师｜AI + 数据 / OLAP / 实时计算方向,1
+无人机-云计算AIOps工程师,role-无人机-云计算aiops工程师,无人机-云计算AIOps工程师,1
+无人机-商业分析,role-无人机-商业分析,无人机-商业分析,1
+无人机-安全管理专家（工厂EHS）,role-无人机-安全管理,无人机-安全管理,1
+无人机-战略研究专家,role-无人机-战略研究,无人机-战略研究,1
+无人机-运管中心主任调度,role-无人机-运管中心主任调度,无人机-运管中心主任调度,1
+无人机可靠性设计与验证工程师,role-无人机可靠性设计与验证工程师,无人机可靠性设计与验证工程师,1
+无人车业务部-业务数据产研负责人,role-无人车业务部-业务数据产研负责人,无人车业务部-业务数据产研负责人,1
+无人车业务部-高性能分布式计算专家,role-无人车业务部-高性能分布式计算,无人车业务部-高性能分布式计算,1
+无人车财务BP（资产管理方向）,role-无人车财务bp,无人车财务BP,1
+无畏契约手游-游戏服务器开发工程师-新星引力计划,role-无畏契约手游-游戏服务器开发工程师-新星引力计划,无畏契约手游-游戏服务器开发工程师-新星引力计划,1
+智能体-全栈开发工程师-CodeBuddy/WorkBuddy,role-智能体-全栈开发工程师-codebuddy-workbuddy,智能体-全栈开发工程师-CodeBuddy/WorkBuddy,1
+智能体（Agent）工程师,role-智能体工程师,智能体工程师,1
+智能硬件测试（电子电路/作动器）测试开发,role-智能硬件测试测试开发,智能硬件测试测试开发,1
+机器人-Linux内核/平台软件工程专家,role-机器人-linux内核-平台软件工程,机器人-Linux内核/平台软件工程,1
+机器人-资深嵌入式软件工程师/专家,role-机器人-嵌入式软件工程师,机器人-嵌入式软件工程师/,1
+机器人-数据平台架构师,role-机器人-数据平台架构师,机器人-数据平台架构师,1
+高级法律顾问-在线视频,role-法律顾问-在线视频,法律顾问-在线视频,1
+腾讯文档-AI自动化测试工程师,testing-engineer,测试工程师,1
+济南、福州调味品产业带招商,role-济南-福州调味品产业带招商,济南、福州调味品产业带招商,1
+渠道经理,role-渠道经理,渠道经理,1
+渠道经理-广西,role-渠道经理-广西,渠道经理-广西,1
+PUBG Mobile-游戏引擎开发工程师-图形渲染,game-client-engineer,游戏客户端工程师,1
+《三角洲行动》-高级技术美术（渲染向）,game-client-engineer,游戏客户端工程师,1
+休闲模拟新游—小游戏运营策划,game-client-engineer,游戏客户端工程师,1
+微信小游戏-AI应用开发-游戏代码理解方向,game-client-engineer,游戏客户端工程师,1
+微信小游戏-应用开发工程师,game-client-engineer,游戏客户端工程师,1
+游戏研发PM（引擎TA方向）,role-游戏研发pm,游戏研发PM,1
+专家游戏策划-AI 方向,role-游戏策划-ai-方向,游戏策划-AI 方向,1
+游戏音频策划,role-游戏音频策划,游戏音频策划,1
+灰境行者-关卡策划,role-灰境行者-关卡策划,灰境行者-关卡策划,1
+灰境行者-资深数值策划,role-灰境行者-数值策划,灰境行者-数值策划,1
+点评技术-AI Builder 团队负责人,role-点评技术-ai-builder-团队负责人,点评技术-AI Builder 团队负责人,1
+物资设备管理专家,role-物资设备管理,物资设备管理,1
+生产主管,role-生产主管,生产主管,1
+百货产品开发经理PB（品类买手&采销）,role-百货产品开发经理pb,百货产品开发经理PB,1
+研发财务BP,role-研发财务bp,研发财务BP,1
+社餐分析和策略,role-社餐分析和策略,社餐分析和策略,1
+J3-UE5微恐射击-UE5客户端开发（系统）-新星引力计划,mobile-engineer,移动端工程师,1
+《异人之下》游戏客户端开发工程师（引擎优化方向）,mobile-engineer,移动端工程师,1
+《王者万象棋》客户端高级开发工程师-包体优化方向,mobile-engineer,移动端工程师,1
+《王者万象棋》客户端高级开发工程师-性能优化方向,mobile-engineer,移动端工程师,1
+《王者万象棋》游戏客户端-PC版本开发,mobile-engineer,移动端工程师,1
+《王者万象棋》游戏客户端-引擎研发与优化,mobile-engineer,移动端工程师,1
+《王者荣耀》王者营地-iOS开发工程师,mobile-engineer,移动端工程师,1
+在研3D动作游戏-UE5游戏客户端开发工程师（深圳/北京）,mobile-engineer,移动端工程师,1
+微信秒剪-音视频SDK研发工程师,mobile-engineer,移动端工程师,1
+掌上无畏契约-Android客户端开发工程师,mobile-engineer,移动端工程师,1
+王者荣耀IP预研游戏-Gameplay开发/初级UE5客户端开发,mobile-engineer,移动端工程师,1
+王者荣耀IP预研游戏-UE5客户端开发-新星引力计划,mobile-engineer,移动端工程师,1
+自研IP二次元项目-资深游戏客户端开发,mobile-engineer,移动端工程师,1
+筹建财务BP,role-筹建财务bp,筹建财务BP,1
+精密制造ESD工程师,role-精密制造esd工程师,精密制造ESD工程师,1
+精密制造技术工程师（磁电盘）,role-精密制造技术工程师,精密制造技术工程师,1
+系统应用高级工程师SIT,role-系统应用工程师sit,系统应用工程师SIT,1
+网关控制器高级开发工程师,role-网关控制器开发工程师,网关控制器开发工程师,1
+美团企业版-KA客户成功经理,role-美团企业版-ka客户成功经理,美团企业版-KA客户成功经理,1
+美团外卖-大客户经理,role-美团外卖-大客户经理,美团外卖-大客户经理,1
+美团小象超市线上店店长-上海/苏州/无锡/常州/南通,role-美团小象超市线上店店长-上海-苏州-无锡-常州-南通,美团小象超市线上店店长-上海/苏州/无锡/常州/南通,1
+美团平台HRBP（小美）,role-美团平台hrbp,美团平台HRBP,1
+美团自营-数码采销,role-美团自营-数码采销,美团自营-数码采销,1
+美团酒店旅行-交通财务BP,role-美团酒店旅行-交通财务bp,美团酒店旅行-交通财务BP,1
+美团骑行-政企大客户专家（云南）,role-美团骑行-政企大客户,美团骑行-政企大客户,1
+美团骑行-渠道经理（重庆）,role-美团骑行-渠道经理,美团骑行-渠道经理,1
+美团骑行-资管片区经理-南宁,role-美团骑行-资管片区经理-南宁,美团骑行-资管片区经理-南宁,1
+腾讯云 -AgentRuntime研发负责人(深圳/北京),role-腾讯云-agentruntime研发负责人,腾讯云 -AgentRuntime研发负责人,1
+腾讯云 SaaS AI产品-数据分析,role-腾讯云-saas-ai产品-数据分析,腾讯云 SaaS AI产品-数据分析,1
+腾讯云-AgentRuntime高级技术专家(沙箱方向)(深圳/北京),role-腾讯云-agentruntime技术,腾讯云-AgentRuntime技术,1
+腾讯云-SVIP 公有云解决方案架构师-智能手机,role-腾讯云-svip-公有云解决方案架构师-智能手机,腾讯云-SVIP 公有云解决方案架构师-智能手机,1
+腾讯云-东北销售经理-公有云,role-腾讯云-东北销售经理-公有云,腾讯云-东北销售经理-公有云,1
+腾讯云-出海公有云售前架构师（深圳/北京）,role-腾讯云-出海公有云售前架构师,腾讯云-出海公有云售前架构师,1
+腾讯云-出海渠道销售经理（港澳）,role-腾讯云-出海渠道销售经理,腾讯云-出海渠道销售经理,1
+腾讯云-华北泛企业销售经理-公有云,role-腾讯云-华北泛企业销售经理-公有云,腾讯云-华北泛企业销售经理-公有云,1
+腾讯云-官网高级数据分析师,role-腾讯云-官网数据分析师,腾讯云-官网数据分析师,1
+腾讯云-服务器硬件高级工程师,role-腾讯云-服务器硬件工程师,腾讯云-服务器硬件工程师,1
+腾讯云-泛互联网行业解决方案架构师-北/上/深,role-腾讯云-泛互联网行业解决方案架构师-北-上-深,腾讯云-泛互联网行业解决方案架构师-北/上/深,1
+腾讯云-泰国印尼AI原生云解决方案架构师,role-腾讯云-泰国印尼ai原生云解决方案架构师,腾讯云-泰国印尼AI原生云解决方案架构师,1
+腾讯云-销售管理-合同管理方向,role-腾讯云-销售管理-合同管理方向,腾讯云-销售管理-合同管理方向,1
+腾讯云-销售管理BP,role-腾讯云-销售管理bp,腾讯云-销售管理BP,1
+腾讯云AI前线部署工程师FDE-(北京/上海),role-腾讯云ai前线部署工程师fde,腾讯云AI前线部署工程师FDE-,1
+腾讯云AI解决方案架构师-(重庆/成都/上海/深圳),role-腾讯云ai解决方案架构师,腾讯云AI解决方案架构师-,1
+腾讯云WeData-Data+AI平台研发专家,role-腾讯云wedata-data-ai平台研发,腾讯云WeData-Data+AI平台研发,1
+腾讯云国际-云迁移解决方案架构师,role-腾讯云国际-云迁移解决方案架构师,腾讯云国际-云迁移解决方案架构师,1
+腾讯云汽车行业-AI交付方案工程师（FDE方向）,role-腾讯云汽车行业-ai交付方案工程师,腾讯云汽车行业-AI交付方案工程师,1
+腾讯游戏 TCG /CCG线下卡牌策划,role-腾讯游戏-tcg-ccg线下卡牌策划,腾讯游戏 TCG /CCG线下卡牌策划,1
+腾讯视频-AI Agent工程师-（北京&深圳）,role-腾讯视频-ai-agent工程师,腾讯视频-AI Agent工程师-,1
+腾讯视频-AI 原生全栈工程师,role-腾讯视频-ai-原生全栈工程师,腾讯视频-AI 原生全栈工程师,1
+腾讯视频-AI 技术制片人,role-腾讯视频-ai-技术制片人,腾讯视频-AI 技术制片人,1
+腾讯视频-创新综艺工作室执行制片人,role-腾讯视频-创新综艺工作室执行制片人,腾讯视频-创新综艺工作室执行制片人,1
+腾讯视频-视频生成模型负责人-(深圳)(杭州),role-腾讯视频-视频生成模型负责人,腾讯视频-视频生成模型负责人-,1
+腾讯视频IP衍生供应链经理,role-腾讯视频ip衍生供应链经理,腾讯视频IP衍生供应链经理,1
+腾讯视频自制综艺节目制片人,role-腾讯视频自制综艺节目制片人,腾讯视频自制综艺节目制片人,1
+芯片设计工程师,role-芯片设计工程师,芯片设计工程师,1
+计算系统首席科学家,role-计算系统首席科学家,计算系统首席科学家,1
+J3-UE5微恐射击-海外产品策划 (Narrative Designer）,designer,设计师,1
+J3-动效设计师,designer,设计师,1
+J3-游戏视觉设计岗,designer,设计师,1
+《三角洲行动》硬表面概念设计师,designer,设计师,1
+《火影忍者》手游-3D特效设计师,designer,设计师,1
+《火影忍者》手游特效概念原画设计师,designer,设计师,1
+《逆战：未来》交互设计师,designer,设计师,1
+ゲームデザイナー｜Game Designer,designer,设计师,1
+和平精英-3D角色设计师-脸型方向·BJD美型,designer,设计师,1
+在研剑来IP单机游戏-资深3D角色设计师,designer,设计师,1
+多平台动作搜打撤-高级3D动作设计师,designer,设计师,1
+穿越火线手游项目组-2D角色设计师-武器原画,designer,设计师,1
+自研IP二次元项目-高级2D场景原画设计师,designer,设计师,1
+财经专员（应付、应收）,role-财经专员,财经专员,1
+边缘AI推理研发工程师(深圳),role-边缘ai推理研发工程师,边缘AI推理研发工程师,1
+AI 商家经营运营,operations-specialist,运营,1
+AI产品增长负责人,operations-specialist,运营,1
+AI电销运营策略岗,operations-specialist,运营,1
+CRM产品运营专家（沙特）CRM Product Operations Expert (Saudi Arabia),operations-specialist,运营,1
+CSIG 腾讯云销售平台运营,operations-specialist,运营,1
+Commercial Strategy Expert (Grocery),operations-specialist,运营,1
+Fulfillment Capacity Strategy Expert,operations-specialist,运营,1
+K6合作部-游戏运营-社区及用户运营,operations-specialist,运营,1
+Kuwait Experience Operation （Grocery),operations-specialist,运营,1
+Marketing Communications Specialist,operations-specialist,运营,1
+PUBG Mobile Marketing Team Intern 107793,operations-specialist,运营,1
+Picker Operations Specialist,operations-specialist,运营,1
+Product Operations Expert (Grocery),operations-specialist,运营,1
+"Senior Manager, Digital Marketing",operations-specialist,运营,1
+《三角洲行动》-安全宣发运营,operations-specialist,运营,1
+《使命召唤手游》-活跃运营,operations-specialist,运营,1
+《无畏契约》-商业化策划,operations-specialist,运营,1
+《无畏契约》IP游戏-社区产品运营​,operations-specialist,运营,1
+《洛克王国：世界》赛事商业化经理,operations-specialist,运营,1
+《火影忍者》手游-内容生态运营,operations-specialist,运营,1
+《王者荣耀》-游戏运营-宣发运营方向,operations-specialist,运营,1
+中小商家招募与成长负责人,operations-specialist,运营,1
+产品运营-合作中心平台及商家运营,operations-specialist,运营,1
+产品运营负责人,operations-specialist,运营,1
+价格策略运营,operations-specialist,运营,1
+供给生命周期运营专家(沙特),operations-specialist,运营,1
+供给策略运营,operations-specialist,运营,1
+供给策略运营专家,operations-specialist,运营,1
+充电宝中小客策略运营,operations-specialist,运营,1
+内容增长运营,operations-specialist,运营,1
+到餐-AI赋能运营专家,operations-specialist,运营,1
+区域业务运营组_销售运营(数据分析方向)(J17414),operations-specialist,运营,1
+医药健康-快递电商-健康品商品运营,operations-specialist,运营,1
+和平精英-资深角色原画设计师（商业化）,operations-specialist,运营,1
+品牌卫星店-解决方案专家（AI方向）,operations-specialist,运营,1
+品类价格策略运营,operations-specialist,运营,1
+品类流量运营,operations-specialist,运营,1
+商业化运营,operations-specialist,运营,1
+商业广告商家运营（医美行业）,operations-specialist,运营,1
+商城运营,operations-specialist,运营,1
+商家增长策略负责人,operations-specialist,运营,1
+地图数据产品运营,operations-specialist,运营,1
+外卖商家品牌AI-FDE,operations-specialist,运营,1
+小象超市-渠道城市策略运营专家,operations-specialist,运营,1
+小象超市-配送用工管理负责人,operations-specialist,运营,1
+市调运营,operations-specialist,运营,1
+微信小店-电商带货短视频产品运营-治理方向,operations-specialist,运营,1
+微信支付-商户管理运营,operations-specialist,运营,1
+微信读书-产品运营（小说方向）,operations-specialist,运营,1
+快驴链路运营稽核,operations-specialist,运营,1
+拼好饭-平台资源策略负责人,operations-specialist,运营,1
+效果营销BP,operations-specialist,运营,1
+效果营销渠道经理,operations-specialist,运营,1
+数据分析负责人Delivery Analytics Manager,operations-specialist,运营,1
+无人机-商家供给策略分析,operations-specialist,运营,1
+无人机-商家运营专家,operations-specialist,运营,1
+景点业务-直连对接运营,operations-specialist,运营,1
+服务流程运营,operations-specialist,运营,1
+机器人-资产管理（设备/场地方向）,operations-specialist,运营,1
+歪马送酒-自有品牌品类运营（啤酒）,operations-specialist,运营,1
+活动运营专家,operations-specialist,运营,1
+流程和工具运营专家,operations-specialist,运营,1
+流量策略运营经理,operations-specialist,运营,1
+流量运营专家,operations-specialist,运营,1
+渠道运营-景点度假直播方向,operations-specialist,运营,1
+渠道运营专家,operations-specialist,运营,1
+物流运营组负责人,operations-specialist,运营,1
+用户搜推策略运营专家,operations-specialist,运营,1
+用户策略分析专家/User Strategy & Analytics Specialist,operations-specialist,运营,1
+用户策略运营,operations-specialist,运营,1
+用户运营专家（渠道商务方向）,operations-specialist,运营,1
+私域用户运营,operations-specialist,运营,1
+私域运营负责人,operations-specialist,运营,1
+终端安全运营工程师,operations-specialist,运营,1
+经营及效率管理负责人（用户端）,operations-specialist,运营,1
+美团外卖-中小商户资源管理专家,operations-specialist,运营,1
+美团外卖-商品策略分析专家,operations-specialist,运营,1
+美团外卖-外卖商家合规运营专家,operations-specialist,运营,1
+美团骑行-策略TL（运力管理优先）（真实急招）,operations-specialist,运营,1
+美团骑行-车辆运营主管（福建）,operations-specialist,运营,1
+美团骑行-车辆运营主管（重庆）,operations-specialist,运营,1
+美团骑行-运营主管（广州）,operations-specialist,运营,1
+腾讯云-MaaS高级产品运营经理(深圳/上海),operations-specialist,运营,1
+腾讯云-传媒行业高级产品运营经理-上海/深圳,operations-specialist,运营,1
+腾讯云-官网增长运营经理,operations-specialist,运营,1
+腾讯投资-投资运营经理-财务分析方向,operations-specialist,运营,1
+英雄联盟手游-商业化策划-新星引力计划,operations-specialist,运营,1
+证券-用户产品策划/运营leader,operations-specialist,运营,1
+连锁商家体验与履约增长运营专家,operations-specialist,运营,1
+销售数据分析专家（AI&奖金激励方向）,operations-specialist,运营,1
+销售运营-销售策略,operations-specialist,运营,1
+闪购-便利店闪电仓-营销及商业化方向负责人,operations-specialist,运营,1
+闪购-区域经营负责人,operations-specialist,运营,1
+闪购-店铺运营专家-华东,operations-specialist,运营,1
+闪购歪马-商品运营（线下店PB方向）,operations-specialist,运营,1
+高端商家运营专家,operations-specialist,运营,1
+高级游戏商业化策划,operations-specialist,运营,1
+高级策略专家-供需匹配方向,operations-specialist,运营,1
+高级策略专家-增长方向,operations-specialist,运营,1
+高级策略专家-新签方向,operations-specialist,运营,1
+酒店旅行-搜索策略产品,role-酒店旅行-搜索策略产品,酒店旅行-搜索策略产品,1
+酒店景点游玩财务BP,role-酒店景点游玩财务bp,酒店景点游玩财务BP,1
+酒店民宿-商家信息产品,role-酒店民宿-商家信息产品,酒店民宿-商家信息产品,1
+采购BP-项目寻源采购（J68535）,role-采购bp-项目寻源采购,采购BP-项目寻源采购,1
+采购与供应管理专员/主管-IDC设备方向（ToB/ToG）（J57831）,role-采购与供应管理专员-主管-idc设备方向,采购与供应管理专员/主管-IDC设备方向,1
+闪购-歪马-加盟筹建规划岗,role-闪购-歪马-加盟筹建规划岗,闪购-歪马-加盟筹建规划岗,1
+闪购-歪马-物流规划负责人,role-闪购-歪马-物流规划负责人,闪购-歪马-物流规划负责人,1
+闪购-歪马-进口酒自有品牌开发经理,role-闪购-歪马-进口酒自有品牌开发经理,闪购-歪马-进口酒自有品牌开发经理,1
+闪购-非食日化PB商品开发（个护美妆、家清）,role-闪购-非食日化pb商品开发,闪购-非食日化PB商品开发,1
+闪购-食品采销（休食、粮油、速食、酒饮、乳品冰品）,role-闪购-食品采销,闪购-食品采销,1
+零售行业解决方案架构师（J65448）,role-零售行业解决方案架构师,零售行业解决方案架构师,1
+资深非诉律师,role-非诉律师,非诉律师,1
+餐饮SaaS-商业分析专家（行研与AI方向）,role-餐饮saas-商业分析,餐饮SaaS-商业分析,1
+餐饮SaaS-大客户销售-上海,role-餐饮saas-大客户销售-上海,餐饮SaaS-大客户销售-上海,1
+餐饮业务平台-AI开发工程师,role-餐饮业务平台-ai开发工程师,餐饮业务平台-AI开发工程师,1
+餐饮系统-高级客户成功（北京）,role-餐饮系统-客户成功,餐饮系统-客户成功,1
+高性能网络通信库研发工程师,role-高性能网络通信库研发工程师,高性能网络通信库研发工程师,1
+魔方在研轻动作风格化游戏预研项目-场景概念设计专家,role-魔方在研轻动作风格化游戏预研项目-场景概念设计,魔方在研轻动作风格化游戏预研项目-场景概念设计,1
+魔方工作室-《异人之下》动作TA,role-魔方工作室-异人之下-动作ta,魔方工作室-《异人之下》动作TA,1
+魔方工作室-视频生成基础模型训练工程师,role-魔方工作室-视频生成基础模型训练工程师,魔方工作室-视频生成基础模型训练工程师,1

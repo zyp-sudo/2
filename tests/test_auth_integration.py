@@ -72,7 +72,20 @@ PUBLIC_GET = [
 ]
 
 @pytest.mark.parametrize("path", PUBLIC_GET)
-def test_public_get_no_401(path):
+def test_public_get_no_401(path, monkeypatch):
+    # Public AI metadata must not make this auth-boundary test depend on MySQL.
+    monkeypatch.setattr(
+        "app.services.ai_hub.get_providers",
+        lambda **_kwargs: {"items": [], "total": 0},
+    )
+    monkeypatch.setattr(
+        "app.services.ai_hub.get_models",
+        lambda **_kwargs: {"items": [], "total": 0},
+    )
+    monkeypatch.setattr(
+        "app.services.ai_hub.ai_health",
+        lambda: {"status": "healthy", "providers": 0, "models": 0},
+    )
     resp = TestClient(app).get(path)
     assert resp.status_code != 401, f"{path} returned {resp.status_code}, expected non-401"
 
@@ -184,6 +197,25 @@ def test_ai_admin_get_403_no_token(path, monkeypatch):
         f"{path} returned {resp.status_code}, expected 401 or 403"
     )
 
+
+def test_ai_admin_get_accepts_admin_cookie(monkeypatch):
+    """The browser admin panel authenticates AI Hub requests with its HttpOnly cookie."""
+    monkeypatch.setattr(sec, "_verify_db_session", lambda _uid, _sid: True)
+    monkeypatch.setattr(
+        "app.services.ai_hub.get_providers",
+        lambda **_kwargs: {"items": [], "total": 0},
+    )
+    client = TestClient(
+        app,
+        cookies={sec.AUTH_COOKIE_NAME: _token(role="admin")},
+    )
+
+    resp = client.get("/api/ai/providers")
+
+    assert resp.status_code == 200
+    assert resp.json() == {"items": [], "total": 0}
+
+
 # Also test POST/PUT/DELETE for ai_hub
 @pytest.mark.parametrize("method,path", [
     ("POST", "/api/ai/providers"),
@@ -288,8 +320,11 @@ def test_auth_me_always_returns_token_user(monkeypatch):
     )
     conn = FakeConn(fetchone=row)
     monkeypatch.setattr("app.api.routes.auth.engine.connect", lambda: conn)
-    # Override get_current_user to return user_id=7
-    app.dependency_overrides[sec.get_current_user] = lambda: {"user_id": 7, "role": "user"}
+    # /me supports the browser cookie flow as well as Bearer auth.
+    app.dependency_overrides[sec.get_current_user_header_or_cookie] = lambda: {
+        "user_id": 7,
+        "role": "user",
+    }
     resp = TestClient(app).get("/api/auth/me")
     assert resp.status_code == 200
     assert resp.json()["id"] == 7

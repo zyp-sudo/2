@@ -287,21 +287,25 @@ const AI = {
   async get(path, params = {}) {
     const qs = new URLSearchParams(params).toString();
     const res = await fetch(`/api/ai${path}${qs ? '?' + qs : ''}`);
+    if (window.Admin && Admin.handleAuthFailure(res)) throw new Error('登录状态已失效');
     if (!res.ok) { const e = await res.json().catch(() => ({detail:res.statusText})); throw new Error(e.detail||`HTTP ${res.status}`); }
     return res.json();
   },
   async post(path, body = {}) {
     const res = await fetch(`/api/ai${path}`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
+    if (window.Admin && Admin.handleAuthFailure(res)) throw new Error('登录状态已失效');
     if (!res.ok) { const e = await res.json().catch(() => ({detail:res.statusText})); throw new Error(e.detail||`HTTP ${res.status}`); }
     return res.json();
   },
   async put(path, body = {}) {
     const res = await fetch(`/api/ai${path}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
+    if (window.Admin && Admin.handleAuthFailure(res)) throw new Error('登录状态已失效');
     if (!res.ok) { const e = await res.json().catch(() => ({detail:res.statusText})); throw new Error(e.detail||`HTTP ${res.status}`); }
     return res.json();
   },
   async del(path) {
     const res = await fetch(`/api/ai${path}`, { method:'DELETE' });
+    if (window.Admin && Admin.handleAuthFailure(res)) throw new Error('登录状态已失效');
     if (!res.ok) { const e = await res.json().catch(() => ({detail:res.statusText})); throw new Error(e.detail||`HTTP ${res.status}`); }
     return res.json();
   }

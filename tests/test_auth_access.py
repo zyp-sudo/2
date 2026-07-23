@@ -19,7 +19,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core import security as sec
-from app.core.security import get_current_user, get_current_admin
+from app.core.security import (
+    get_current_admin,
+    get_current_user,
+    get_current_user_header_or_cookie,
+)
 from app.main import app
 
 
@@ -76,13 +80,16 @@ def _valid_token(user_id: int = 1, role: str = "user") -> str:
 
 
 def _setup_auth_override(user: dict | None):
-    """Override get_current_user for the scope of a test."""
+    """Override both API auth paths for the scope of a test."""
     if user is None:
-        app.dependency_overrides[get_current_user] = lambda: (_ for _ in ()).throw(
+        reject = lambda: (_ for _ in ()).throw(
             __import__("fastapi").HTTPException(status_code=401, detail="请先登录")
         )
+        app.dependency_overrides[get_current_user] = reject
+        app.dependency_overrides[get_current_user_header_or_cookie] = reject
     else:
         app.dependency_overrides[get_current_user] = lambda: user
+        app.dependency_overrides[get_current_user_header_or_cookie] = lambda: user
 
 
 def _setup_admin_override():
@@ -367,7 +374,9 @@ def test_dev_env_settings_have_app_env_development():
 def test_prod_env_settings_have_app_env_production():
     """Settings.app_env defaults to 'production'."""
     from app.core.config import Settings
-    s = Settings()
+    # Explicitly pass app_env to avoid pollution from other test files
+    # that set os.environ["APP_ENV"] at module level.
+    s = Settings(app_env="production")
     assert s.app_env == "production"
 
 

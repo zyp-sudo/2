@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties 
 import { useHomeHeroMotion } from "./hooks/useHomeHeroMotion";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { Activity, AlertTriangle, ArrowLeft, ArrowUpRight, BriefcaseBusiness, CalendarDays, CheckCircle2, CircleDot, Clock3, FileText, GitCompareArrows, Heart, Info, Lock, Mail, MapPin, Phone, Plus, RefreshCw, Route, Search, ShieldAlert, Sparkles, Star, Trash2, TrendingUp, UserRound, X } from "lucide-react";
+import { authJson, publicJson, getToken, isLoggedIn as checkLoggedIn } from "./auth";
 import SplitText from "./components/SplitText";
 import CompetitionDiscovery from "./components/CompetitionDiscovery";
 import CompetitionRoleEvolution from "./components/CompetitionRoleEvolution";
@@ -38,7 +39,20 @@ const fallbackJobs:JobRow[]=[
 ];
 const timeText=(date=new Date())=>new Intl.DateTimeFormat("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).format(date).replace("/","-");
 
-async function json(url:string,options?:RequestInit){const response=await fetch(url,options);const data=await response.json();if(!response.ok)throw new Error(data.error||data.detail||"数据加载失败");return data}
+/**
+ * Unified authenticated JSON request.
+ *
+ * All /api/* calls (local Express or proxy to FastAPI/Java) go through
+ * authJson() which automatically injects the Bearer token from localStorage.
+ * On 401 the token is cleared and an auth:session-expired event is dispatched.
+ *
+ * Public endpoints (demo, preview) should use publicJson() directly.
+ */
+async function json(url:string,options?:RequestInit):Promise<any>{
+  // All /api/* paths use the authenticated wrapper.
+  // authJson internally routes proxy paths through the Express gateway.
+  return authJson(url, options);
+}
 function normalizeJobs(data:any):JobRow[]{const rows=Array.isArray(data)?data:data?.jobs||data?.items||data?.data||[];return rows.map((x:any,i:number)=>{const salary=x.salary||x.salary_text||(x.salary_min||x.salary_max?[x.salary_min?`${x.salary_min}`:"",x.salary_max?`${x.salary_max}`:""].filter(Boolean).join("-"):"面议");return {id:String(x.id||x.postId||i),name:x.name||x.title||`招聘岗位 ${i+1}`,company:x.company||x.company_name||x.department||"招聘团队",city:x.city||"不限",type:x.type||x.industry||x.source||"社会招聘",salary,skills:x.skills||x.requirements||[],summary:x.summary||"",description:x.description||x.responsibility||x.summary||"暂无岗位说明",requirement:typeof x.requirement==="string"?x.requirement:"",sourceUrl:x.sourceUrl||x.source_url||"",updatedAt:x.updatedAt||x.published_at||x.collected_at,score:Number(x.score||x.matchRate||Math.max(70,92-i%8*3))}})}
 
 /* ==========================================================================
@@ -56,9 +70,9 @@ function HomePage({onNavigate,isLoggedIn}:{onNavigate?:(page:PageKey|"matching")
   useHomeHeroMotion(heroRef, isLoggedIn);
   /* ── Demo state (unauthenticated) ── */
   const [demoJobs,setDemoJobs]=useState<JobRow[]>([]);const [demoLoaded,setDemoLoaded]=useState(false);
-  const load=async()=>{try{const [jobResult,hrResult,assessResult]=await Promise.allSettled([json("/api/platform/storage/api/search/jobs?page=1&page_size=6"),json("/api/hr/state"),json("/api/assessments")]);const hr=hrResult.status==="fulfilled"?hrResult.value:{candidates:[],interviews:[],jobs:[]};if(jobResult.status==="fulfilled"){setRemoteJobs(normalizeJobs(jobResult.value));setTotal(Number(jobResult.value.total||0))}setLocalJobs((hr.jobs||[]).map((x:any)=>({...x,name:x.name||x.title})));setCandidates(hr.candidates||[]);setInterviews(hr.interviews||[]);if(assessResult.status==="fulfilled")setAssessments(assessResult.value.items||[]);setUpdated(timeText())}catch{}finally{finishLoading()}};
+  const load=async()=>{try{const [jobResult,hrResult,assessResult]=await Promise.allSettled([json("/api/platform/storage/api/search/jobs?page=1&page_size=6"),json("/api/hr/state"),json("/api/assessments")]);const hr=hrResult.status==="fulfilled"?hrResult.value:{candidates:[],interviews:[],jobs:[]};if(jobResult.status==="fulfilled"){setRemoteJobs(normalizeJobs(jobResult.value));setTotal(Number(jobResult.value.total||0))}else{setTotal(-1)};setLocalJobs((hr.jobs||[]).map((x:any)=>({...x,name:x.name||x.title})));setCandidates(hr.candidates||[]);setInterviews(hr.interviews||[]);if(assessResult.status==="fulfilled")setAssessments(assessResult.value.items||[]);setUpdated(timeText())}catch(e){console.error("HomePage load error:",e);setTotal(-1)}finally{finishLoading()}};
   /* ── Demo data loader — public, no auth ── */
-  const loadDemo=async()=>{try{const res=await fetch("/api/platform/storage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:"/api/home/demo-jobs",method:"GET"})});const data=await res.json();setDemoJobs(normalizeJobs(data));setDemoLoaded(true)}catch{setDemoLoaded(true)}finally{finishLoading()}};
+  /* Public demo endpoint — no auth required.  Uses the Express proxy to reach FastAPI's /api/home/demo-jobs (whitelisted in PUBLIC_PROXY_PATHS). */const loadDemo=async()=>{try{const data=await publicJson("/api/platform/storage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:"/api/home/demo-jobs",method:"GET"})});setDemoJobs(normalizeJobs(data));setDemoLoaded(true)}catch{setDemoLoaded(true)}finally{finishLoading()}};
   const finishLoading = () => {
     if (skeletonTimerRef.current) { clearTimeout(skeletonTimerRef.current); skeletonTimerRef.current = null; }
     if (!dataLoadedRef.current) {
@@ -82,6 +96,7 @@ function HomePage({onNavigate,isLoggedIn}:{onNavigate?:(page:PageKey|"matching")
   const pendingInterviews=interviews.filter(x=>x.status==="待进行").length;
   const average=assessments.length?Math.round(assessments.reduce((sum,x)=>sum+x.score,0)/assessments.length):null;
   const totalJobs=total+localJobs.length;
+  const totalDisplay = total < 0 ? "—" : totalJobs.toLocaleString();
   /* ── UNAUTHENTICATED: Demo homepage ── */
   if(!isLoggedIn){
     return <div className="platform-main" style={{padding:0,margin:0,maxWidth:"100%"}}>
@@ -340,7 +355,7 @@ function HomePage({onNavigate,isLoggedIn}:{onNavigate?:(page:PageKey|"matching")
       <div className="home-stats">
         <button className="home-stat" onClick={()=>onNavigate?.("jobs")}>
           <p className="home-stat__label">{'在招岗位'} <BriefcaseBusiness/></p>
-          <h3 className="home-stat__value">{totalJobs.toLocaleString()}</h3>
+          <h3 className="home-stat__value">{totalDisplay}</h3>
           <div className="home-stat__bar"><div className="home-stat__bar-fill" style={{width:"67%"}}/></div>
         </button>
         <button className="home-stat" onClick={()=>onNavigate?.("favorites")}>
@@ -377,7 +392,7 @@ function HomePage({onNavigate,isLoggedIn}:{onNavigate?:(page:PageKey|"matching")
             </div>
             <div className="insight-card__body">
               <div className="insight-card__hero-stat">
-                <span className="insight-card__stat-number">{totalJobs.toLocaleString()}</span>
+                <span className="insight-card__stat-number">{totalDisplay}</span>
                 <span className="insight-card__stat-label">当前系统在招岗位，覆盖多个行业与城市。</span>
               </div>
               <div className="insight-card__section-title">人才评估</div>
@@ -710,14 +725,23 @@ function CapabilityPage({onNavigate}:{onNavigate?:(page:PageKey|"matching")=>voi
     </main>
   );
 }
+const TREND_CLIENT_TIMEOUT_MS = 10000;
 
-type TrendPageState={dataTime:string;loading:boolean;error:string;roleName:string;summary:{currentDemand:number|null;peakDemand:number|null;recentChange:number|null;changeDirection:""|"up"|"down";dataPoints:number;hasTwoPoints:boolean}};
-function TrendInsightsPage(){
-  const [mode,setMode]=useState<"change"|"compare">("change");
-  const [pageState,setPageState]=useState<TrendPageState>({dataTime:"",loading:false,error:"",roleName:"",summary:{currentDemand:null,peakDemand:null,recentChange:null,changeDirection:"",dataPoints:0,hasTwoPoints:false}});
-  const [refreshTrigger,setRefreshTrigger]=useState(0);
-  const m=meta.evolution;const s=pageState.summary;
-  const handleRefresh=()=>setRefreshTrigger(t=>t+1);
+type TrendPageState = { dataTime: string; loading: boolean; switching: boolean; error: string; roleName: string; cacheStatus: string; isStale: boolean; dataSource: string; mode: "change" | "compare"; summary: { currentDemand: number | null; peakDemand: number | null; recentChange: number | null; changeDirection: "" | "up" | "down"; dataPoints: number; hasTwoPoints: boolean } };
+type TrendSharedData = { evolution: any; role: string; skill: string; months: number; yearA: string; yearB: string };
+function TrendInsightsPage() {
+  const [mode, setMode] = useState<"change" | "compare">("change");
+  const [pageState, setPageState] = useState<TrendPageState>({ dataTime: "", loading: false, switching: false, error: "", roleName: "", cacheStatus: "", isStale: false, dataSource: "", mode: "change", summary: { currentDemand: null, peakDemand: null, recentChange: null, changeDirection: "", dataPoints: 0, hasTwoPoints: false } });
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
+  // ── Shared state lifted from children ──
+  const [sharedRole, setSharedRole] = useState("java-backend-engineer");
+  const [sharedSkill, setSharedSkill] = useState("");
+  const [sharedMonths, setSharedMonths] = useState(12);
+  const [sharedYearA, setSharedYearA] = useState("");
+  const [sharedYearB, setSharedYearB] = useState("");
+  const m = meta.evolution; const s = pageState.summary;
+  const handleRefresh = () => setRefreshTrigger(t => t + 1);
+  const isCompare = mode === "compare";
   return <main className="trends-page">
     <div className="trends-page__inner">
       <section className="trends-page-heading">
@@ -727,149 +751,367 @@ function TrendInsightsPage(){
           <p>{m.desc}</p>
         </div>
         <div className="trends-page-heading__actions">
-          {pageState.dataTime&&<span className="trends-page-heading__time"><Clock3 size={13}/>数据时间：{pageState.dataTime}</span>}
+          {pageState.dataTime && <span className="trends-page-heading__time"><Clock3 size={13} />数据时间：{pageState.dataTime}</span>}
+          {pageState.isStale && <span className="trends-page-heading__stale-tag"><Info size={12} />{pageState.cacheStatus === "local-sample" ? "本地样例" : "数据陈旧"}</span>}
           <button className="job-actions__secondary" onClick={handleRefresh} disabled={pageState.loading} type="button">
-            <RefreshCw className={pageState.loading?"spin":""} size={15}/>
-            {pageState.loading?"更新中":"获取最新趋势"}
+            <RefreshCw className={pageState.loading ? "spin" : ""} size={15} />
+            {pageState.loading ? "更新中" : "获取最新趋势"}
           </button>
         </div>
       </section>
-      {pageState.error&&<div className="trends-error-banner" role="alert"><AlertTriangle size={16}/><span>{pageState.error}</span><button type="button" className="job-actions__secondary" onClick={handleRefresh}>重试</button></div>}
+      {pageState.error && <div className="trends-error-banner" role="alert"><AlertTriangle size={16} /><span>{pageState.error}</span><button type="button" className="job-actions__secondary" onClick={handleRefresh}>重试</button></div>}
+      {pageState.isStale && !pageState.error && <div className="trends-stale-banner" role="status"><Info size={14} /><span>{pageState.cacheStatus === "local-sample" ? "当前显示本地样例数据（非实时趋势）。启动 Java 服务后自动切换。" : "数据已过期，点击上方「获取最新趋势」刷新。"}</span></div>}
       <section className="trends-summary-grid">
-        <MetricCard label="当前需求" value={s.currentDemand!==null?s.currentDemand.toLocaleString():"--"} icon={TrendingUp} tone="blue" description={s.currentDemand!==null?`${pageState.roleName||"岗位"}最新月度需求量`:"暂无可用数据"}/>
-        <MetricCard label="历史峰值" value={s.peakDemand!==null?s.peakDemand.toLocaleString():"--"} icon={Activity} tone="mint" description={s.peakDemand!==null?"当前筛选范围内最高月需求":"暂无可用数据"}/>
-        <MetricCard label="近期变化" value={s.hasTwoPoints&&s.recentChange!==null?(s.recentChange>0?"+":"")+s.recentChange.toLocaleString():"数据不足"} icon={TrendingUp} tone={s.changeDirection==="up"?"mint":s.changeDirection==="down"?"blue":"blue"} description={s.hasTwoPoints&&s.recentChange!==null?(s.recentChange>0?"较前值上升":s.recentChange<0?"较前值下降":"较前值持平"):"需至少两个有效数据点"}/>
-        <MetricCard label="数据覆盖" value={s.dataPoints>0?s.dataPoints.toLocaleString()+" 个月":"--"} icon={CalendarDays} tone="cyan" description={s.dataPoints>0?"含历史值与预测趋势":"暂无数据"}/>
+        {isCompare ? <>
+          <MetricCard label={`${sharedYearB || "对比年"} 合计`} value={s.currentDemand !== null ? s.currentDemand.toLocaleString() : "--"} icon={TrendingUp} tone="blue" description={s.currentDemand !== null ? `${pageState.roleName || "岗位"}全年需求合计` : "暂无可用数据"} />
+          <MetricCard label={`${sharedYearA || "起始年"} 合计`} value={s.peakDemand !== null ? (s.peakDemand - (s.recentChange || 0)).toLocaleString() : "--"} icon={Activity} tone="mint" description={s.peakDemand !== null ? "对比年全年需求合计" : "暂无可用数据"} />
+          <MetricCard label="同比变化" value={s.hasTwoPoints && s.recentChange !== null ? (s.recentChange > 0 ? "+" : "") + s.recentChange.toLocaleString() : "数据不足"} icon={GitCompareArrows} tone={s.changeDirection === "up" ? "mint" : s.changeDirection === "down" ? "blue" : "blue"} description={s.hasTwoPoints && s.recentChange !== null ? (s.recentChange > 0 ? "同比上升" : s.recentChange < 0 ? "同比下降" : "同比持平") : "需两年均有数据"} />
+          <MetricCard label="有效月份" value={s.dataPoints > 0 ? s.dataPoints.toLocaleString() + " 个月" : "--"} icon={CalendarDays} tone="cyan" description={s.dataPoints > 0 ? "两年合计含数据月份数" : "暂无数据"} />
+        </> : <>
+          <MetricCard label="最新月度需求" value={s.currentDemand !== null ? s.currentDemand.toLocaleString() : "--"} icon={TrendingUp} tone="blue" description={s.currentDemand !== null ? `${pageState.roleName || "岗位"}最新真实月需求` : "暂无可用数据"} />
+          <MetricCard label="历史峰值" value={s.peakDemand !== null ? s.peakDemand.toLocaleString() : "--"} icon={Activity} tone="mint" description={s.peakDemand !== null ? "所选范围内最高月需求" : "暂无可用数据"} />
+          <MetricCard label="近期变化" value={s.hasTwoPoints && s.recentChange !== null ? (s.recentChange > 0 ? "+" : "") + s.recentChange.toLocaleString() : "数据不足"} icon={TrendingUp} tone={s.changeDirection === "up" ? "mint" : s.changeDirection === "down" ? "blue" : "blue"} description={s.hasTwoPoints && s.recentChange !== null ? (s.recentChange > 0 ? "较前值上升" : s.recentChange < 0 ? "较前值下降" : "较前值持平") : "需至少两个连续有效数据点"} />
+          <MetricCard label="有效月份" value={s.dataPoints > 0 ? s.dataPoints.toLocaleString() + " 个月" : "--"} icon={CalendarDays} tone="cyan" description={s.dataPoints > 0 ? "含真实数据点的月份数" : "暂无数据"} />
+        </>}
       </section>
       <nav className="trends-view-tabs" role="tablist" aria-label="趋势视图切换">
-        <button type="button" role="tab" aria-selected={mode==="change"} className={mode==="change"?"trends-view-tabs__active":""} onClick={()=>setMode("change")}><Activity size={14}/>时间变化图</button>
-        <button type="button" role="tab" aria-selected={mode==="compare"} className={mode==="compare"?"trends-view-tabs__active":""} onClick={()=>setMode("compare")}><GitCompareArrows size={14}/>时间对比图</button>
+        <button type="button" role="tab" aria-selected={mode === "change"} className={mode === "change" ? "trends-view-tabs__active" : ""} onClick={() => setMode("change")}><Activity size={14} />时间变化图</button>
+        <button type="button" role="tab" aria-selected={mode === "compare"} className={mode === "compare" ? "trends-view-tabs__active" : ""} onClick={() => setMode("compare")}><GitCompareArrows size={14} />时间对比图</button>
       </nav>
       <section className="trends-workspace">
-        {mode==="change"?<CachedEvolutionPage onStateChange={setPageState} refreshTrigger={refreshTrigger}/>:<YearComparisonPage onStateChange={setPageState} refreshTrigger={refreshTrigger}/>}
+        {mode === "change"
+          ? <CachedEvolutionPageV2 onStateChange={setPageState} refreshTrigger={refreshTrigger} mode={mode} sharedRole={sharedRole} setSharedRole={setSharedRole} sharedSkill={sharedSkill} setSharedSkill={setSharedSkill} sharedMonths={sharedMonths} setSharedMonths={setSharedMonths} />
+          : <YearComparisonPageV2 onStateChange={setPageState} refreshTrigger={refreshTrigger} mode={mode} sharedRole={sharedRole} setSharedRole={setSharedRole} sharedSkill={sharedSkill} setSharedSkill={setSharedSkill} sharedYearA={sharedYearA} setSharedYearA={setSharedYearA} sharedYearB={sharedYearB} setSharedYearB={setSharedYearB} />}
       </section>
     </div>
   </main>;
 }
 
-const monthKey=(value:string)=>/^\d{4}-\d{2}$/.test(value)?value:`${String(value).slice(0,4)}-01`;
-const addMonths=(value:string,offset:number)=>{const [year,month]=monthKey(value).split("-").map(Number);const date=new Date(year,month-1+offset,1);return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}`};
-const monthPoints=(values:number[],max:number)=>values.map((value,index)=>`${20+index*(960/Math.max(1,values.length-1))},${315-value/max*280}`).join(" ");
-function monthlyRows(series:any[],count:number){
-  const normalized=series.map(row=>({...row,period:monthKey(String(row.period))})).sort((a,b)=>a.period.localeCompare(b.period));if(!normalized.length)return [];
-  const byMonth=new Map(normalized.map(row=>[row.period,row]));const end=normalized.at(-1)!.period;return Array.from({length:count},(_,index)=>{const period=addMonths(end,index-count+1);return byMonth.get(period)||{period,demand:0,sourceCount:0}});
+// ═══════════════════════════════════════════════════════════════════════════════
+// Trend chart pure functions & helpers
+// ═══════════════════════════════════════════════════════════════════════════════
+const monthKey = (value: string) => /^\d{4}-\d{2}$/.test(value) ? value : `${String(value).slice(0, 4)}-01`;
+const addMonths = (value: string, offset: number) => { const [year, month] = monthKey(value).split("-").map(Number); const date = new Date(year, month - 1 + offset, 1); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`; };
+
+function monthlyRows(series: any[], count: number) {
+  const normalized = series.map(row => ({ ...row, period: monthKey(String(row.period)) })).sort((a, b) => a.period.localeCompare(b.period));
+  if (!normalized.length) return [];
+  const byMonth = new Map(normalized.map(row => [row.period, row]));
+  const end = normalized.at(-1)!.period;
+  return Array.from({ length: count }, (_, index) => {
+    const period = addMonths(end, index - count + 1);
+    const found = byMonth.get(period);
+    return found || { period, demand: null as number | null, sourceCount: 0 };
+  });
 }
 
-function YearComparisonPage({onStateChange,refreshTrigger}:{onStateChange?:(state:TrendPageState)=>void;refreshTrigger?:number}){
-  const [data,setData]=useState<any>(null);const [role,setRole]=useState("java-backend-engineer");const [skill,setSkill]=useState("");const [yearA,setYearA]=useState("");const [yearB,setYearB]=useState("");const [loading,setLoading]=useState(false);const [error,setError]=useState("");const [dataTime,setDataTime]=useState("");
-  const abortRef=useRef<AbortController|null>(null);
-  const load=async()=>{
-    if(abortRef.current)abortRef.current.abort();const controller=new AbortController();abortRef.current=controller;
-    setLoading(true);setError("");
-    try{const payload=await json(`/api/trends?jobId=${encodeURIComponent(role)}&refresh=0`,{signal:controller.signal});if(controller.signal.aborted)return;const evolution=payload.evolution||{};setData(evolution);setDataTime(payload.cachedAt||"");const availableSkills=Array.from(new Set((evolution.series||[]).map((row:any)=>row.skill))) as string[];const years=Array.from(new Set((evolution.series||[]).map((row:any)=>String(row.period).slice(0,4)))).sort() as string[];setSkill(current=>current&&availableSkills.includes(current)?current:availableSkills[0]||"");setYearA(current=>current&&years.includes(current)?current:years.at(-2)||years[0]||"");setYearB(current=>current&&years.includes(current)?current:years.at(-1)||years[0]||"")}
-    catch(e:any){if(controller.signal.aborted)return;setError(e?.message||"数据加载失败，请检查网络后重试")}
-    finally{if(!controller.signal.aborted)setLoading(false)}
+/** Build multi-segment SVG polylines skipping null values (producing true gaps). */
+function gapPolylines(values: (number | null)[], xFor: (i: number) => number, yFor: (v: number) => number): string[] {
+  const segments: string[] = [];
+  let current: string[] = [];
+  for (let i = 0; i < values.length; i++) {
+    const v = values[i];
+    if (v !== null && isFinite(v) && v >= 0) {
+      current.push(`${xFor(i)},${yFor(v)}`);
+    } else {
+      if (current.length >= 2) segments.push(current.join(" "));
+      current = [];
+    }
+  }
+  if (current.length >= 2) segments.push(current.join(" "));
+  return segments;
+}
+
+/** Return number of consecutive real (non-null, >=0) values at the tail. */
+function consecutiveTail(values: (number | null)[], minCount: number): number {
+  let count = 0;
+  for (let i = values.length - 1; i >= 0; i--) {
+    const v = values[i];
+    if (v !== null && isFinite(v) && v >= 0) count++;
+    else break;
+    if (count >= minCount) break;
+  }
+  return count;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// YearComparisonPageV2 — uses shared state, null gap, dynamic summaries
+// ═══════════════════════════════════════════════════════════════════════════════
+function YearComparisonPageV2({ onStateChange, refreshTrigger, mode, sharedRole, setSharedRole, sharedSkill, setSharedSkill, sharedYearA, setSharedYearA, sharedYearB, setSharedYearB }: {
+  onStateChange?: (state: TrendPageState) => void; refreshTrigger?: number; mode: "change" | "compare";
+  sharedRole: string; setSharedRole: (v: string) => void; sharedSkill: string; setSharedSkill: (v: string) => void;
+  sharedYearA: string; setSharedYearA: (v: string) => void; sharedYearB: string; setSharedYearB: (v: string) => void;
+}) {
+  const [data, setData] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+  const [switching, setSwitching] = useState(false);
+  const [error, setError] = useState("");
+  const [dataTime, setDataTime] = useState("");
+  const [cacheStatus, setCacheStatus] = useState("");
+  const [isStale, setIsStale] = useState(false);
+  const [dataSourceState, setDataSourceState] = useState("");
+  const roleRef = useRef(sharedRole);
+  const abortRef = useRef<AbortController | null>(null);
+  const load = async (force: boolean) => {
+    if (abortRef.current) abortRef.current.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setLoading(true); setError("");
+    try {
+      const payload = await json(`/api/trends?jobId=${encodeURIComponent(sharedRole)}&refresh=${force ? 1 : 0}`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(TREND_CLIENT_TIMEOUT_MS)]) });
+      if (controller.signal.aborted) return;
+      const evolution = payload.evolution || {};
+      if (roleRef.current !== sharedRole) return;
+      setData(evolution);
+      setDataTime(payload.generatedAt || payload.cachedAt || "");
+      setCacheStatus(payload.cacheStatus || "");
+      setIsStale(payload.isStale || false);
+      setDataSourceState(payload.dataSource || "");
+      const availableSkills = Array.from(new Set((evolution.series || []).map((row: any) => row.skill))) as string[];
+      const years = Array.from(new Set((evolution.series || []).map((row: any) => String(row.period).slice(0, 4)))).sort() as string[];
+      const selSkill = sharedSkill && availableSkills.includes(sharedSkill) ? sharedSkill : availableSkills[0] || "";
+      setSharedSkill(selSkill);
+      const selYearA = sharedYearA && years.includes(sharedYearA) ? sharedYearA : years.at(-2) || years[0] || "";
+      setSharedYearA(selYearA);
+      const selYearB = sharedYearB && years.includes(sharedYearB) ? sharedYearB : years.at(-1) || years[0] || "";
+      setSharedYearB(selYearB);
+    } catch (e: any) {
+      if (controller.signal.aborted) return;
+      setError(e?.message || "数据加载失败，请检查网络后重试");
+    } finally {
+      if (!controller.signal.aborted) { setLoading(false); setSwitching(false); }
+    }
   };
-  useEffect(()=>{load();return ()=>{abortRef.current?.abort()}},[role]);
-  useEffect(()=>{if(refreshTrigger!==undefined&&refreshTrigger>0)load()},[refreshTrigger]);
-  const years=Array.from(new Set((data?.series||[]).map((row:any)=>String(row.period).slice(0,4)))).sort() as string[];const skills=Array.from(new Set((data?.series||[]).map((row:any)=>row.skill))) as string[];
-  const valuesFor=(year:string)=>Array.from({length:12},(_,index)=>(data?.series||[]).filter((row:any)=>row.skill===skill&&monthKey(String(row.period))===`${year}-${String(index+1).padStart(2,"0")}`).reduce((sum:number,row:any)=>sum+(Number(row.demand)||0),0));
-  const valuesA=valuesFor(yearA);const valuesB=valuesFor(yearB);const max=Math.max(1,...valuesA,...valuesB);const totalA=valuesA.reduce((sum,value)=>sum+value,0);const totalB=valuesB.reduce((sum,value)=>sum+value,0);const difference=totalB-totalA;const roleName=(data?.roleOptions||[]).find((item:any)=>item.roleId===role)?.role||data?.title||"岗位";const months=Array.from({length:12},(_,index)=>`${String(index+1).padStart(2,"0")}月`);
-  const dataForA=valuesA.some(v=>v>0);const dataForB=valuesB.some(v=>v>0);
-  useEffect(()=>{
-    if(!onStateChange)return;const allMonthly=[...valuesA,...valuesB].filter(v=>v>0);const peakDemand=allMonthly.length?Math.max(...allMonthly):null;
-    onStateChange({dataTime:dataTime?timeText(new Date(dataTime)):"",loading,error,roleName,summary:{currentDemand:totalB,peakDemand,recentChange:yearA&&yearB?Math.abs(difference):null,changeDirection:difference>0?"up":difference<0?"down":"",dataPoints:allMonthly.length,hasTwoPoints:!!(dataForA&&dataForB)}});
-  },[dataTime,loading,error,roleName,totalB,difference,yearA,yearB,valuesA.join(","),valuesB.join(",")]);
+  useEffect(() => {
+    setSwitching(roleRef.current !== sharedRole && !!data);
+    roleRef.current = sharedRole;
+    load(false);
+    return () => { abortRef.current?.abort(); };
+  }, [sharedRole]);
+  useEffect(() => { if (refreshTrigger !== undefined && refreshTrigger > 0) load(true); }, [refreshTrigger]);
+  const years = Array.from(new Set((data?.series || []).map((row: any) => String(row.period).slice(0, 4)))).sort() as string[];
+  const skills = Array.from(new Set((data?.series || []).map((row: any) => row.skill))) as string[];
+  // valuesFor with null for missing months
+  const valuesForNullable = (year: string) => Array.from({ length: 12 }, (_, index) => {
+    const monthPeriod = `${year}-${String(index + 1).padStart(2, "0")}`;
+    const matches = (data?.series || []).filter((row: any) => row.skill === sharedSkill && monthKey(String(row.period)) === monthPeriod);
+    if (!matches.length) return null as number | null;
+    return matches.reduce((sum: number, row: any) => sum + (Number(row.demand) || 0), 0);
+  });
+  const valuesA = valuesForNullable(sharedYearA);
+  const valuesB = valuesForNullable(sharedYearB);
+  const numericA = valuesA.filter((v): v is number => v !== null);
+  const numericB = valuesB.filter((v): v is number => v !== null);
+  const allNumeric = [...numericA, ...numericB];
+  const max = Math.max(1, ...allNumeric);
+  const totalA = numericA.reduce((sum, v) => sum + v, 0);
+  const totalB = numericB.reduce((sum, v) => sum + v, 0);
+  const difference = totalB - totalA;
+  const roleName = (data?.roleOptions || []).find((item: any) => item.roleId === sharedRole)?.role || data?.title || "岗位";
+  const months = Array.from({ length: 12 }, (_, index) => `${String(index + 1).padStart(2, "0")}月`);
+  const dataForA = numericA.length > 0; const dataForB = numericB.length > 0;
+  const safeX = (i: number) => 20 + i * (960 / 11); // 12 points, 11 gaps
+  const safeY = (v: number) => 315 - (v / max) * 280;
+  const polyA = gapPolylines(valuesA.map(v => v === null ? null : v), safeX, safeY);
+  const polyB = gapPolylines(valuesB.map(v => v === null ? null : v), safeX, safeY);
+  const totalAForSummary = sharedYearA ? totalA : 0;
+  const realMonthsA = numericA.length; const realMonthsB = numericB.length;
+  useEffect(() => {
+    if (!onStateChange) return;
+    onStateChange({
+      dataTime: dataTime ? timeText(new Date(dataTime)) : "", loading, switching: switching && loading, error, roleName, cacheStatus, isStale, dataSource: dataSourceState, mode,
+      summary: {
+        currentDemand: totalB,
+        peakDemand: totalAForSummary,
+        recentChange: sharedYearA && sharedYearB ? difference : null,
+        changeDirection: difference > 0 ? "up" : difference < 0 ? "down" : "",
+        dataPoints: realMonthsA + realMonthsB,
+        hasTwoPoints: !!(dataForA && dataForB),
+      },
+    });
+  }, [dataTime, loading, switching, error, roleName, cacheStatus, isStale, totalB, difference, sharedYearA, sharedYearB, dataForA, dataForB, realMonthsA, realMonthsB, valuesA.join(","), valuesB.join(",")]);
+  const showSwitching = switching && loading;
   return <div className="trends-chart-card">
     <header className="trends-toolbar trends-toolbar--four">
-      <label className="trends-toolbar__field"><span>特定岗位</span><select value={role} onChange={e=>setRole(e.target.value)}>{(data?.roleOptions||[]).map((item:any)=><option value={item.roleId} key={item.roleId}>{item.role}</option>)}</select></label>
-      <label className="trends-toolbar__field"><span>技能趋势</span><select value={skill} onChange={e=>setSkill(e.target.value)}>{skills.map((item:string)=><option key={item}>{item}</option>)}</select></label>
-      <label className="trends-toolbar__field"><span>起始年份</span><select value={yearA} onChange={e=>setYearA(e.target.value)}>{years.map((year:string)=><option key={year}>{year}</option>)}</select></label>
-      <label className="trends-toolbar__field"><span>对比年份</span><select value={yearB} onChange={e=>setYearB(e.target.value)}>{years.map((year:string)=><option key={year}>{year}</option>)}</select></label>
+      <label className="trends-toolbar__field"><span>特定岗位</span><select value={sharedRole} onChange={e => setSharedRole(e.target.value)}>{(data?.roleOptions || []).map((item: any) => <option value={item.roleId} key={item.roleId}>{item.role}</option>)}</select></label>
+      <label className="trends-toolbar__field"><span>技能趋势</span><select value={sharedSkill} onChange={e => setSharedSkill(e.target.value)}>{skills.map((item: string) => <option key={item}>{item}</option>)}</select></label>
+      <label className="trends-toolbar__field"><span>起始年份</span><select value={sharedYearA} onChange={e => setSharedYearA(e.target.value)}>{years.map((year: string) => <option key={year}>{year}</option>)}</select></label>
+      <label className="trends-toolbar__field"><span>对比年份</span><select value={sharedYearB} onChange={e => setSharedYearB(e.target.value)}>{years.map((year: string) => <option key={year}>{year}</option>)}</select></label>
     </header>
-    {loading&&!data?<div className="trends-empty"><div className="trends-spinner"/><p>正在读取月度趋势...</p></div>
-    :!data&&error?<div className="trends-empty" role="alert"><AlertTriangle size={20}/><p>{error}</p><button type="button" className="job-actions__secondary" onClick={load}>重试</button></div>
-    :!data&&years.length<2?<div className="trends-empty"><CalendarDays size={20}/><p>当前数据不足两个年份，暂时无法进行时间对比。</p></div>
-    :!data?<div className="trends-empty"><CalendarDays size={20}/><p>暂无对比数据。</p></div>
-    :<>
-      {error&&<div className="trends-error-banner" role="alert" style={{marginBottom:16}}><AlertTriangle size={14}/><span>{error}</span><button type="button" className="job-actions__secondary" onClick={load} style={{marginLeft:"auto"}}>重试</button></div>}
-      {years.length<2?<div className="trends-empty"><CalendarDays size={20}/><p>当前数据不足两个年份，暂时无法进行时间对比。</p></div>
-      :<>
-      <div className="trends-chart-header"><div><h3 className="trends-chart-title">{skill||"技能"} · {roleName}</h3><span className="trends-chart-subtitle">按 1—12 月对齐比较 · {yearA} 合计 <b>{totalA}</b> · {yearB} 合计 <b>{totalB}</b></span></div><div className="trends-chart-legend"><span className="trends-legend-year-a"><i/>{yearA}</span><span className="trends-legend-year-b"><i/>{yearB}</span></div></div>
-      <div className="trends-canvas trends-canvas--compare">
-        <div className="trends-canvas__axis"><span>{max}</span><span>{Math.round(max*.66)}</span><span>{Math.round(max*.33)}</span><span>0</span></div>
-        <svg viewBox="0 0 1000 340" preserveAspectRatio="none" aria-label={`${yearA}年与${yearB}年${skill||"技能"}月度需求对比`}>
-          <polyline points={monthPoints(valuesA,max)} fill="none" stroke="#075ECC" strokeWidth="3"/>
-          <polyline points={monthPoints(valuesB,max)} fill="none" stroke="#C00072" strokeWidth="3"/>
-          {valuesA.map((value,index)=><circle key={`a-${index}`} cx={20+index*(960/11)} cy={315-value/max*280} r="5" fill="#FFFFFF" stroke="#075ECC" strokeWidth="3"><title>{yearA}年{months[index]}：{value}</title></circle>)}
-          {valuesB.map((value,index)=><circle key={`b-${index}`} cx={20+index*(960/11)} cy={315-value/max*280} r="5" fill="#FFFFFF" stroke="#C00072" strokeWidth="3"><title>{yearB}年{months[index]}：{value}</title></circle>)}
-        </svg>
-      </div>
-      <div className="trends-canvas__timeaxis">{months.map((month:string)=><span key={month}>{month}</span>)}</div>
-      <div className="trends-insight"><GitCompareArrows size={16}/><p>{difference>0?`${yearB} 年全年需求比 ${yearA} 年增加 ${difference}；折线按月展示变化，可直接判断增长集中在哪些月份。`:difference<0?`${yearB} 年全年需求比 ${yearA} 年减少 ${Math.abs(difference)}；折线按月展示下降发生的具体月份。`:`两个年份全年需求总量一致，可通过月度折线观察需求高峰出现时间的差异。`}</p></div>
-      {loading&&data&&<div className="trends-chart-card__busy" aria-live="polite">更新中...</div>}
-    </>}
-    </>
-  }
+    {showSwitching ? <div className="trends-empty"><div className="trends-spinner" /><p>正在切换到 {roleName}...</p></div>
+      : loading && !data ? <div className="trends-empty"><div className="trends-spinner" /><p>正在读取月度趋势...</p></div>
+        : !data && error ? <div className="trends-empty" role="alert"><AlertTriangle size={20} /><p>{error}</p><button type="button" className="job-actions__secondary" onClick={() => load(true)}>重试</button></div>
+          : !data && years.length < 2 ? <div className="trends-empty"><CalendarDays size={20} /><p>当前数据不足两个年份，暂时无法进行时间对比。</p></div>
+            : !data ? <div className="trends-empty"><CalendarDays size={20} /><p>暂无对比数据。</p></div>
+              : <>
+                {error && <div className="trends-error-banner" role="alert" style={{ marginBottom: 16 }}><AlertTriangle size={14} /><span>{error}</span><button type="button" className="job-actions__secondary" onClick={() => load(true)} style={{ marginLeft: "auto" }}>重试</button></div>}
+                {years.length < 2 ? <div className="trends-empty"><CalendarDays size={20} /><p>当前数据不足两个年份，暂时无法进行时间对比。</p></div>
+                  : <>
+                    <div className="trends-chart-header"><div><h3 className="trends-chart-title">{sharedSkill || "技能"} · {roleName}</h3><span className="trends-chart-subtitle">按月对齐比较 · {sharedYearA} 合计 <b>{totalA.toLocaleString()}</b>（{numericA.length}个月）· {sharedYearB} 合计 <b>{totalB.toLocaleString()}</b>（{numericB.length}个月）</span></div><div className="trends-chart-legend"><span className="trends-legend-year-a"><i />{sharedYearA}</span><span className="trends-legend-year-b"><i />{sharedYearB}</span></div></div>
+                    <div className="trends-canvas trends-canvas--compare">
+                      <div className="trends-canvas__axis"><span>{max}</span><span>{Math.round(max * .66)}</span><span>{Math.round(max * .33)}</span><span>0</span></div>
+                      <svg viewBox="0 0 1000 340" preserveAspectRatio="none" aria-label={`${sharedYearA}年与${sharedYearB}年${sharedSkill || "技能"}月度需求对比`}>
+                        {polyA.map((pts, i) => <polyline key={`a-${i}`} points={pts} fill="none" stroke="#075ECC" strokeWidth="3" />)}
+                        {polyB.map((pts, i) => <polyline key={`b-${i}`} points={pts} fill="none" stroke="#C00072" strokeWidth="3" />)}
+                        {valuesA.map((value, index) => value !== null ? <circle key={`a-${index}`} cx={safeX(index)} cy={safeY(value)} r="5" fill="#FFFFFF" stroke="#075ECC" strokeWidth="3"><title>{sharedYearA}年{months[index]}：{value}</title></circle> : null)}
+                        {valuesB.map((value, index) => value !== null ? <circle key={`b-${index}`} cx={safeX(index)} cy={safeY(value)} r="5" fill="#FFFFFF" stroke="#C00072" strokeWidth="3"><title>{sharedYearB}年{months[index]}：{value}</title></circle> : null)}
+                      </svg>
+                    </div>
+                    <div className="trends-canvas__timeaxis">{months.map((month: string) => <span key={month}>{month}</span>)}</div>
+                    <div className="trends-insight"><GitCompareArrows size={16} /><p>{difference > 0 ? `${sharedYearB} 年全年需求比 ${sharedYearA} 年增加 ${difference.toLocaleString()}` : difference < 0 ? `${sharedYearB} 年全年需求比 ${sharedYearA} 年减少 ${Math.abs(difference).toLocaleString()}` : `两个年份全年需求总量一致`}；含数据月份：{sharedYearA} 年 {numericA.length}/12、{sharedYearB} 年 {numericB.length}/12。</p></div>
+                    {loading && data && <div className="trends-chart-card__busy" aria-live="polite">更新中...</div>}
+                  </>}
+              </>}
   </div>;
 }
 
-function CachedEvolutionPage({onStateChange,refreshTrigger}:{onStateChange?:(state:TrendPageState)=>void;refreshTrigger?:number}){
-  const [role,setRole]=useState("java-backend-engineer");const [skill,setSkill]=useState("Java");const [months,setMonths]=useState(12);const [data,setData]=useState<any>(null);const [loading,setLoading]=useState(false);const [error,setError]=useState("");const [dataTime,setDataTime]=useState("");
-  const abortRef=useRef<AbortController|null>(null);
-  const load=async(force=false)=>{
-    if(abortRef.current)abortRef.current.abort();const controller=new AbortController();abortRef.current=controller;
-    setLoading(true);setError("");
-    try{const payload=await json(`/api/trends?jobId=${encodeURIComponent(role)}&refresh=${force?1:0}`,{signal:controller.signal});if(controller.signal.aborted)return;const evolution=payload.evolution||{};setData(evolution);setDataTime(payload.cachedAt||"");const available=Array.from(new Set((evolution.series||[]).map((x:any)=>x.skill))) as string[];if(!available.includes(skill))setSkill(available[0]||"")}
-    catch(e:any){if(controller.signal.aborted)return;setError(e?.message||"数据加载失败，请检查网络后重试")}
-    finally{if(!controller.signal.aborted)setLoading(false)}
+// ═══════════════════════════════════════════════════════════════════════════════
+// CachedEvolutionPageV2 — shared state, gap polylines, conescutive forecast
+// ═══════════════════════════════════════════════════════════════════════════════
+function CachedEvolutionPageV2({ onStateChange, refreshTrigger, mode, sharedRole, setSharedRole, sharedSkill, setSharedSkill, sharedMonths, setSharedMonths }: {
+  onStateChange?: (state: TrendPageState) => void; refreshTrigger?: number; mode: "change" | "compare";
+  sharedRole: string; setSharedRole: (v: string) => void; sharedSkill: string; setSharedSkill: (v: string) => void;
+  sharedMonths: number; setSharedMonths: (v: number) => void;
+}) {
+  const [data, setData] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+  const [switching, setSwitching] = useState(false);
+  const [error, setError] = useState("");
+  const [dataTime, setDataTime] = useState("");
+  const [cacheStatus, setCacheStatus] = useState("");
+  const [isStale, setIsStale] = useState(false);
+  const [dataSourceState, setDataSourceState] = useState("");
+  const roleRef = useRef(sharedRole);
+  const abortRef = useRef<AbortController | null>(null);
+  const load = async (force: boolean) => {
+    if (abortRef.current) abortRef.current.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setLoading(true); setError("");
+    try {
+      const payload = await json(`/api/trends?jobId=${encodeURIComponent(sharedRole)}&refresh=${force ? 1 : 0}`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(TREND_CLIENT_TIMEOUT_MS)]) });
+      if (controller.signal.aborted) return;
+      const evolution = payload.evolution || {};
+      if (roleRef.current !== sharedRole) return;
+      setData(evolution);
+      setDataTime(payload.generatedAt || payload.cachedAt || "");
+      setCacheStatus(payload.cacheStatus || "");
+      setIsStale(payload.isStale || false);
+      setDataSourceState(payload.dataSource || "");
+      const available = Array.from(new Set((evolution.series || []).map((x: any) => x.skill))) as string[];
+      const selSkill = sharedSkill && available.includes(sharedSkill) ? sharedSkill : available[0] || "";
+      setSharedSkill(selSkill);
+    } catch (e: any) {
+      if (controller.signal.aborted) return;
+      setError(e?.message || "数据加载失败，请检查网络后重试");
+    } finally {
+      if (!controller.signal.aborted) { setLoading(false); setSwitching(false); }
+    }
   };
-  useEffect(()=>{load(false);return ()=>{abortRef.current?.abort()}},[role]);
-  useEffect(()=>{if(refreshTrigger!==undefined&&refreshTrigger>0)load(true)},[refreshTrigger]);
-  const skills=Array.from(new Set((data?.series||[]).map((x:any)=>x.skill))) as string[];const all=(data?.series||[]).filter((x:any)=>x.skill===skill);const rows=monthlyRows(all,months);const historicalValues=rows.map((row:any)=>Number(row.demand)||0);const last=historicalValues.at(-1)||0;const recent=historicalValues.slice(-4);const rawStep=recent.length>1?(recent.slice(1).reduce((sum,value,index)=>sum+value-recent[index],0)/(recent.length-1)):0;const stepLimit=Math.max(1,last*.2);const step=Math.max(-stepLimit,Math.min(stepLimit,rawStep));let projected=last;const forecast=Array.from({length:6},(_,index)=>{projected=Math.max(0,Math.round(projected+step));return {period:addMonths(rows.at(-1)?.period||monthKey(new Date().toISOString().slice(0,7)),index+1),demand:projected}});const combinedValues=[...historicalValues,...forecast.map(item=>item.demand)];const max=Math.max(1,...combinedValues);const totalCount=combinedValues.length;
-  const safeX=(i:number)=>20+i*(960/Math.max(1,totalCount-1));const safeY=(v:number)=>315-(v/max)*280;
-  const historyLinePoints=historicalValues.map((value,index)=>`${safeX(index)},${safeY(value)}`).join(" ");
-  const forecastPoints=[last,...forecast.map(item=>item.demand)].map((value,index)=>`${safeX(rows.length-1+index)},${safeY(value)}`).join(" ");
-  const predictionStart=historicalValues.length?safeX(Math.max(0,rows.length-1)):0;const axisRows=[...rows,...forecast];
-  const roleName=data?.title||"岗位";const hasData=historicalValues.length>0;const hasMultiple=historicalValues.length>=2;
-  useEffect(()=>{
-    if(!onStateChange)return;const valid=historicalValues.filter(v=>isFinite(v)&&v>0);
-    const currentDemand=valid.length?valid[valid.length-1]:null;const peakDemand=valid.length?Math.max(...valid):null;
-    const hasTwo=valid.length>=2;const prev=hasTwo?valid[valid.length-2]:null;const curr=hasTwo?valid[valid.length-1]:null;
-    const diff=hasTwo&&prev!==null&&curr!==null?curr-prev:null;
-    onStateChange({dataTime:dataTime?timeText(new Date(dataTime)):"",loading,error,roleName,summary:{currentDemand,peakDemand,recentChange:diff!==null?Math.abs(diff):null,changeDirection:diff!==null&&diff>0?"up":diff!==null&&diff<0?"down":"",dataPoints:valid.length,hasTwoPoints:hasTwo}});
-  },[dataTime,loading,error,roleName,historicalValues.join(","),months]);
+  useEffect(() => {
+    setSwitching(roleRef.current !== sharedRole && !!data);
+    roleRef.current = sharedRole;
+    load(false);
+    return () => { abortRef.current?.abort(); };
+  }, [sharedRole]);
+  useEffect(() => { if (refreshTrigger !== undefined && refreshTrigger > 0) load(true); }, [refreshTrigger]);
+  const skills = Array.from(new Set((data?.series || []).map((x: any) => x.skill))) as string[];
+  const all = (data?.series || []).filter((x: any) => x.skill === sharedSkill);
+  const rows = monthlyRows(all, sharedMonths);
+  const historicalValues = rows.map((row: any) => row.demand === null ? null : Number(row.demand)) as (number | null)[];
+  const validValues = historicalValues.filter((v): v is number => v !== null && isFinite(v) && v >= 0);
+  const last = validValues.length ? validValues[validValues.length - 1] : 0;
+  // Prediction: require ≥3 CONSECUTIVE real months at tail
+  const FORECAST_MIN_CONSECUTIVE = 3;
+  const consecutiveReal = consecutiveTail(historicalValues, FORECAST_MIN_CONSECUTIVE);
+  const canForecast = consecutiveReal >= FORECAST_MIN_CONSECUTIVE;
+  let forecast: Array<{ period: string; demand: number }> = [];
+  if (canForecast) {
+    const tail = validValues.slice(-4);
+    const rawStep = tail.length > 1 ? (tail.slice(1).reduce((sum, v, i) => sum + v - tail[i], 0) / (tail.length - 1)) : 0;
+    const stepLimit = Math.max(1, last * 0.2);
+    const step = Math.max(-stepLimit, Math.min(stepLimit, rawStep));
+    let projected = last;
+    forecast = Array.from({ length: 6 }, (_, index) => {
+      projected = Math.max(0, Math.round(projected + step));
+      return { period: addMonths(rows.at(-1)?.period || monthKey(new Date().toISOString().slice(0, 7)), index + 1), demand: projected };
+    });
+  }
+  const combinedValues = [...validValues, ...forecast.map(item => item.demand)];
+  const max = Math.max(1, ...combinedValues);
+  const totalCount = rows.length + (canForecast ? forecast.length : 0);
+  const safeX = (i: number) => 20 + i * (960 / Math.max(1, totalCount - 1));
+  const safeY = (v: number) => 315 - (v / max) * 280;
+  // Gapped polyline segments for history data
+  const historySegments = gapPolylines(historicalValues, safeX, (v) => safeY(v));
+  // Forecast: starts at last real history point (x = rows.length - 1, but that may be before nulls)
+  // Find index of last non-null point
+  const lastRealIndex = (() => { for (let i = historicalValues.length - 1; i >= 0; i--) { if (historicalValues[i] !== null) return i; } return -1; })();
+  const forecastSegments: string[] = [];
+  if (canForecast && lastRealIndex >= 0) {
+    let pts = [`${safeX(lastRealIndex)},${safeY(last)}`];
+    forecast.forEach((f, i) => pts.push(`${safeX(rows.length + i)},${safeY(f.demand)}`));
+    forecastSegments.push(pts.join(" "));
+  }
+  const predictionStart = lastRealIndex >= 0 ? safeX(lastRealIndex) : 0;
+  const axisRows = [...rows, ...(canForecast ? forecast : [])];
+  const roleName = data?.title || "岗位";
+  const hasData = validValues.length > 0;
+  const hasMultiple = validValues.length >= 2;
+  const isEmptyRole = data?.isEmpty === true;
+  const showSwitching = switching && loading;
+  useEffect(() => {
+    if (!onStateChange) return;
+    const currentDemand = validValues.length ? last : null;
+    const peakDemand = validValues.length ? Math.max(...validValues) : null;
+    const hasTwo = validValues.length >= 2;
+    const prev = hasTwo ? validValues[validValues.length - 2] : null;
+    const curr = hasTwo ? validValues[validValues.length - 1] : null;
+    const diff = hasTwo && prev !== null && curr !== null ? curr - prev : null;
+    onStateChange({
+      dataTime: dataTime ? timeText(new Date(dataTime)) : "", loading, switching: showSwitching, error, roleName, cacheStatus, isStale, dataSource: dataSourceState, mode,
+      summary: {
+        currentDemand,
+        peakDemand,
+        recentChange: diff,
+        changeDirection: diff !== null && diff > 0 ? "up" : diff !== null && diff < 0 ? "down" : "",
+        dataPoints: validValues.length,
+        hasTwoPoints: hasTwo,
+      },
+    });
+  }, [dataTime, loading, switching, error, roleName, cacheStatus, isStale, historicalValues.map(v => String(v)).join(","), sharedMonths, mode]);
   return <div className="trends-chart-card">
     <header className="trends-toolbar">
-      <label className="trends-toolbar__field"><span>特定岗位</span><select value={role} onChange={e=>setRole(e.target.value)}>{(data?.roleOptions||[]).map((x:any)=><option key={x.roleId} value={x.roleId}>{x.role}（{x.recordCount}）</option>)}</select></label>
-      <label className="trends-toolbar__field"><span>技能趋势</span><select value={skill} onChange={e=>setSkill(e.target.value)}>{skills.map((x:string)=><option key={x}>{x}</option>)}</select></label>
-      <div className="trends-toolbar__range"><span>历史范围</span><div className="trends-toolbar__pills">{[[6,"6个月"],[12,"12个月"],[24,"24个月"]].map(([n,l])=><button type="button" className={months===n?"trends-pill--active":""} onClick={()=>setMonths(n as number)} key={n}>{l}</button>)}</div></div>
+      <label className="trends-toolbar__field"><span>特定岗位</span><select value={sharedRole} onChange={e => setSharedRole(e.target.value)}>{(data?.roleOptions || []).map((x: any) => <option key={x.roleId} value={x.roleId}>{x.role}（{x.recordCount}）</option>)}</select></label>
+      <label className="trends-toolbar__field"><span>技能趋势</span><select value={sharedSkill} onChange={e => setSharedSkill(e.target.value)}>{skills.map((x: string) => <option key={x}>{x}</option>)}</select></label>
+      <div className="trends-toolbar__range"><span>历史范围</span><div className="trends-toolbar__pills">{[["6", "6个月"], ["12", "12个月"], ["24", "24个月"]].map(([n, l]) => <button type="button" className={sharedMonths === Number(n) ? "trends-pill--active" : ""} onClick={() => setSharedMonths(Number(n))} key={n}>{l}</button>)}</div></div>
     </header>
-    {loading&&!data?<div className="trends-empty"><div className="trends-spinner"/><p>正在读取趋势数据...</p></div>
-    :!hasData&&error?<div className="trends-empty" role="alert"><AlertTriangle size={20}/><p>{error}</p><button type="button" className="job-actions__secondary" onClick={()=>load(true)}>重试</button></div>
-    :!hasData?<div className="trends-empty"><CalendarDays size={20}/><p>暂无趋势数据，请切换岗位或技能后重试。</p></div>
-    :<>
-      {error&&<div className="trends-error-banner" role="alert" style={{marginBottom:16}}><AlertTriangle size={14}/><span>{error}</span><button type="button" className="job-actions__secondary" onClick={()=>load(true)} style={{marginLeft:"auto"}}>重试</button></div>}
-      <div className="trends-chart-header"><div><h3 className="trends-chart-title">{skill||"技能"} · {roleName}</h3><span className="trends-chart-subtitle">当前需求量 <b>{last}</b> · 历史按月统计 · 虚线为未来 6 个月预测</span></div><div className="trends-chart-legend"><span className="trends-legend-history"><i/>历史数据</span><span className="trends-legend-forecast"><i/>预测数据</span></div></div>
-      <div className="trends-canvas trends-canvas--forecast">
-        <div className="trends-canvas__axis"><span>{max}</span><span>{Math.round(max*.66)}</span><span>{Math.round(max*.33)}</span><span>0</span></div>
-        <svg viewBox="0 0 1000 340" preserveAspectRatio="none" aria-label={`${skill||"技能"}历史趋势与未来6个月预测`}>
-          <defs><linearGradient id="trendsMarketArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#075ECC" stopOpacity=".14"/><stop offset="1" stopColor="#075ECC" stopOpacity="0"/></linearGradient></defs>
-          {hasMultiple&&predictionStart>0&&<rect x={predictionStart} y="0" width={1000-predictionStart} height="340" fill="#E8F1FD" opacity=".5"/>}
-          {hasMultiple&&historyLinePoints&&<polygon points={`${historyLinePoints} ${safeX(rows.length-1)},330 20,330`} fill="url(#trendsMarketArea)"/>}
-          {hasMultiple&&<polyline points={historyLinePoints} fill="none" stroke="#075ECC" strokeWidth="3"/>}
-          {!hasMultiple&&hasData&&<circle cx={safeX(0)} cy={safeY(historicalValues[0])} r="6" fill="#075ECC"><title>{rows[0]?.period}：{historicalValues[0]}</title></circle>}
-          <polyline className="trends-forecast-line" points={forecastPoints} fill="none" stroke="#C00072" strokeWidth="3" strokeDasharray="12 8"/>
-          {predictionStart>0&&<line x1={predictionStart} y1="10" x2={predictionStart} y2="330" stroke="#C00072" strokeWidth="1.5" strokeDasharray="4 6" opacity=".4"/>}
-          {predictionStart>0&&<text x={Math.min(900,predictionStart+12)} y="22" fill="#C00072" fontSize="12" fontFamily="'Noto Sans SC',sans-serif">预测区间</text>}
-          {rows.map((row:any,index:number)=><circle key={row.period} cx={safeX(index)} cy={safeY(Number(row.demand||0))} r="5" fill="#FFFFFF" stroke="#075ECC" strokeWidth="2.5"><title>{row.period}：{row.demand||0}</title></circle>)}
-          {forecast.map((row,index)=><circle key={row.period} cx={safeX(rows.length+index)} cy={safeY(row.demand)} r="5" fill="#FDE8F2" stroke="#C00072" strokeWidth="2.5"><title>{row.period} 预测：{row.demand}</title></circle>)}
-        </svg>
-      </div>
-      <div className="trends-canvas__timeaxis">{axisRows.map((row:any,index:number)=><span className={index>=rows.length?"trends-timeaxis--predicted":""} key={row.period}>{row.period.slice(2)}{index===rows.length&&<b>预测</b>}</span>)}</div>
-      <div className="trends-insight"><TrendingUp size={16}/><p>虚线从最后一个真实月份开始延伸，表示未来 6 个月的需求估算；预测值用于趋势参考，不代表确定的岗位数量。</p></div>
-      {loading&&data&&<div className="trends-chart-card__busy" aria-live="polite">更新中...</div>}
-    </>}
+    {showSwitching ? <div className="trends-empty"><div className="trends-spinner" /><p>正在切换到 {roleName}...</p></div>
+      : isEmptyRole ? <div className="trends-empty"><CalendarDays size={20} /><p>{data?.emptyReason || "该岗位无趋势数据"}</p></div>
+        : loading && !data ? <div className="trends-empty"><div className="trends-spinner" /><p>正在读取趋势数据...</p></div>
+          : !hasData && error ? <div className="trends-empty" role="alert"><AlertTriangle size={20} /><p>{error}</p><button type="button" className="job-actions__secondary" onClick={() => load(true)}>重试</button></div>
+            : !hasData ? <div className="trends-empty"><CalendarDays size={20} /><p>暂无趋势数据，请切换岗位或技能后重试。</p></div>
+              : <>
+                {error && <div className="trends-error-banner" role="alert" style={{ marginBottom: 16 }}><AlertTriangle size={14} /><span>{error}</span><button type="button" className="job-actions__secondary" onClick={() => load(true)} style={{ marginLeft: "auto" }}>重试</button></div>}
+                <div className="trends-chart-header"><div><h3 className="trends-chart-title">{sharedSkill || "技能"} · {roleName}</h3><span className="trends-chart-subtitle">最新月度需求 <b>{last.toLocaleString()}</b> · 有效数据 {validValues.length} 个月{canForecast ? " · 基于" + consecutiveReal + "个连续真实月估算" : " · 连续真实月不足" + FORECAST_MIN_CONSECUTIVE + "个，无法估算"}</span></div><div className="trends-chart-legend"><span className="trends-legend-history"><i />历史数据</span>{canForecast && <span className="trends-legend-forecast"><i />估算参考</span>}</div></div>
+                <div className="trends-canvas trends-canvas--forecast">
+                  <div className="trends-canvas__axis"><span>{max}</span><span>{Math.round(max * .66)}</span><span>{Math.round(max * .33)}</span><span>0</span></div>
+                  <svg viewBox="0 0 1000 340" preserveAspectRatio="none" aria-label={`${sharedSkill || "技能"}历史趋势${canForecast ? "与未来6个月估算" : ""}`}>
+                    <defs><linearGradient id="trendsArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#075ECC" stopOpacity=".14" /><stop offset="1" stopColor="#075ECC" stopOpacity="0" /></linearGradient></defs>
+                    {canForecast && predictionStart > 0 && <rect x={predictionStart} y="0" width={1000 - predictionStart} height="340" fill="#E8F1FD" opacity=".5" />}
+                    {historySegments.map((pts, i) => <polyline key={`h-${i}`} points={pts} fill="none" stroke="#075ECC" strokeWidth="3" />)}
+                    {!hasMultiple && hasData && validValues[0] !== null && <circle cx={safeX(0)} cy={safeY(validValues[0])} r="6" fill="#075ECC"><title>{rows[0]?.period}：{validValues[0]}</title></circle>}
+                    {forecastSegments.map((pts, i) => <polyline key={`f-${i}`} className="trends-forecast-line" points={pts} fill="none" stroke="#C00072" strokeWidth="3" strokeDasharray="12 8" />)}
+                    {canForecast && predictionStart > 0 && <line x1={predictionStart} y1="10" x2={predictionStart} y2="330" stroke="#C00072" strokeWidth="1.5" strokeDasharray="4 6" opacity=".4" />}
+                    {canForecast && predictionStart > 0 && <text x={Math.min(900, predictionStart + 12)} y="22" fill="#C00072" fontSize="12" fontFamily="'Noto Sans SC',sans-serif">估算区间</text>}
+                    {rows.map((row: any, index: number) => row.demand !== null ? <circle key={row.period} cx={safeX(index)} cy={safeY(Number(row.demand))} r="5" fill="#FFFFFF" stroke="#075ECC" strokeWidth="2.5"><title>{row.period}：{row.demand}</title></circle> : null)}
+                    {canForecast && forecast.map((row, index) => <circle key={row.period} cx={safeX(rows.length + index)} cy={safeY(row.demand)} r="5" fill="#FDE8F2" stroke="#C00072" strokeWidth="2.5"><title>{row.period} 估算参考：{row.demand}</title></circle>)}
+                  </svg>
+                </div>
+                <div className="trends-canvas__timeaxis">{axisRows.map((row: any, index: number) => <span className={canForecast && index >= rows.length ? "trends-timeaxis--predicted" : ""} key={row.period}>{row.period.slice(2)}{canForecast && index === rows.length ? <b>估算</b> : null}</span>)}</div>
+                <div className="trends-insight"><TrendingUp size={16} /><p>{canForecast ? `基于最后 ${consecutiveReal} 个连续真实月份的线性趋势外推，仅作参考，不代表确定性预测。` : `连续真实数据点不足 ${FORECAST_MIN_CONSECUTIVE} 个月（当前最后连续 ${consecutiveReal} 个月），无法进行趋势外推。`}</p></div>
+                {loading && data && <div className="trends-chart-card__busy" aria-live="polite">更新中...</div>}
+              </>}
   </div>;
 }
 
@@ -892,9 +1134,10 @@ function JobsPage({workspace,onNavigate,activeJobSection,onJobSectionChange}:{wo
   /* ── Overview data for job management homepage ── */
   const [overview,setOverview]=useState<{discoveryTotal:number|null;discoveryPending:number|null;discoveryError:boolean}>({discoveryTotal:null,discoveryPending:null,discoveryError:false});
   useEffect(()=>{if(workspace)return;
-    fetch("/api/platform/storage/api/competition/discoveries").then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(data=>{if(!Array.isArray(data?.items))throw new Error("discoveries.items不是数组");const items=data.items;setOverview(prev=>({...prev,discoveryTotal:items.length,discoveryPending:items.filter((i:any)=>i.review_status==="pending").length,discoveryError:false}))}).catch(()=>setOverview(prev=>({...prev,discoveryError:true})));
+    authJson("/api/platform/storage/api/competition/discoveries").then(data=>{if(!Array.isArray(data?.items))throw new Error("discoveries.items不是数组");const items=data.items;setOverview(prev=>({...prev,discoveryTotal:items.length,discoveryPending:items.filter((i:any)=>i.review_status==="pending").length,discoveryError:false}))}).catch(()=>setOverview(prev=>({...prev,discoveryError:true})));
   },[workspace]);
-  const load=async(targetPage=1,append=false,search=query)=>{setLoading(true);setError("");const searchPart=search.trim()?`&keyword=${encodeURIComponent(search.trim())}`:"";const [jobResult,hrResult,assessmentResult,crawlerResult]=await Promise.allSettled([json(`/api/platform/storage/api/search/jobs?page=${targetPage}&page_size=${pageSize}${searchPart}`),json("/api/hr/state"),json("/api/assessments"),json("/api/crawler/status")]);const hr=hrResult.status==="fulfilled"?hrResult.value:{candidates:[],interviews:[],jobs:[]};const rows=jobResult.status==="fulfilled"?normalizeJobs(jobResult.value):[];const local=(hr.jobs||[]).map((x:any)=>({...x,name:x.name||x.title})).filter((x:JobRow)=>!search.trim()||`${x.name}${x.company}${x.city}`.toLowerCase().includes(search.toLowerCase()));setLocalJobs(local);setRemoteJobs(previous=>append?[...previous,...rows.filter(row=>!previous.some(item=>item.id===row.id))]:rows);setTotal(jobResult.status==="fulfilled"?Number(jobResult.value.total||rows.length):0);setPage(targetPage);setCandidates(hr.candidates||[]);setInterviews(hr.interviews||[]);setAssessments(assessmentResult.status==="fulfilled"?assessmentResult.value.items||[]:[]);if(crawlerResult.status==="fulfilled")setCrawler(crawlerResult.value);if(jobResult.status==="rejected")setError("岗位搜索服务暂未启动，候选人、面试和评估数据仍已正常读取。");setUpdated(timeText());setLoading(false)};
+  const totalRef=useRef(0); // persist last-known total across failed requests
+  const load=async(targetPage=1,append=false,search=query)=>{setLoading(true);setError("");const searchPart=search.trim()?`&keyword=${encodeURIComponent(search.trim())}`:"";const [jobResult,hrResult,assessmentResult,crawlerResult]=await Promise.allSettled([json(`/api/platform/storage/api/search/jobs?page=${targetPage}&page_size=${pageSize}${searchPart}`),json("/api/hr/state"),json("/api/assessments"),json("/api/crawler/status")]);const hr=hrResult.status==="fulfilled"?hrResult.value:{candidates:[],interviews:[],jobs:[]};if(jobResult.status==="fulfilled"){const rows=normalizeJobs(jobResult.value);const newTotal=Number(jobResult.value.total||rows.length);totalRef.current=newTotal;setRemoteJobs(previous=>append?[...previous,...rows.filter(row=>!previous.some(item=>item.id===row.id))]:rows);setTotal(newTotal);setPage(targetPage);setError("")}else{const reason=jobResult.reason;const msg=reason instanceof Error?reason.message:String(reason||"");if(msg.includes("401")||msg.includes("登录")||msg.includes("Unauthorized")){setError("登录已过期，请刷新页面重新登录")}else if(msg.includes("403")){setError("无权限访问岗位数据")}else if(!append){setRemoteJobs([]);setTotal(totalRef.current>0?totalRef.current:-1);setError("岗位搜索服务暂未启动，候选人、面试和评估数据仍已正常读取。")}else{setError("加载更多失败，请检查网络后重试")}}const local=(hr.jobs||[]).map((x:any)=>({...x,name:x.name||x.title})).filter((x:JobRow)=>!search.trim()||`${x.name}${x.company}${x.city}`.toLowerCase().includes(search.toLowerCase()));setLocalJobs(local);setCandidates(hr.candidates||[]);setInterviews(hr.interviews||[]);setAssessments(assessmentResult.status==="fulfilled"?assessmentResult.value.items||[]:[]);if(crawlerResult.status==="fulfilled")setCrawler(crawlerResult.value);setUpdated(timeText());setLoading(false)};
   useEffect(()=>{load(1,false,"")},[]);
   useEffect(()=>{const panel=sessionStorage.getItem("talentmatch-open-hr-panel");if(panel==="interviews")setInterviewPanel(true);if(panel==="candidates")setCandidatePanel(true);if(panel)sessionStorage.removeItem("talentmatch-open-hr-panel")},[]);
   useEffect(()=>{if(workspace)return;const timer=setTimeout(()=>load(1,false,query),350);return ()=>clearTimeout(timer)},[query,workspace]);

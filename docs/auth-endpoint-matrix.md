@@ -7,15 +7,15 @@ Every endpoint registered in the application is listed below.
 
 | Service | Total Endpoints |
 |---|---|
-| FastAPI (12 route files) | 72 |
+| FastAPI (13 route files) | 80 |
 | Express server.ts | 38 |
-| **Combined Total** | **110** |
+| **Combined Total** | **118** |
 
 | Access Level | Count |
 |---|---|
-| 🔓 Public | 12 |
+| 🔓 Public | 16 |
 | 🔒 Login required | 72 |
-| 👑 Admin required | 26 |
+| 👑 Admin required | 30 |
 
 ## Full Matrix
 
@@ -24,7 +24,11 @@ Every endpoint registered in the application is listed below.
 | 1 | FastAPI auth.py | POST | `/api/auth/login` | 🔓 Public |
 | 2 | FastAPI auth.py | GET | `/api/auth/me` | 🔒 Login |
 | 3 | FastAPI auth.py | POST | `/api/auth/logout` | 🔒 Login |
-| 4 | FastAPI storage.py | GET | `/api/health` | 🔓 Public |
+| 4 | FastAPI auth.py | POST | `/api/auth/register/send-code` | 🔓 Public |
+| 5 | FastAPI auth.py | POST | `/api/auth/register` | 🔓 Public |
+| 6 | FastAPI auth.py | POST | `/api/auth/password/forgot/send-code` | 🔓 Public |
+| 7 | FastAPI auth.py | POST | `/api/auth/password/reset` | 🔓 Public |
+| 8 | FastAPI storage.py | GET | `/api/health` | 🔓 Public |
 | 5 | FastAPI home.py | GET | `/api/home/demo-jobs` | 🔓 Public |
 | 6 | FastAPI search.py | GET | `/api/search/jobs` | 🔒 Login |
 | 7 | FastAPI search.py | GET | `/api/search/jobs/preview` | 🔓 Public |
@@ -69,13 +73,19 @@ Every endpoint registered in the application is listed below.
 | 46 | FastAPI admin.py | GET | `/api/admin/samples/skills` | 👑 Admin |
 | 47 | FastAPI admin.py | GET | `/api/admin/settings` | 👑 Admin |
 | 48 | FastAPI admin.py | GET | `/api/admin/health-full` | 👑 Admin |
-| 49 | FastAPI admin.py | GET | `/admin` | 👑 Admin (cookie) |
-| 50 | FastAPI admin.py | GET | `/admin/logs` | 👑 Admin (cookie) |
-| 51 | FastAPI admin.py | GET | `/admin/data-quality` | 👑 Admin (cookie) |
-| 52 | FastAPI admin.py | GET | `/admin/etl` | 👑 Admin (cookie) |
-| 53 | FastAPI admin.py | GET | `/admin/samples` | 👑 Admin (cookie) |
-| 54 | FastAPI admin.py | GET | `/admin/ai-hub` | 👑 Admin (cookie) |
-| 55 | FastAPI admin.py | GET | `/admin/settings` | 👑 Admin (cookie) |
+| 49 | FastAPI admin.py | GET | `/api/admin/email/settings` | 👑 Admin |
+| 50 | FastAPI admin.py | PUT | `/api/admin/email/settings` | 👑 Admin |
+| 51 | FastAPI admin.py | POST | `/api/admin/email/test` | 👑 Admin |
+| 52 | FastAPI admin.py | GET | `/api/admin/email/verification-codes` | 👑 Admin |
+| 53 | FastAPI admin.py | POST | `/api/admin/email/verification-codes/{id}/reveal` | 👑 Admin |
+| 54 | FastAPI admin.py | GET | `/admin` | 👑 Admin (cookie) |
+| 55 | FastAPI admin.py | GET | `/admin/logs` | 👑 Admin (cookie) |
+| 56 | FastAPI admin.py | GET | `/admin/data-quality` | 👑 Admin (cookie) |
+| 57 | FastAPI admin.py | GET | `/admin/etl` | 👑 Admin (cookie) |
+| 58 | FastAPI admin.py | GET | `/admin/samples` | 👑 Admin (cookie) |
+| 59 | FastAPI admin.py | GET | `/admin/ai-hub` | 👑 Admin (cookie) |
+| 60 | FastAPI admin.py | GET | `/admin/email` | 👑 Admin (cookie) |
+| 61 | FastAPI admin.py | GET | `/admin/settings` | 👑 Admin (cookie) |
 | 56 | FastAPI ai_hub.py | GET | `/api/ai/providers` | 👑 Admin |
 | 57 | FastAPI ai_hub.py | GET | `/api/ai/providers/{id}` | 👑 Admin |
 | 58 | FastAPI ai_hub.py | POST | `/api/ai/providers` | 👑 Admin |

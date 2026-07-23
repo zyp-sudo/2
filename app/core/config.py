@@ -50,6 +50,32 @@ class Settings(BaseModel):
     admin_email: str | None = os.getenv("ADMIN_EMAIL")
     admin_password: str | None = os.getenv("ADMIN_PASSWORD")
 
+    # ---- Email / SMTP --------------------------------------------------
+    smtp_enabled: bool = os.getenv("SMTP_ENABLED", "false").lower() == "true"
+    smtp_host: str = os.getenv("SMTP_HOST", "smtp.example.com")
+    smtp_port: int = int(os.getenv("SMTP_PORT", "587"))
+    smtp_security: str = os.getenv("SMTP_SECURITY", "starttls")  # ssl | starttls
+    smtp_username: str = os.getenv("SMTP_USERNAME", "")
+    smtp_auth_secret: str = os.getenv("SMTP_AUTH_SECRET", "")
+    smtp_from_email: str = os.getenv("SMTP_FROM_EMAIL", "noreply@talentmatch.local")
+    smtp_from_name: str = os.getenv("SMTP_FROM_NAME", "TalentMatch")
+    smtp_reply_to: str = os.getenv("SMTP_REPLY_TO", "")
+    smtp_timeout_seconds: int = int(os.getenv("SMTP_TIMEOUT_SECONDS", "10"))
+    email_delivery_mode: str = os.getenv("EMAIL_DELIVERY_MODE", "smtp")  # smtp | capture
+
+    # ---- Auth Encryption / Crypto --------------------------------------
+    auth_encryption_key: str = os.getenv(
+        "AUTH_ENCRYPTION_KEY",
+        # Development fallback — production MUST override
+        "xh202621-auth-encryption-dev-key-change-in-production!!"[:32]
+        .ljust(32, "x").encode().hex() if os.getenv("APP_ENV", "production") != "production"
+        else "",
+    )
+    email_code_pepper: str = os.getenv("EMAIL_CODE_PEPPER", "")
+    email_code_ttl_seconds: int = int(os.getenv("EMAIL_CODE_TTL_SECONDS", "600"))
+    email_code_resend_seconds: int = int(os.getenv("EMAIL_CODE_RESEND_SECONDS", "60"))
+    email_code_max_attempts: int = int(os.getenv("EMAIL_CODE_MAX_ATTEMPTS", "5"))
+
     # ---- Company Agent (external intelligent scoring adapter) ---------
     company_agent_enabled: bool = (
         os.getenv("COMPANY_AGENT_ENABLED", "false").lower() == "true"

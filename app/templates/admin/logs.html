@@ -172,8 +172,13 @@
   window._logGo = page => loadLogs(page);
 
   // ---- SSE streaming ------------------------------------------------------
+  let streamEventCount = 0;
+  let streamLastEventTime = null;
+
   function startStream() {
-    if (streamSource) streamSource.close();
+    if (streamSource) { streamSource.close(); streamSource = null; }
+    streamEventCount = 0;
+    streamLastEventTime = null;
     const params = new URLSearchParams();
     const level = $id('filter-level').value;
     const module = $id('filter-module').value;
@@ -184,9 +189,19 @@
     const url = `/api/admin/logs/stream${params.toString() ? '?'+params : ''}`;
 
     streamSource = new EventSource(url);
+
+    // LIVE indicator shown ONLY after connection is established
+    streamSource.onopen = () => {
+      $id('stream-indicator').style.display = 'flex';
+      $id('stream-indicator').querySelector('.pulse').style.background = '#4ade80';
+      $id('stream-indicator').title = '实时连接已建立，等待新日志';
+    };
+
     streamSource.onmessage = e => {
       try {
         const entry = JSON.parse(e.data);
+        streamEventCount++;
+        streamLastEventTime = entry.timestamp;
         const tbody = $id('log-body');
         const row = document.createElement('tr');
         row.style.animation = 'slideDown 0.25s ease';
@@ -199,15 +214,34 @@
           tbody.innerHTML = '';
         }
         tbody.insertBefore(row, tbody.firstChild);
-        while (tbody.children.length > 200) tbody.lastChild.remove();
-      } catch(_) {}
+        // Trim to max 200 rows
+        while (tbody.children.length > 200) { tbody.lastChild.remove(); }
+        // Update LIVE indicator with count
+        $id('stream-indicator').title = `已接收 ${streamEventCount} 条，最新 ${streamLastEventTime}`;
+      } catch(err) {
+        console.error('[SSE] onmessage parse error:', err, 'raw data:', e.data);
+      }
     };
-    streamSource.onerror = () => { stopStream(); };
-    $id('stream-indicator').style.display = 'flex';
+
+    streamSource.onerror = () => {
+      const received = streamEventCount;
+      const lastEvent = streamLastEventTime;
+      console.error('[SSE] EventSource error — readyState=' + streamSource.readyState +
+        ', events received=' + received +
+        (lastEvent ? ', last=' + lastEvent : ''));
+      if (streamSource) { streamSource.close(); streamSource = null; }
+      $id('stream-indicator').style.display = 'flex';
+      $id('stream-indicator').querySelector('.pulse').style.background = '#f0626e';
+      $id('stream-indicator').title = '连接已断开 — 最后收到 ' + received +
+        ' 条事件' + (lastEvent ? '，最新 ' + lastEvent : '');
+      $id('toggle-stream').checked = false;
+    };
   }
 
   function stopStream() {
     if (streamSource) { streamSource.close(); streamSource = null; }
+    streamEventCount = 0;
+    streamLastEventTime = null;
     $id('stream-indicator').style.display = 'none';
   }
 

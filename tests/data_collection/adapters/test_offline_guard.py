@@ -336,6 +336,16 @@ class TestOfflineGuard:
             script_path = f.name
 
         try:
+            # Clean __pycache__ that the main pytest process may have created
+            # during its own imports. The subprocess below checks for these.
+            import pathlib as _pl
+            for _root_dir in ("scripts/data_collection", "tests/data_collection"):
+                _scan = _pl.Path(PROJECT_ROOT) / _root_dir
+                if _scan.exists():
+                    for _d in _scan.rglob("__pycache__"):
+                        import shutil as _sh
+                        _sh.rmtree(str(_d), ignore_errors=True)
+
             env = os.environ.copy()
             env["PYTHONDONTWRITEBYTECODE"] = "1"
             # PYTHONPATH: only the project root (no scripts/ subdir)

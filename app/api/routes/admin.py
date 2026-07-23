@@ -16,13 +16,15 @@ import shutil
 import time
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
 from fastapi.templating import Jinja2Templates
+from sqlalchemy import text
 
 from app.api.deps import get_es, get_graph_repository, get_job_repository
 from app.core.config import Settings, get_settings
-from app.core.security import get_current_admin, get_current_admin_cookie
+from app.core.security import get_current_admin_header_or_cookie, get_current_admin_cookie
+from app.db.session import engine
 from app.services.es_client import ElasticsearchClient
 from app.services.log_service import log_stats, read_logs, stream_logs
 from app.services.milvus_talent import TalentVectorStore
@@ -47,8 +49,9 @@ _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
 api_router = APIRouter(
     prefix="/api/admin",
     tags=["admin-api"],
-    dependencies=[Depends(get_current_admin)],  # all admin API endpoints require admin role
+    dependencies=[Depends(get_current_admin_header_or_cookie)],  # Bearer or Cookie — admin role required
 )
+public_page_router = APIRouter(include_in_schema=False)
 page_router = APIRouter(
     include_in_schema=False,
     dependencies=[Depends(get_current_admin_cookie)],  # admin HTML pages use cookie auth
@@ -61,7 +64,6 @@ page_router = APIRouter(
 
 @api_router.get("/logs")
 def api_logs(
-    user: dict = Depends(get_current_admin),
     level: str | None = None,
     module: str | None = None,
     search: str | None = None,
@@ -87,7 +89,6 @@ def api_logs(
 
 @api_router.get("/logs/stats")
 def api_log_stats(
-    user: dict = Depends(get_current_admin),
     level: str | None = None,
     module: str | None = None,
     start_time: str | None = None,
@@ -430,6 +431,31 @@ def api_health_full(
 # ===========================================================================
 
 
+@public_page_router.get("/admin/login")
+async def page_admin_login(
+    request: Request,
+    next: str | None = None,
+    reason: str | None = None,
+):
+    """Public login entry for the server-rendered administration panel."""
+    safe_next = next or "/admin"
+    if (
+        not safe_next.startswith("/admin")
+        or safe_next.startswith("//")
+        or safe_next.startswith("/admin/login")
+    ):
+        safe_next = "/admin"
+    return templates.TemplateResponse(
+        request=request,
+        name="admin/login.html",
+        context={
+            "app_name": "XH-202621 Admin",
+            "next_url": safe_next,
+            "reason": reason or "",
+        },
+    )
+
+
 def _page_context(request: Request, title: str, current: str) -> dict:
     """Shared template context for every admin page."""
     return {
@@ -443,6 +469,7 @@ def _page_context(request: Request, title: str, current: str) -> dict:
             {"key": "etl", "label": "ETL 治理", "icon": "↻", "url": "/admin/etl"},
             {"key": "samples", "label": "样本数据", "icon": "▣", "url": "/admin/samples"},
             {"key": "ai-hub", "label": "AI Hub", "icon": "🤖", "url": "/admin/ai-hub"},
+            {"key": "email", "label": "邮件与验证码", "icon": "✉", "url": "/admin/email"},
             {"key": "settings", "label": "系统设置", "icon": "⚙", "url": "/admin/settings"},
         ],
     }
@@ -508,4 +535,266 @@ async def page_settings(request: Request):
         request=request,
         name="admin/settings.html",
         context=_page_context(request, "系统设置", "settings"),
+    )
+
+
+# ===========================================================================
+# Email Management — API routes
+# ===========================================================================
+
+
+@api_router.get("/email/settings")
+def api_email_settings(user: dict = Depends(get_current_admin_header_or_cookie)) -> dict:
+    """Get current email settings (public-safe — never returns secrets)."""
+    from app.services.email_service import get_email_settings_for_admin
+    return get_email_settings_for_admin()
+
+
+@api_router.put("/email/settings")
+def api_email_settings_update(
+    body: dict,
+    user: dict = Depends(get_current_admin_header_or_cookie),
+    request: Request = None,
+) -> dict:
+    """Update email settings.  Encrypts auth_secret before storage."""
+    from app.services.email_service import (
+        get_email_settings_for_admin,
+        update_email_settings,
+        write_audit_log,
+    )
+    from app.services.auth_codes import hash_ip, mask_email
+
+    ip = "127.0.0.1"
+    if request:
+        forwarded = request.headers.get("X-Forwarded-For", "")
+        if forwarded:
+            ip = forwarded.split(",")[0].strip()
+        elif request.client:
+            ip = request.client.host or "127.0.0.1"
+
+    admin_name = user.get("name", str(user["user_id"]))
+    try:
+        result = update_email_settings(body, admin_name)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    # Audit log
+    write_audit_log(
+        admin_id=user["user_id"],
+        admin_name=admin_name,
+        action="email_settings_update",
+        target_type="email_settings",
+        target_id=1,
+        result="success",
+        detail="邮箱设置已更新",
+        ip_hash=hash_ip(ip),
+    )
+
+    return result
+
+
+@api_router.post("/email/test")
+def api_email_test(
+    body: dict,
+    user: dict = Depends(get_current_admin_header_or_cookie),
+    request: Request = None,
+) -> dict:
+    """Send a test email to verify SMTP configuration."""
+    from app.services.email_service import send_test_email, write_audit_log
+    from app.services.auth_codes import hash_ip
+
+    recipient = (body.get("recipient") or "").strip()
+    if not recipient:
+        raise HTTPException(status_code=400, detail="请输入测试收件邮箱")
+
+    ip = "127.0.0.1"
+    if request:
+        forwarded = request.headers.get("X-Forwarded-For", "")
+        if forwarded:
+            ip = forwarded.split(",")[0].strip()
+        elif request.client:
+            ip = request.client.host or "127.0.0.1"
+
+    success, msg, delivery_mode = send_test_email(recipient)
+
+    admin_name = user.get("name", str(user["user_id"]))
+    write_audit_log(
+        admin_id=user["user_id"],
+        admin_name=admin_name,
+        action="email_test_send",
+        target_type="email_test",
+        target_masked=recipient,
+        result="success" if success else "failure",
+        detail=f"测试邮件发送{'成功' if success else '失败'}: {msg}",
+        ip_hash=hash_ip(ip),
+    )
+
+    if not success:
+        raise HTTPException(status_code=503, detail=msg)
+
+    return {"success": True, "message": msg, "delivery_mode": delivery_mode}
+
+
+@api_router.get("/email/diagnose")
+def api_email_diagnose(
+    user: dict = Depends(get_current_admin_header_or_cookie),
+) -> dict:
+    """Run step-by-step SMTP connectivity diagnostics."""
+    from app.services.email_service import diagnose_smtp
+    results = diagnose_smtp()
+    all_ok = all(r["ok"] for r in results)
+    return {"ok": all_ok, "steps": results}
+
+
+@api_router.get("/email/verification-codes")
+def api_verification_codes(
+    user: dict = Depends(get_current_admin_header_or_cookie),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+    purpose: str | None = None,
+    status: str | None = None,
+    email: str | None = None,
+) -> dict:
+    """List verification codes (admin only).  NEVER returns codes in list."""
+    from app.services.auth_codes import can_reveal_code, mask_email, mask_ip
+
+    params: dict = {}
+    where = ["1=1"]
+
+    if purpose:
+        where.append("purpose = :purpose")
+        params["purpose"] = purpose
+    if status:
+        where.append("status = :status")
+        params["status"] = status
+    if email:
+        where.append("email LIKE :email_search")
+        params["email_search"] = f"%{email.strip().lower()}%"
+
+    where_sql = " AND ".join(where)
+
+    with engine.connect() as conn:
+        total = conn.execute(
+            text(f"SELECT COUNT(*) FROM auth_email_codes WHERE {where_sql}"),
+            params,
+        ).scalar() or 0
+
+        offset = (page - 1) * page_size
+        rows = conn.execute(
+            text(
+                f"SELECT id, email, purpose, status, attempt_count, max_attempts, "
+                f"expires_at, sent_at, consumed_at, created_at, requested_ip_hash "
+                f"FROM auth_email_codes WHERE {where_sql} "
+                f"ORDER BY created_at DESC LIMIT :limit OFFSET :offset"
+            ),
+            {**params, "limit": page_size, "offset": offset},
+        ).fetchall()
+
+    items = []
+    for row in rows:
+        items.append({
+            "id": row.id,
+            "email_masked": mask_email(row.email),
+            "purpose": row.purpose,
+            "status": row.status,
+            "attempt_count": row.attempt_count,
+            "max_attempts": row.max_attempts,
+            "expires_at": str(row.expires_at) if row.expires_at else None,
+            "sent_at": str(row.sent_at) if row.sent_at else None,
+            "consumed_at": str(row.consumed_at) if row.consumed_at else None,
+            "created_at": str(row.created_at) if row.created_at else None,
+            "requested_ip_masked": mask_ip(row.requested_ip_hash),
+            "can_reveal": can_reveal_code(row.id),
+        })
+
+    return {
+        "items": items,
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+    }
+
+
+@api_router.post("/email/verification-codes/{record_id}/reveal")
+def api_verification_code_reveal(
+    record_id: int,
+    user: dict = Depends(get_current_admin_header_or_cookie),
+) -> Response:
+    """Reveal a single verification code (admin only, audited).
+
+    Returns the plaintext code and remaining validity.
+    Audited at WARNING level — code itself never goes to logs.
+    """
+    from fastapi.responses import JSONResponse
+    from app.services.auth_codes import can_reveal_code, mask_email, reveal_code
+    from app.services.email_service import write_audit_log
+
+    if not can_reveal_code(record_id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="验证码密文已清理或不存在，无法查看",
+        )
+
+    code, remaining, message = reveal_code(record_id)
+
+    if code is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=message,
+        )
+
+    # Audit — WARNING level, but NEVER write the code itself
+    admin_name = user.get("name", str(user["user_id"]))
+
+    # Get email for audit
+    with engine.connect() as conn:
+        row = conn.execute(
+            text("SELECT email, purpose FROM auth_email_codes WHERE id = :rid"),
+            {"rid": record_id},
+        ).fetchone()
+
+    target_masked = mask_email(row.email) if row else f"record-{record_id}"
+
+    write_audit_log(
+        admin_id=user["user_id"],
+        admin_name=admin_name,
+        action="verification_code_reveal",
+        target_type=f"verification_code_{row.purpose if row else 'unknown'}",
+        target_id=record_id,
+        target_masked=target_masked,
+        result="success",
+        detail=f"管理员查看了邮箱 {target_masked} 的验证码（用途: {row.purpose if row else 'unknown'}）",
+    )
+
+    logger.warning(
+        "Admin %s revealed verification code record %s (email: %s)",
+        admin_name, record_id, target_masked,
+    )
+
+    return JSONResponse(
+        status_code=200,
+        content={
+            "id": record_id,
+            "code": code,
+            "expires_in_seconds": remaining,
+            "message": message,
+        },
+        headers={
+            "Cache-Control": "no-store",
+            "Pragma": "no-cache",
+        },
+    )
+
+
+# ===========================================================================
+# Email Management — Page Route
+# ===========================================================================
+
+
+@page_router.get("/admin/email", include_in_schema=False)
+async def page_email(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="admin/email.html",
+        context=_page_context(request, "邮件与验证码", "email"),
     )

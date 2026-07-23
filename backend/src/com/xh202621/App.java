@@ -19,6 +19,8 @@ public class App {
     public static void main(String[] args) throws IOException {
         HttpServer server = HttpServer.create(new InetSocketAddress(PORT), 0);
         server.createContext("/api/health", App::handleHealth);
+        server.createContext("/api/fingerprint", App::handleFingerprint);
+        server.createContext("/api/refresh", App::handleRefresh);
         server.createContext("/api/jobs", App::handleJobs);
         server.createContext("/api/graph", App::handleGraph);
         server.createContext("/api/evolution", App::handleEvolution);
@@ -39,27 +41,53 @@ public class App {
 
     private static void handleRoot(HttpExchange exchange) throws IOException {
         if (!preflight(exchange) || !requireMethod(exchange, "GET")) return;
+        Map<String, String> apis = new LinkedHashMap<>();
+        apis.put("health", "/api/health");
+        apis.put("fingerprint", "/api/fingerprint");
+        apis.put("refresh", "/api/refresh [POST]");
+        apis.put("jobs", "/api/jobs");
+        apis.put("graph", "/api/graph");
+        apis.put("evolution", "/api/evolution?jobId=java-backend-engineer");
+        apis.put("etlSummary", "/api/etl-summary");
+        apis.put("kgSummary", "/api/kg-summary");
+        apis.put("architectureSummary", "/api/architecture-summary");
+        apis.put("realJobs", "/api/real-jobs");
+        apis.put("aiInsight", "/api/ai-insight?topic=quality");
         respond(exchange, 200, Json.stringify(Map.of(
                 "service", "xh-202621-backend",
                 "status", "ok",
                 "frontend", "http://localhost:3000",
-                "apis", Map.of(
-                        "health", "/api/health",
-                        "jobs", "/api/jobs",
-                        "graph", "/api/graph",
-                        "evolution", "/api/evolution?jobId=java-backend-engineer",
-                        "etlSummary", "/api/etl-summary",
-                        "kgSummary", "/api/kg-summary",
-                        "architectureSummary", "/api/architecture-summary",
-                        "realJobs", "/api/real-jobs",
-                        "aiInsight", "/api/ai-insight?topic=quality"
-                )
+                "apis", apis
         )));
     }
 
     private static void handleHealth(HttpExchange exchange) throws IOException {
         if (!preflight(exchange)) return;
-        respond(exchange, 200, "{\"status\":\"ok\",\"service\":\"xh-202621-backend\"}");
+        String buildFp = System.getenv("JAVA_BUILD_FINGERPRINT");
+        String sourceFp = System.getenv("JAVA_SOURCE_FINGERPRINT");
+        respond(exchange, 200, Json.stringify(Map.of(
+            "status", "ok",
+            "service", "xh-202621-backend",
+            "buildFingerprint", buildFp != null ? buildFp : "",
+            "sourceFingerprint", sourceFp != null ? sourceFp : ""
+        )));
+    }
+
+    private static void handleFingerprint(HttpExchange exchange) throws IOException {
+        if (!preflight(exchange)) return;
+        String buildFp = System.getenv("JAVA_BUILD_FINGERPRINT");
+        String sourceFp = System.getenv("JAVA_SOURCE_FINGERPRINT");
+        respond(exchange, 200, Json.stringify(Map.of(
+            "buildFingerprint", buildFp != null ? buildFp : "",
+            "sourceFingerprint", sourceFp != null ? sourceFp : "",
+            "classpath", System.getProperty("java.class.path", "")
+        )));
+    }
+
+    private static void handleRefresh(HttpExchange exchange) throws IOException {
+        if (!preflight(exchange) || !requireMethod(exchange, "POST")) return;
+        Map<String, Object> result = knowledgeService.refresh();
+        respond(exchange, 200, Json.stringify(result));
     }
 
     private static void handleJobs(HttpExchange exchange) throws IOException {

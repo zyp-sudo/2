@@ -16,7 +16,7 @@ from contextlib import asynccontextmanager
 import os
 import time
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -31,7 +31,10 @@ from app.core.exceptions import (
     unhandled_exception_handler,
     validation_exception_handler,
 )
-from app.api.routes.admin import page_router as admin_page_router
+from app.api.routes.admin import (
+    page_router as admin_page_router,
+    public_page_router as admin_public_page_router,
+)
 from app.api.routes.proxy import router as proxy_router
 
 logger = logging.getLogger(__name__)
@@ -71,6 +74,14 @@ async def lifespan(app: FastAPI):
         ensure_demo_jobs_schema()
     except Exception as exc:
         logger.warning("Demo jobs migration skipped — DB may not be ready: %s", exc)
+
+    # Ensure email auth tables (email_settings, auth_email_codes, audit log)
+    try:
+        from app.db.migrations import ensure_auth_email_schema, ensure_security_audit_schema
+        ensure_auth_email_schema()
+        ensure_security_audit_schema()
+    except Exception as exc:
+        logger.warning("Email auth migration skipped — DB may not be ready: %s", exc)
 
     yield
     logger.info("Shutting down  %s", settings.app_name_en)
@@ -189,6 +200,9 @@ def create_app() -> FastAPI:
     # ------------------------------------------------------------------
     app.include_router(api_router)
 
+    # Public admin login must be registered before protected admin pages.
+    app.include_router(admin_public_page_router)
+
     # Admin panel page routes (before proxy)
     app.include_router(admin_page_router)
 
@@ -202,6 +216,25 @@ def create_app() -> FastAPI:
         """Friendly landing page in English with links to UI and docs."""
         from fastapi.responses import HTMLResponse
         return HTMLResponse(_LANDING_HTML)
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    async def favicon():
+        """Keep automatic browser favicon requests out of the authenticated proxy."""
+        return Response(status_code=204)
+
+    # When NOT in dev mode, the OpenAPI docs routes are disabled
+    # (docs_url=None etc. above).  Without explicit handlers those paths
+    # would fall through to the proxy catch-all which requires auth and
+    # would return 401 — misleading.  Register lightweight 404 handlers
+    # so users see the correct status code.
+    if not is_dev:
+        from fastapi.responses import JSONResponse as _JSONResponse
+
+        @app.get("/docs", include_in_schema=False)
+        @app.get("/redoc", include_in_schema=False)
+        @app.get("/openapi.json", include_in_schema=False)
+        async def _docs_disabled():
+            return _JSONResponse(status_code=404, content={"detail": "Not Found"})
 
     # Catch-all proxy MUST be the last registered route so it never
     # shadows concrete routes like ``/``, ``/docs`` or ``/api/*``.

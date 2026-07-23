@@ -1,0 +1,689 @@
+{% extends "admin/base.html" %}
+{% block content %}
+
+<style>
+/* Email settings and verification code management page */
+.email-section {
+  background: rgba(31,31,36,.5);
+  border: 1px solid rgba(147,142,161,.12);
+  border-radius: 10px;
+  padding: 20px 24px;
+  margin-bottom: 20px;
+}
+.email-section h3 {
+  color: #cabeff;
+  font-size: 15px;
+  margin: 0 0 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(147,142,161,.1);
+}
+.email-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+}
+.email-form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #938ea1;
+}
+.email-form-grid input, .email-form-grid select {
+  padding: 7px 10px;
+  border: 1px solid rgba(147,142,161,.2);
+  border-radius: 6px;
+  background: #1a1a20;
+  color: #e4e1e8;
+  font-size: 13px;
+}
+.email-form-grid input:focus, .email-form-grid select:focus {
+  border-color: rgba(124,92,255,.5);
+  outline: none;
+}
+.email-form-grid .full-width { grid-column: 1 / -1; }
+
+/* ---- Mode tabs (Capture / SMTP) ---- */
+.mode-tabs {
+  display: flex; gap: 0; margin-bottom: 20px;
+  border-radius: 10px; overflow: hidden;
+  border: 1px solid rgba(147,142,161,.2);
+}
+.mode-tab {
+  flex: 1; padding: 16px 20px; cursor: pointer;
+  text-align: center; transition: all .2s;
+  background: rgba(31,31,36,.4);
+  border: none; color: #938ea1;
+  font-size: 14px; font-weight: 600;
+  font-family: inherit;
+}
+.mode-tab:first-child { border-right: 1px solid rgba(147,142,161,.15); }
+.mode-tab.active {
+  background: rgba(124,92,255,.18);
+  color: #cabeff;
+  box-shadow: inset 0 -3px 0 #7c5cff;
+}
+.mode-tab:hover:not(.active) { color: #c9c4d8; background: rgba(147,142,161,.06); }
+.mode-tab .tab-icon { font-size: 22px; display: block; margin-bottom: 4px; }
+.mode-tab .tab-sub { font-size: 11px; opacity: .7; margin-top: 2px; }
+
+/* ---- Mode panels ---- */
+.mode-panel { display: none; }
+.mode-panel.active { display: block; }
+.mode-panel-inner {
+  padding: 18px; margin-bottom: 14px;
+  border-radius: 10px;
+}
+.mode-panel-inner.smtp {
+  border: 1px solid rgba(92,219,139,.22);
+  background: rgba(92,219,139,.05);
+}
+.mode-panel-inner.capture {
+  border: 1px solid rgba(240,196,72,.22);
+  background: rgba(240,196,72,.05);
+}
+.mode-panel-inner h4 { margin: 0 0 5px; color: #e4e1e8; font-size: 14px; }
+.mode-panel-inner p { color: #938ea1; font-size: 12px; line-height: 1.65; margin: 0 0 12px; }
+.mode-panel-inner .mode-indicator {
+  display: inline-block; padding: 2px 10px; border-radius: 10px;
+  font-size: 11px; font-weight: 600; margin-bottom: 8px;
+}
+.mode-panel-inner.smtp .mode-indicator { background: rgba(92,219,139,.15); color: #5cdb8b; }
+.mode-panel-inner.capture .mode-indicator { background: rgba(240,196,72,.15); color: #f0c448; }
+
+.email-help { color: #938ea1; font-size: 12px; line-height: 1.65; margin: 0 0 12px; }
+.email-help strong { color: #cabeff; }
+.email-advanced {
+  margin-top: 14px; padding: 12px 14px;
+  border: 1px solid rgba(147,142,161,.14); border-radius: 8px;
+}
+.email-advanced summary { cursor: pointer; color: #cabeff; font-size: 13px; font-weight: 600; }
+.email-advanced .email-form-grid { margin-top: 14px; }
+.email-diagnostics {
+  display: none; margin: 12px 0; padding: 11px 13px;
+  border-radius: 8px; font-size: 12px; line-height: 1.7;
+  white-space: pre-line;
+}
+.email-diagnostics.err {
+  display: block; color: #ff9aa4; background: rgba(240,98,110,.1);
+  border: 1px solid rgba(240,98,110,.25);
+}
+.email-diagnostics.ok {
+  display: block; color: #7ce3a2; background: rgba(92,219,139,.09);
+  border: 1px solid rgba(92,219,139,.22);
+}
+.email-diagnostics.warn {
+  display: block; color: #f0c448; background: rgba(240,196,72,.09);
+  border: 1px solid rgba(240,196,72,.25);
+}
+.email-diagnostics.info {
+  display: block; color: #9cd0d2; background: rgba(127,213,205,.07);
+  border: 1px solid rgba(127,213,205,.2);
+}
+.email-btn-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+.email-btn {
+  padding: 8px 20px;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity .15s;
+}
+.email-btn:disabled { opacity: .5; cursor: not-allowed; }
+.email-btn-primary { background: #7c5cff; color: #fff; }
+.email-btn-secondary { background: rgba(147,142,161,.15); color: #e4e1e8; }
+.email-btn-danger { background: #dc2626; color: #fff; }
+.email-secret-preview {
+  display: inline-block;
+  padding: 2px 10px;
+  background: rgba(124,92,255,.1);
+  border-radius: 4px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: #cabeff;
+}
+
+/* Table */
+.email-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.email-table th {
+  text-align: left; padding: 8px 10px;
+  background: rgba(147,142,161,.06);
+  color: #938ea1; font-weight: 600; font-size: 11px;
+  border-bottom: 1px solid rgba(147,142,161,.1);
+}
+.email-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid rgba(147,142,161,.05);
+  color: #c9c4d8;
+}
+.email-table tr:hover td { background: rgba(124,92,255,.04); }
+.email-table .mono { font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+
+/* Filters */
+.filter-row {
+  display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; align-items: end;
+}
+.filter-row label { font-size: 11px; color: #938ea1; display: flex; flex-direction: column; gap: 3px; }
+.filter-row select, .filter-row input {
+  padding: 5px 8px; border: 1px solid rgba(147,142,161,.2);
+  border-radius: 5px; background: #1a1a20; color: #e4e1e8; font-size: 12px;
+}
+.pagination { display: flex; gap: 8px; align-items: center; margin-top: 12px; font-size: 12px; color: #938ea1; }
+.pagination button {
+  padding: 4px 12px; border: 1px solid rgba(147,142,161,.2);
+  border-radius: 5px; background: #1a1a20; color: #e4e1e8; cursor: pointer; font-size: 12px;
+}
+.pagination button:disabled { opacity: .3; cursor: not-allowed; }
+.reveal-code-box {
+  display: inline-block; padding: 4px 12px;
+  background: #2a2933; border: 1px solid rgba(124,92,255,.3);
+  border-radius: 4px; font-family: 'JetBrains Mono', monospace;
+  font-size: 16px; color: #cabeff; letter-spacing: 6px;
+}
+</style>
+
+<!-- ====== Email Settings Section ====== -->
+<div class="email-section">
+  <h3>邮件服务配置</h3>
+
+  <!-- ---- Mode Tabs ---- -->
+  <div class="mode-tabs" id="mode-tabs">
+    <button class="mode-tab active" onclick="switchMode('smtp')" id="tab-smtp">
+      <span class="tab-icon">&#9993;</span>
+      SMTP 自动发送
+      <span class="tab-sub">需配置邮箱 + 授权码</span>
+    </button>
+    <button class="mode-tab" onclick="switchMode('capture')" id="tab-capture">
+      <span class="tab-icon">&#128203;</span>
+      Capture 手动转达
+      <span class="tab-sub">无需配置，管理员手动发送</span>
+    </button>
+  </div>
+
+  <div id="settings-loading">加载中...</div>
+  <div id="settings-content" style="display:none;">
+
+    <!-- ---- SMTP Panel ---- -->
+    <div class="mode-panel active" id="panel-smtp">
+      <div class="mode-panel-inner smtp">
+        <span class="mode-indicator">&#9993; SMTP 模式</span>
+        <h4>只需填写邮箱 + 授权码</h4>
+        <p>系统会根据邮箱域名<strong>自动识别</strong> SMTP 服务器、端口、安全方式。仅需以下两项：</p>
+        <div class="email-form-grid">
+          <label>发件邮箱
+            <input id="cfg-from-email-smtp" type="email" placeholder="例如 yourname@qq.com" autocomplete="email"
+                   onchange="autoConfigureSmtp()">
+          </label>
+          <label>邮箱授权码 / 应用专用密码 <span style="color:#f0626e;">*</span>
+            <input id="cfg-auth-secret-smtp" type="password" placeholder="不是邮箱登录密码！" autocomplete="off">
+            <span id="cfg-auth-preview" style="font-size:11px;color:#938ea1;margin-top:3px;"></span>
+          </label>
+        </div>
+        <div id="smtp-auto-result" style="font-size:12px;color:#938ea1;margin-top:8px;"></div>
+      </div>
+
+      <details class="email-advanced" open>
+        <summary>SMTP 连接设置（自动填充，可手动修改）</summary>
+        <p class="email-help" style="margin-top:10px;">以下为自动检测结果。如果你的邮箱服务商不同，可手动修改。</p>
+        <div class="email-form-grid">
+          <label>SMTP 服务器 <input id="cfg-host" placeholder="例如 smtp.qq.com"></label>
+          <label>端口 <input id="cfg-port" type="number" placeholder="465"></label>
+          <label>安全方式
+            <select id="cfg-security">
+              <option value="ssl">SSL/TLS (465)</option>
+              <option value="starttls">STARTTLS (587)</option>
+            </select>
+          </label>
+          <label>SMTP 用户名 <input id="cfg-username" type="email" placeholder="通常与发件邮箱相同"></label>
+          <label>发件人名称 <input id="cfg-from-name" placeholder="TalentMatch"></label>
+          <label>超时（秒）<input id="cfg-timeout" type="number" placeholder="15"></label>
+        </div>
+      </details>
+    </div>
+
+    <!-- ---- Capture Panel ---- -->
+    <div class="mode-panel" id="panel-capture">
+      <div class="mode-panel-inner capture">
+        <span class="mode-indicator">&#128203; Capture 模式</span>
+        <h4>无需任何配置</h4>
+        <p>验证码会记录在后台日志和下方的<strong>「验证码发送记录」</strong>中。管理员可点击<strong>「查看验证码」</strong>获取明文，通过自己的邮箱手动转达给用户。</p>
+        <p style="color:#f0c448;">此模式适合个人部署或不方便配置 SMTP 的场景。</p>
+      </div>
+    </div>
+
+    <!-- ---- Common: enable toggle ---- -->
+    <div class="email-form-grid" style="margin-bottom:8px;">
+      <label>启用邮件服务
+        <select id="cfg-enabled"><option value="true">是</option><option value="false">否</option></select>
+      </label>
+    </div>
+
+    <div id="cfg-diagnostics" class="email-diagnostics"></div>
+
+    <div class="email-btn-row">
+      <button class="email-btn email-btn-primary" onclick="saveSettings()">保存设置</button>
+      <button class="email-btn email-btn-danger" onclick="clearAuthSecret()">清除授权码</button>
+    </div>
+  </div>
+</div>
+
+<!-- ====== Test Email Section ====== -->
+<div class="email-section">
+  <h3>发送测试邮件</h3>
+  <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;">
+    <label>收件邮箱 <input id="test-recipient" placeholder="admin@example.com" style="width:280px;"></label>
+    <button class="email-btn email-btn-primary" onclick="sendTestEmail()">发送测试邮件</button>
+    <span id="test-result" style="font-size:12px;color:#938ea1;"></span>
+  </div>
+</div>
+
+<!-- ====== Verification Codes Section ====== -->
+<div class="email-section">
+  <h3>验证码发送记录</h3>
+  <div class="filter-row">
+    <label>用途
+      <select id="filter-purpose" onchange="loadCodes(1)">
+        <option value="">全部</option>
+        <option value="register">注册</option>
+        <option value="password_reset">找回密码</option>
+      </select>
+    </label>
+    <label>状态
+      <select id="filter-status" onchange="loadCodes(1)">
+        <option value="">全部</option>
+        <option value="pending">待发送</option>
+        <option value="sent">已发送</option>
+        <option value="consumed">已消费</option>
+        <option value="expired">已过期</option>
+        <option value="superseded">已替代</option>
+        <option value="send_failed">发送失败</option>
+      </select>
+    </label>
+    <label>邮箱搜索
+      <input id="filter-email" placeholder="搜索邮箱..." style="width:180px;">
+    </label>
+    <button class="email-btn email-btn-secondary" onclick="loadCodes(1)">查询</button>
+  </div>
+  <div id="codes-loading">加载中...</div>
+  <table class="email-table" id="codes-table" style="display:none;">
+    <thead>
+      <tr>
+        <th>ID</th><th>邮箱</th><th>用途</th><th>状态</th>
+        <th>尝试</th><th>过期时间</th><th>发送时间</th><th>消费时间</th>
+        <th>IP</th><th>操作</th>
+      </tr>
+    </thead>
+    <tbody id="codes-tbody"></tbody>
+  </table>
+  <div class="pagination" id="codes-pagination"></div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ---- State ----
+let currentPage = 1;
+let pageSize = 20;
+let currentMode = 'smtp';
+let revealedCodes = {};
+let authSecretConfigured = false;
+
+const SMTP_PRESETS = {
+  'qq.com': {host:'smtp.qq.com', port:465, security:'ssl', label:'QQ邮箱'},
+  'foxmail.com': {host:'smtp.qq.com', port:465, security:'ssl', label:'Foxmail'},
+  '163.com': {host:'smtp.163.com', port:465, security:'ssl', label:'163邮箱'},
+  '126.com': {host:'smtp.126.com', port:465, security:'ssl', label:'126邮箱'},
+  'yeah.net': {host:'smtp.yeah.net', port:465, security:'ssl', label:'Yeah邮箱'},
+  'gmail.com': {host:'smtp.gmail.com', port:465, security:'ssl', label:'Gmail'},
+  'outlook.com': {host:'smtp-mail.outlook.com', port:587, security:'starttls', label:'Outlook'},
+  'hotmail.com': {host:'smtp-mail.outlook.com', port:587, security:'starttls', label:'Hotmail'},
+  'live.com': {host:'smtp-mail.outlook.com', port:587, security:'starttls', label:'Live'},
+  'aliyun.com': {host:'smtp.aliyun.com', port:465, security:'ssl', label:'阿里邮箱'},
+  'sina.com': {host:'smtp.sina.com', port:465, security:'ssl', label:'新浪邮箱'},
+  'sohu.com': {host:'smtp.sohu.com', port:465, security:'ssl', label:'搜狐邮箱'},
+};
+
+// ---- Mode switching ----
+function switchMode(mode) {
+  currentMode = mode;
+  // Tabs
+  document.getElementById('tab-smtp').classList.toggle('active', mode === 'smtp');
+  document.getElementById('tab-capture').classList.toggle('active', mode === 'capture');
+  // Panels
+  document.getElementById('panel-smtp').classList.toggle('active', mode === 'smtp');
+  document.getElementById('panel-capture').classList.toggle('active', mode === 'capture');
+  // SMTP required markers
+  var stars = document.querySelectorAll('#panel-smtp span[style]');
+  stars.forEach(function(s) { if (s.textContent === '*') s.style.display = mode === 'smtp' ? 'inline' : 'none'; });
+
+  var advanced = document.querySelector('.email-advanced');
+  if (advanced) advanced.style.opacity = mode === 'capture' ? '0.35' : '1';
+  advanced.querySelectorAll('input,select').forEach(function(el) { el.disabled = mode === 'capture'; });
+
+  renderEmailDiagnostics();
+}
+
+// Auto-detect SMTP from email domain
+function autoConfigureSmtp() {
+  var emailEl = document.getElementById('cfg-from-email-smtp');
+  var email = emailEl.value.trim().toLowerCase();
+  var resultEl = document.getElementById('smtp-auto-result');
+  var domain = email.includes('@') ? email.split('@').pop() : '';
+  var preset = SMTP_PRESETS[domain];
+  if (!preset) {
+    resultEl.innerHTML = '<span style="color:#f0c448;">&#9888; 未识别该邮箱域名，请手动填写下方 SMTP 连接设置。</span>';
+    return false;
+  }
+  document.getElementById('cfg-host').value = preset.host;
+  document.getElementById('cfg-port').value = preset.port;
+  document.getElementById('cfg-security').value = preset.security;
+  document.getElementById('cfg-username').value = email;
+  var secLabel = preset.security === 'ssl' ? 'SSL/TLS' : 'STARTTLS';
+  resultEl.innerHTML = '<span style="color:#5cdb8b;">&#10004; 已识别 ' + preset.label + ' &rarr; ' + preset.host + ':' + preset.port + ' (' + secLabel + ')</span>';
+  renderEmailDiagnostics();
+  return true;
+}
+
+// ---- Diagnostics ----
+function renderEmailDiagnostics(data) {
+  var enabled = document.getElementById('cfg-enabled').value === 'true';
+  var fromEmail = (currentMode === 'smtp')
+    ? document.getElementById('cfg-from-email-smtp').value.trim()
+    : '';
+  var host = document.getElementById('cfg-host').value.trim();
+  var username = document.getElementById('cfg-username').value.trim();
+  var secretInput = (currentMode === 'smtp')
+    ? document.getElementById('cfg-auth-secret-smtp').value
+    : '';
+  var issues = [];
+  var warnings = [];
+
+  if (enabled) {
+    if (currentMode === 'capture') {
+      warnings.push('验证码将记录在后台，可在下方「验证码发送记录」查看并手动转达用户。');
+    } else {
+      // SMTP mode
+      if (!fromEmail || !fromEmail.includes('@') || fromEmail.endsWith('.local')) {
+        issues.push('请填写真实可投递的发件邮箱（如 xxx@qq.com）');
+      }
+      if (!host) issues.push('SMTP 服务器为空 — 请先在发件邮箱输入框按回车触发自动识别');
+      if (username && !username.includes('@')) issues.push('SMTP 用户名应填写完整邮箱地址');
+      if (!authSecretConfigured && !secretInput) issues.push('邮箱授权码尚未填写 — 这不是邮箱登录密码，需去邮箱设置中生成');
+    }
+  }
+
+  var el = document.getElementById('cfg-diagnostics');
+  if (issues.length) {
+    el.className = 'email-diagnostics err';
+    el.innerHTML = '<strong>当前无法发信：</strong><br>' + issues.map(function(i) { return '&#8226; ' + Admin.escapeHtml(i); }).join('<br>')
+      + (warnings.length ? '<br><br>' + warnings.map(function(w) { return '&#9888; ' + Admin.escapeHtml(w); }).join('<br>') : '');
+  } else if (warnings.length) {
+    el.className = 'email-diagnostics warn';
+    el.innerHTML = warnings.map(function(w) { return '&#9888; ' + Admin.escapeHtml(w); }).join('<br>');
+  } else if (enabled && currentMode === 'smtp') {
+    el.className = 'email-diagnostics ok';
+    el.textContent = '配置完整，可以保存后发送测试邮件。';
+  } else {
+    el.className = 'email-diagnostics';
+    el.style.display = 'none';
+  }
+}
+
+// ---- Load settings ----
+async function loadSettings() {
+  try {
+    var data = await Admin.API.get('/email/settings');
+    document.getElementById('settings-loading').style.display = 'none';
+    document.getElementById('settings-content').style.display = 'block';
+
+    document.getElementById('cfg-enabled').value = data.enabled ? 'true' : 'false';
+    document.getElementById('cfg-host').value = data.smtp_host || '';
+    document.getElementById('cfg-port').value = data.smtp_port || 587;
+    document.getElementById('cfg-security').value = data.smtp_security || 'starttls';
+    document.getElementById('cfg-username').value = data.smtp_username || '';
+
+    var savedFromEmail = data.from_email || '';
+    document.getElementById('cfg-from-email-smtp').value = savedFromEmail;
+    document.getElementById('cfg-from-name').value = data.from_name || '';
+    document.getElementById('cfg-timeout').value = data.timeout_seconds || 15;
+
+    document.getElementById('cfg-auth-secret-smtp').value = '';
+    authSecretConfigured = Boolean(data.auth_secret_configured);
+    var preview = document.getElementById('cfg-auth-preview');
+    preview.textContent = data.auth_secret_storage_error
+      ? '已保存的授权码无法读取，请重新输入'
+      : data.auth_secret_configured
+      ? '已配置 ' + Admin.escapeHtml(data.auth_secret_preview)
+      : '未配置';
+
+    // Switch to the stored mode
+    var storedMode = data.delivery_mode === 'capture' ? 'capture' : 'smtp';
+    switchMode(storedMode);
+
+    // Auto-fill test recipient
+    if (!document.getElementById('test-recipient').value && savedFromEmail && !savedFromEmail.endsWith('.local')) {
+      document.getElementById('test-recipient').value = savedFromEmail;
+    }
+
+    // Auto-detect SMTP if host is empty but email is set
+    if (!data.smtp_host && savedFromEmail.includes('@')) {
+      autoConfigureSmtp();
+    }
+
+    renderEmailDiagnostics(data);
+  } catch(e) {
+    document.getElementById('settings-loading').textContent = '加载失败: ' + Admin.escapeHtml(e.message);
+  }
+}
+
+async function saveSettings() {
+  var enabled = document.getElementById('cfg-enabled').value === 'true';
+  var fromEmail = document.getElementById('cfg-from-email-smtp').value.trim();
+  var secretVal = document.getElementById('cfg-auth-secret-smtp').value.trim();
+
+  // Always auto-detect SMTP before saving
+  if (enabled && currentMode === 'smtp' && fromEmail.includes('@')) {
+    autoConfigureSmtp();
+    if (!document.getElementById('cfg-username').value.trim()) {
+      document.getElementById('cfg-username').value = fromEmail;
+    }
+  }
+
+  renderEmailDiagnostics();
+
+  if (enabled && currentMode === 'smtp') {
+    if (!fromEmail || !fromEmail.includes('@') || fromEmail.endsWith('.local')) {
+      Admin.toast('请先填写真实的发件邮箱', 'error'); return;
+    }
+    if (!document.getElementById('cfg-host').value.trim()) {
+      Admin.toast('SMTP 服务器未识别，请检查邮箱域名或手动填写 SMTP 连接设置', 'error'); return;
+    }
+    if (!document.getElementById('cfg-username').value.includes('@')) {
+      Admin.toast('SMTP 用户名必须是完整邮箱地址', 'error'); return;
+    }
+    if (!authSecretConfigured && !secretVal) {
+      Admin.toast('请填写邮箱授权码', 'error'); return;
+    }
+  }
+
+  var body = {
+    enabled: enabled,
+    delivery_mode: currentMode,
+    smtp_host: document.getElementById('cfg-host').value.trim(),
+    smtp_port: parseInt(document.getElementById('cfg-port').value) || 587,
+    smtp_security: document.getElementById('cfg-security').value,
+    smtp_username: document.getElementById('cfg-username').value.trim(),
+    from_email: fromEmail,
+    from_name: document.getElementById('cfg-from-name').value.trim(),
+    timeout_seconds: parseInt(document.getElementById('cfg-timeout').value) || 15,
+  };
+  if (secretVal) body.auth_secret = secretVal;
+
+  try {
+    var res = await fetch('/api/admin/email/settings', {
+      method: 'PUT',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      var err = await res.json().catch(function(){ return {detail:'保存失败'}; });
+      throw new Error(err.detail || '保存失败');
+    }
+    Admin.toast('邮件设置已保存');
+    if (secretVal) authSecretConfigured = true;
+    document.getElementById('cfg-auth-secret-smtp').value = '';
+    loadSettings();
+  } catch(e) {
+    Admin.toast('保存失败: ' + e.message, 'error');
+  }
+}
+
+async function clearAuthSecret() {
+  if (!confirm('确定要清除已保存的邮箱授权码吗？')) return;
+  try {
+    var res = await fetch('/api/admin/email/settings', {
+      method: 'PUT',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({clear_auth_secret: true}),
+    });
+    if (!res.ok) {
+      var err = await res.json().catch(function(){ return {detail:'操作失败'}; });
+      throw new Error(err.detail || '操作失败');
+    }
+    Admin.toast('授权码已清除');
+    loadSettings();
+  } catch(e) {
+    Admin.toast('清除失败: ' + e.message, 'error');
+  }
+}
+
+async function sendTestEmail() {
+  var recipient = document.getElementById('test-recipient').value.trim();
+  if (!recipient) { Admin.toast('请输入收件邮箱', 'error'); return; }
+
+  // Check if config is saved first
+  if (currentMode === 'smtp') {
+    var hostVal = document.getElementById('cfg-host').value.trim();
+    if (!hostVal) {
+      Admin.toast('请先在 SMTP 模式下填写邮箱和授权码，然后保存设置', 'error'); return;
+    }
+  }
+
+  var resultEl = document.getElementById('test-result');
+  resultEl.textContent = '发送中...';
+  try {
+    var data = await Admin.API.post('/email/test', {recipient: recipient});
+    resultEl.textContent = data.message + ' (' + data.delivery_mode + ')';
+    resultEl.style.color = '#5cdb8b';
+  } catch(e) {
+    resultEl.textContent = e.message;
+    resultEl.style.color = '#f0626e';
+  }
+}
+
+// ---- Load verification codes ----
+async function loadCodes(page) {
+  currentPage = page || currentPage;
+  var purpose = document.getElementById('filter-purpose').value;
+  var status = document.getElementById('filter-status').value;
+  var email = document.getElementById('filter-email').value.trim();
+  var params = {page: currentPage, page_size: pageSize};
+  if (purpose) params.purpose = purpose;
+  if (status) params.status = status;
+  if (email) params.email = email;
+  document.getElementById('codes-loading').style.display = 'block';
+  document.getElementById('codes-table').style.display = 'none';
+  try {
+    var data = await Admin.API.get('/email/verification-codes', params);
+    document.getElementById('codes-loading').style.display = 'none';
+    document.getElementById('codes-table').style.display = '';
+    var tbody = document.getElementById('codes-tbody');
+    tbody.innerHTML = data.items.map(function(item) {
+      var purposeLabel = item.purpose === 'register' ? '注册' : '找回密码';
+      var statusMap = {'pending':'待发送','sent':'已发送','consumed':'已消费','expired':'已过期','superseded':'已替代','send_failed':'发送失败'};
+      var statusLabel = statusMap[item.status] || item.status;
+      var revealCell = item.can_reveal
+        ? '<button class="email-btn email-btn-secondary" style="font-size:11px;padding:2px 8px;" onclick="revealCode(' + item.id + ', this)">查看验证码</button>'
+        : '<span style="color:#5c5770;">已清理</span>';
+      return '<tr>' +
+        '<td class="mono">' + item.id + '</td>' +
+        '<td>' + Admin.escapeHtml(item.email_masked) + '</td>' +
+        '<td>' + purposeLabel + '</td>' +
+        '<td>' + statusLabel + '</td>' +
+        '<td>' + item.attempt_count + '/' + item.max_attempts + '</td>' +
+        '<td class="mono">' + Admin.formatTime(item.expires_at) + '</td>' +
+        '<td class="mono">' + Admin.formatTime(item.sent_at) + '</td>' +
+        '<td class="mono">' + Admin.formatTime(item.consumed_at) + '</td>' +
+        '<td class="mono">' + Admin.escapeHtml(item.requested_ip_masked || '-') + '</td>' +
+        '<td>' + revealCell + '</td>' +
+        '</tr>';
+    }).join('');
+
+    var totalPages = Math.max(1, Math.ceil(data.total / pageSize));
+    document.getElementById('codes-pagination').innerHTML =
+      '<span>共 ' + data.total + ' 条，第 ' + currentPage + '/' + totalPages + ' 页</span>' +
+      '<button onclick="loadCodes(1)" ' + (currentPage <= 1 ? 'disabled' : '') + '>首页</button>' +
+      '<button onclick="loadCodes(' + (currentPage-1) + ')" ' + (currentPage <= 1 ? 'disabled' : '') + '>上一页</button>' +
+      '<button onclick="loadCodes(' + (currentPage+1) + ')" ' + (currentPage >= totalPages ? 'disabled' : '') + '>下一页</button>' +
+      '<button onclick="loadCodes(' + totalPages + ')" ' + (currentPage >= totalPages ? 'disabled' : '') + '>末页</button>';
+  } catch(e) {
+    document.getElementById('codes-loading').textContent = '加载失败: ' + Admin.escapeHtml(e.message);
+  }
+}
+
+async function revealCode(id, btn) {
+  if (revealedCodes[id]) {
+    clearReveal(id);
+    btn.textContent = '查看验证码';
+    return;
+  }
+  try {
+    var res = await fetch('/api/admin/email/verification-codes/' + id + '/reveal', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+    });
+    if (!res.ok) {
+      var err = await res.json().catch(function(){ return {detail:'查看失败'}; });
+      throw new Error(err.detail || '查看失败');
+    }
+    var data = await res.json();
+    var td = btn.parentElement;
+    var codeDisplay = document.createElement('span');
+    codeDisplay.className = 'reveal-code-box';
+    codeDisplay.textContent = data.code;
+    codeDisplay.title = '剩余 ' + data.expires_in_seconds + ' 秒 | 30秒后自动隐藏';
+    td.innerHTML = '';
+    td.appendChild(codeDisplay);
+    var timer = setTimeout(function() {
+      clearReveal(id);
+      td.innerHTML = '<button class="email-btn email-btn-secondary" style="font-size:11px;padding:2px 8px;" onclick="revealCode(' + id + ', this)">查看验证码</button>';
+    }, 30000);
+    revealedCodes[id] = {timer: timer, td: td};
+  } catch(e) {
+    Admin.toast('查看失败: ' + e.message, 'error');
+  }
+}
+
+function clearReveal(id) {
+  if (revealedCodes[id]) {
+    clearTimeout(revealedCodes[id].timer);
+    delete revealedCodes[id];
+  }
+}
+
+// ---- Init ----
+loadSettings();
+loadCodes(1);
+
+window.addEventListener('beforeunload', function() {
+  Object.keys(revealedCodes).forEach(function(id) { clearReveal(id); });
+});
+</script>
+{% endblock %}

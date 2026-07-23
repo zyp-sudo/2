@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from app.api.deps import get_graph_repository, get_settings
 from app.core.config import Settings
+from app.core.security import get_current_user
 from app.main import app
 
 
@@ -65,6 +66,7 @@ def _fake_settings():
 def _client(talent_store=None, graph=None):
     app.dependency_overrides[get_settings] = _fake_settings
     app.dependency_overrides[get_graph_repository] = lambda: graph or FakeGraphRepo()
+    app.dependency_overrides[get_current_user] = lambda: {"user_id": 1, "role": "user"}
     return TestClient(app)
 
 

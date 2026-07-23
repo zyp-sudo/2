@@ -9,6 +9,7 @@ import {
   ValidationError,
   type ValidatedDiscoveryItem,
 } from "../utils/competitionValidators";
+import { authFetch } from "../auth";
 import JobSectionHeader from "./JobSectionHeader";
 import AddJobButton from "./AddJobButton";
 
@@ -104,6 +105,7 @@ export default function CompetitionDiscovery() {
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(false);
   const [reviewsOpen, setReviewsOpen] = useState(false);
+  const [reviewsError, setReviewsError] = useState("");
   const [toast, setToast] = useState("");
 
   // AbortController to cancel stale in-flight load requests
@@ -187,7 +189,7 @@ export default function CompetitionDiscovery() {
     setAddError("");
 
     try {
-      const res = await fetch(`${API_BASE}/discoveries`, {
+      const res = await authFetch(`${API_BASE}/discoveries`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -240,7 +242,7 @@ export default function CompetitionDiscovery() {
     try {
       const status = explicitStatus ?? filter;
       const params = status !== "all" ? `?status=${status}` : "";
-      const res = await fetch(`${API_BASE}/discoveries${params}`, {
+      const res = await authFetch(`${API_BASE}/discoveries${params}`, {
         signal: controller.signal,
       });
 
@@ -277,13 +279,16 @@ export default function CompetitionDiscovery() {
   const loadReviews = useCallback(async (discoveryId: string) => {
     setReviewsLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/discoveries/${encodeURIComponent(discoveryId)}/reviews`);
+      const res = await authFetch(`${API_BASE}/discoveries/${encodeURIComponent(discoveryId)}/reviews`);
       if (!res.ok) throw new Error(`服务返回 ${res.status}`);
       const data: ReviewRecord[] = await res.json();
       if (!Array.isArray(data)) throw new Error("审核历史返回结构不正确");
       setReviews(data);
-    } catch {
+      setReviewsError("");
+    } catch (e: any) {
+      if (e?.name === "AbortError") return;
       setReviews([]);
+      setReviewsError(e?.message || "审核历史加载失败");
     } finally {
       setReviewsLoading(false);
     }
@@ -307,7 +312,7 @@ export default function CompetitionDiscovery() {
       const body: Record<string, unknown> = { status, editor: "competition-ui" };
       if (edits) body.edits = edits;
       if (comment) body.comment = comment;
-      const res = await fetch(`${API_BASE}/discoveries/${encodeURIComponent(id)}/review`, {
+      const res = await authFetch(`${API_BASE}/discoveries/${encodeURIComponent(id)}/review`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
       });
       if (!res.ok) {

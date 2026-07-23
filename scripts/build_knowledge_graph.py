@@ -1,9 +1,13 @@
 import csv
+import hashlib
 import json
 import re
+import sys
 from collections import Counter, defaultdict
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
+
+import job_taxonomy as taxonomy
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,75 +27,16 @@ MANIFEST_PATH = KG_DIR / "kg_manifest.json"
 NODE_FIELDS = ["id", "label", "type", "canonical", "count", "first_seen", "last_seen", "properties"]
 EDGE_FIELDS = ["id", "from", "to", "type", "weight", "confidence", "first_seen", "last_seen", "evidence"]
 ROLE_ALIAS_FIELDS = ["alias", "canonical_role_id", "canonical_role", "evidence_count"]
-SKILL_TREND_FIELDS = ["period", "role_id", "role", "skill", "dimension", "demand", "source_count"]
+SKILL_TREND_FIELDS = ["period", "role_id", "role", "skill", "dimension", "demand", "source_count", "evidence_count"]
 GRAPH_VERSION_FIELDS = ["version_id", "period", "node_count", "edge_count", "job_count", "skill_mentions"]
 
+# Taxonomy rule version for manifest audit trail
+TAXONOMY_VERSION = "2.0-word-boundary"
 
-DIMENSION_BY_SKILL = {
-    "Java": "编程语言",
-    "Python": "编程语言",
-    "Go": "编程语言",
-    "C++": "编程语言",
-    "JavaScript": "编程语言",
-    "React": "前端开发",
-    "Vue": "前端开发",
-    "SQL": "数据技术",
-    "Redis": "数据存储",
-    "Kafka": "中间件",
-    "Docker": "云原生",
-    "Kubernetes": "云原生",
-    "Linux": "基础设施",
-    "Microservices": "系统架构",
-    "DevOps": "工程效能",
-    "Big Data": "数据工程",
-    "Data Warehouse": "数据工程",
-    "Machine Learning": "人工智能",
-    "Deep Learning": "人工智能",
-    "NLP": "人工智能",
-    "LLM": "人工智能",
-    "RAG": "人工智能",
-    "Vector Search": "人工智能",
-    "Testing": "质量保障",
-    "Security": "安全合规",
-    "Product": "产品运营",
-    "Marketing": "产品运营",
-    "Design": "设计体验",
-    "Excel": "办公分析",
-}
 
-DIMENSION_PARENT = {
-    "编程语言": "工程基础能力",
-    "前端开发": "工程研发能力",
-    "数据技术": "数据能力",
-    "数据存储": "数据能力",
-    "中间件": "工程基础能力",
-    "云原生": "基础设施能力",
-    "基础设施": "基础设施能力",
-    "系统架构": "工程研发能力",
-    "工程效能": "工程研发能力",
-    "数据工程": "数据能力",
-    "人工智能": "智能技术能力",
-    "质量保障": "工程质量能力",
-    "安全合规": "安全能力",
-    "产品运营": "业务能力",
-    "设计体验": "体验能力",
-    "办公分析": "通用能力",
-}
-
-ROLE_RULES = [
-    ("java-backend-engineer", "Java 后端工程师", ["java", "spring", "后端", "后台"]),
-    ("backend-engineer", "后端工程师", ["backend", "server", "后端", "后台", "服务端"]),
-    ("frontend-engineer", "前端工程师", ["frontend", "front end", "前端", "react", "vue", "web"]),
-    ("mobile-engineer", "移动端工程师", ["android", "ios", "客户端", "移动端"]),
-    ("ai-algorithm-engineer", "AI 算法工程师", ["算法", "机器学习", "深度学习", "nlp", "llm", "大模型", "aigc"]),
-    ("data-engineer", "数据工程师", ["数据开发", "数据工程", "大数据", "数仓", "etl", "hadoop", "spark", "flink"]),
-    ("cloud-sre-engineer", "云原生 SRE 工程师", ["sre", "devops", "运维", "kubernetes", "k8s", "云原生"]),
-    ("security-engineer", "安全工程师", ["安全", "security", "风控", "攻防", "漏洞"]),
-    ("testing-engineer", "测试工程师", ["测试", "qa", "质量", "自动化测试"]),
-    ("product-manager", "产品经理", ["产品经理", "产品", "product manager"]),
-    ("operations-specialist", "运营", ["运营", "增长", "marketing"]),
-    ("designer", "设计师", ["设计", "ui", "ux", "交互", "视觉"]),
-]
+# Reuse taxonomy module for all classification and dimension mapping
+DIMENSION_BY_SKILL = taxonomy.SKILL_DIMENSIONS
+DIMENSION_PARENT = taxonomy.CAPABILITY_GROUPS
 
 
 def now_iso():
@@ -155,23 +100,22 @@ def date_sort_key(period):
 
 
 def canonical_role(row, skills):
-    text = " ".join([
+    """Map a job row to its canonical role using the shared taxonomy.
+
+    Uses title and category for role inference; skills are only used
+    for skill extraction, NOT for role determination (per taxonomy fix).
+    The ``normalized_category`` is deliberately excluded — it may have been
+    produced by a previous broken classifier, so it must not pollute the
+    role inference input.
+    """
+    role_id, role_name = taxonomy.infer_role(
         row.get("job_title", ""),
         row.get("category", ""),
-        row.get("normalized_category", ""),
-        " ".join(skills),
-    ]).lower()
-    for role_id, label, keywords in ROLE_RULES:
-        if any(keyword.lower() in text for keyword in keywords):
-            return role_id, label
-
-    title = normalize_text(row.get("job_title", ""))
-    title = re.sub(r"[（(].*?[）)]", "", title)
-    title = re.sub(r"(高级|资深|专家|实习|校招|社招|初级|中级|senior|staff|principal)", "", title, flags=re.I)
-    title = normalize_text(title)
-    if not title:
-        title = row.get("normalized_category", "其他岗位")
-    return f"role-{slug(title)}", title
+        "",  # normalized_category — excluded from inference to break pollution chain
+        skills,
+        return_evidence=False,
+    )
+    return role_id, role_name
 
 
 def skill_dimension(skill):
@@ -217,13 +161,24 @@ def add_edge(edges, from_id, to_id, edge_type, period, evidence):
         item["last_seen"] = period
 
 
-def build():
-    jobs = read_csv(UNIFIED_JOBS_PATH)
+def build(input_path=None, output_dir=None):
+    input_path = Path(input_path) if input_path else UNIFIED_JOBS_PATH
+    output_dir = Path(output_dir) if output_dir else KG_DIR
+
+    nodes_path = output_dir / "nodes.csv"
+    edges_path = output_dir / "edges.csv"
+    role_aliases_path = output_dir / "role_aliases.csv"
+    skill_trends_path = output_dir / "skill_trends.csv"
+    graph_versions_path = output_dir / "graph_versions.csv"
+    manifest_path = output_dir / "kg_manifest.json"
+
+    jobs = read_csv(input_path)
     nodes = {}
     edges = {}
     alias_counts = Counter()
     trend_counts = Counter()
-    trend_sources = defaultdict(set)
+    trend_sources = defaultdict(set)       # unique source_ids per trend point
+    trend_evidence = defaultdict(set)      # unique job record_ids per trend point
     role_labels = {}
     period_jobs = Counter()
     period_skill_mentions = Counter()
@@ -262,6 +217,7 @@ def build():
 
             trend_counts[(period, role_id, skill, dimension)] += 1
             trend_sources[(period, role_id, skill)].add(row.get("source_id", ""))
+            trend_evidence[(period, role_id, skill)].add(row.get("record_id", ""))
             period_skill_mentions[period] += 1
 
     nodes_rows = sorted(nodes.values(), key=lambda item: (item["type"], -item["count"], item["label"]))
@@ -288,6 +244,7 @@ def build():
             "dimension": dimension,
             "demand": demand,
             "source_count": len(trend_sources[(period, role_id, skill)]),
+            "evidence_count": len(trend_evidence[(period, role_id, skill)]),
         })
     trend_rows.sort(key=lambda item: (date_sort_key(item["period"]), item["role"], -int(item["demand"])))
 
@@ -304,21 +261,34 @@ def build():
             "skill_mentions": period_skill_mentions[period],
         })
 
-    write_csv(NODES_PATH, NODE_FIELDS, nodes_rows)
-    write_csv(EDGES_PATH, EDGE_FIELDS, edge_rows)
-    write_csv(ROLE_ALIASES_PATH, ROLE_ALIAS_FIELDS, alias_rows)
-    write_csv(SKILL_TRENDS_PATH, SKILL_TREND_FIELDS, trend_rows)
-    write_csv(GRAPH_VERSIONS_PATH, GRAPH_VERSION_FIELDS, version_rows)
+    write_csv(nodes_path, NODE_FIELDS, nodes_rows)
+    write_csv(edges_path, EDGE_FIELDS, edge_rows)
+    write_csv(role_aliases_path, ROLE_ALIAS_FIELDS, alias_rows)
+    write_csv(skill_trends_path, SKILL_TREND_FIELDS, trend_rows)
+    write_csv(graph_versions_path, GRAPH_VERSION_FIELDS, version_rows)
+
+    # ── Audit: role distribution ──
+    role_job_counts = Counter(role_id for role_id, _ in
+                              (canonical_role(row, parse_skills(row.get("normalized_skills", "")))
+                               for row in jobs))
+    role_skill_counts = defaultdict(set)
+    for (_period, _role_id, _skill, _dim), _demand in trend_counts.items():
+        role_skill_counts[_role_id].add(_skill)
+
+    # ── Input hash for version tracking ──
+    input_bytes = input_path.read_bytes() if input_path.exists() else b""
+    input_hash = hashlib.sha256(input_bytes).hexdigest()[:24] if input_bytes else "no-input"
 
     manifest = {
         "generated_at": now_iso(),
-        "input": str(UNIFIED_JOBS_PATH.relative_to(ROOT)),
+        "taxonomy_version": TAXONOMY_VERSION,
+        "input": str(input_path.relative_to(ROOT)) if input_path.is_relative_to(ROOT) else str(input_path),
+        "input_hash": input_hash,
+        "input_records": len(jobs),
         "outputs": [
-            str(NODES_PATH.relative_to(ROOT)),
-            str(EDGES_PATH.relative_to(ROOT)),
-            str(ROLE_ALIASES_PATH.relative_to(ROOT)),
-            str(SKILL_TRENDS_PATH.relative_to(ROOT)),
-            str(GRAPH_VERSIONS_PATH.relative_to(ROOT)),
+            str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p)
+            for p in [nodes_path, edges_path, role_aliases_path,
+                      skill_trends_path, graph_versions_path]
         ],
         "job_records_read": len(jobs),
         "nodes": len(nodes_rows),
@@ -326,9 +296,26 @@ def build():
         "role_aliases": len(alias_rows),
         "trend_rows": len(trend_rows),
         "versions": len(version_rows),
+        "audit": {
+            "roles": len(role_labels),
+            "role_job_distribution": dict(role_job_counts.most_common(30)),
+            "top_skills_by_top_role": {
+                role_id: sorted(skills)[:15]
+                for role_id, skills in sorted(
+                    role_skill_counts.items(),
+                    key=lambda item: len(item[1]), reverse=True,
+                )[:5]
+            },
+            "period_range": [
+                min(period_jobs, key=date_sort_key, default="unknown"),
+                max(period_jobs, key=date_sort_key, default="unknown"),
+            ],
+            "total_skill_mentions": sum(period_skill_mentions.values()),
+        },
         "entity_disambiguation": [
             "Normalize role titles by removing seniority/recruitment modifiers.",
             "Map aliases such as Java开发、Java工程师、后端开发 into canonical role nodes.",
+            "Use shared taxonomy (job_taxonomy.py) with word-boundary matching.",
             "Keep data/kg/role_aliases.csv as auditable evidence for role merging.",
         ],
         "relationship_inference": [
@@ -342,9 +329,30 @@ def build():
             "Write skill_trends.csv for queries like demand in the past N months.",
         ],
     }
-    MANIFEST_PATH.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     return manifest
 
 
 if __name__ == "__main__":
-    print(json.dumps(build(), ensure_ascii=False, indent=2))
+    import argparse
+    parser = argparse.ArgumentParser(description="Build knowledge graph from unified jobs")
+    parser.add_argument("--input", help="Path to unified_jobs.csv")
+    parser.add_argument("--output-dir", help="Output directory for KG artifacts")
+    parser.add_argument("--audit", action="store_true",
+                        help="Print audit summary after build")
+    args = parser.parse_args()
+
+    result = build(input_path=args.input, output_dir=args.output_dir)
+
+    if args.audit:
+        audit = result.get("audit", {})
+        print("\n=== AUDIT SUMMARY ===", file=sys.stderr)
+        print(f"  Roles: {audit.get('roles', '?')}", file=sys.stderr)
+        print(f"  Period range: {audit.get('period_range', ['?', '?'])}", file=sys.stderr)
+        print(f"  Total skill mentions: {audit.get('total_skill_mentions', '?')}", file=sys.stderr)
+        dist = audit.get("role_job_distribution", {})
+        print("  Role distribution:", file=sys.stderr)
+        for role_id, count in list(dist.items())[:15]:
+            print(f"    {role_id}: {count}", file=sys.stderr)
+
+    print(json.dumps(result, ensure_ascii=False, indent=2))

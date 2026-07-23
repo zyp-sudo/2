@@ -130,7 +130,10 @@ def _make_service(
 
 def _test_app(service: CompetitionRAGService | None = None) -> TestClient:
     """Minimal FastAPI app with only the competition_rag router (standalone)."""
+    from app.core.security import get_current_user
+
     test_app = FastAPI()
+    test_app.dependency_overrides[get_current_user] = lambda: {"user_id": 1, "role": "user"}
 
     # Wire the service dependency
     if service is not None:

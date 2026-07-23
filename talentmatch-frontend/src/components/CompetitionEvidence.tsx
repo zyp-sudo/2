@@ -3,6 +3,7 @@ import {
   AlertTriangle, CheckCircle2, ChevronDown, ChevronUp,
   Clock, Plus, Search, Trash2, FileSearch, RefreshCw, XCircle,
 } from "lucide-react";
+import { authFetch } from "../auth";
 import {
   validateRagAuditResponse, validateRagGenerateResponse,
   type ValidatedRagAuditResponse,
@@ -454,7 +455,7 @@ export default function CompetitionEvidence({
     setAuditLoading(true);
     setAuditError("");
     try {
-      const res = await fetch(`${API_BASE}/audit?limit=50`);
+      const res = await authFetch(`${API_BASE}/audit?limit=50`);
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         throw new Error(body.detail || `服务返回 HTTP ${res.status}`);
@@ -484,7 +485,7 @@ export default function CompetitionEvidence({
     setGenerating(true);
     setGenResult(null);
     try {
-      const res = await fetch(`${API_BASE}/generate`, {
+      const res = await authFetch(`${API_BASE}/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

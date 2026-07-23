@@ -71,9 +71,10 @@ def test_proxy_forwards_verified_identity(monkeypatch):
 # 2. COOKIE-BASED AUTH FOR ADMIN PAGES
 # ═══════════════════════════════════════════════════════════════════════════════
 
-def test_admin_page_returns_401_without_cookie():
-    resp = TestClient(app).get("/admin")
-    assert resp.status_code == 401
+def test_admin_page_redirects_to_login_without_cookie():
+    resp = TestClient(app, follow_redirects=False).get("/admin")
+    assert resp.status_code == 303
+    assert resp.headers["location"].startswith("/admin/login?")
 
 def test_cookie_auth_extracts_token():
     """get_current_admin_cookie extracts and validates token from cookie."""
@@ -118,12 +119,16 @@ def test_login_sets_auth_cookie(monkeypatch):
     assert "SameSite=strict" in resp.headers["set-cookie"]
 
 def test_logout_clears_cookie(monkeypatch):
-    """Logout response must clear the auth cookie."""
+    """Direct backend logout accepts the HttpOnly-cookie authentication flow."""
     conn = FakeConn()
     monkeypatch.setattr("app.api.routes.auth.engine.connect", lambda: conn)
-    app.dependency_overrides[sec.get_current_user] = lambda: {"user_id": 1, "role": "admin"}
+    monkeypatch.setattr(sec, "_verify_db_session", lambda _uid, _sid: True)
+    client = TestClient(
+        app,
+        cookies={sec.AUTH_COOKIE_NAME: _token(1, "admin", "logout-sid")},
+    )
 
-    resp = TestClient(app).post("/api/auth/logout")
+    resp = client.post("/api/auth/logout")
     assert resp.status_code == 200
     # Delete-cookie should have max-age=0 or expired
     set_cookie = resp.headers.get("set-cookie", "")
@@ -237,16 +242,20 @@ def test_production_no_dev_seed(monkeypatch):
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def test_auth_me_reads_user_from_token_not_param(monkeypatch):
-    """The /auth/me endpoint ignores URL params and uses the JWT's user_id."""
+    """Cookie-authenticated /auth/me ignores URL params and uses the JWT user."""
     row = FakeRow(id=7, name="JWTUser", email="jwt@x.com", phone="", city="",
                   role="user", is_active=True, target_position=None, target_city=None,
                   created_at="2026-01-01")
     conn = FakeConn(fetchone=row)
     monkeypatch.setattr("app.api.routes.auth.engine.connect", lambda: conn)
-    app.dependency_overrides[sec.get_current_user] = lambda: {"user_id": 7, "role": "user"}
+    monkeypatch.setattr(sec, "_verify_db_session", lambda _uid, _sid: True)
+    client = TestClient(
+        app,
+        cookies={sec.AUTH_COOKIE_NAME: _token(7, "user", "me-sid")},
+    )
 
     # Even if we try to pass ?user_id=99, it returns user 7 (from the token)
-    resp = TestClient(app).get("/api/auth/me?user_id=99")
+    resp = client.get("/api/auth/me?user_id=99")
     assert resp.status_code == 200
     assert resp.json()["id"] == 7
 
@@ -254,23 +263,17 @@ def test_auth_me_reads_user_from_token_not_param(monkeypatch):
 # 9. ADMIN HTML PAGES — cookie vs bearer vs no auth
 # ═══════════════════════════════════════════════════════════════════════════════
 
-def test_admin_page_no_auth_rejected():
-    """Without cookie or bearer, /admin returns 401."""
-    resp = TestClient(app).get("/admin")
-    assert resp.status_code == 401
+def test_admin_page_no_auth_opens_login():
+    """Without a cookie, /admin redirects to the public login page."""
+    resp = TestClient(app, follow_redirects=False).get("/admin")
+    assert resp.status_code == 303
+    assert resp.headers["location"].startswith("/admin/login?")
 
-def test_admin_page_with_bearer_admin_token_works(monkeypatch):
-    """With a valid admin bearer token, page_router allows access.
-
-    Note: page_router uses get_current_admin_cookie which reads cookies, not
-    Bearer token.  But the cookie is set by login.  This test verifies the
-    router-level dependency catches no-cookie requests.
-    """
-    # Actually page_router uses Depends(get_current_admin_cookie),
-    # which reads cookies.  Bearer tokens won't work for page routes.
-    # But the login endpoint sets the cookie, so a real browser gets it.
-    resp = TestClient(app).get("/admin")
-    assert resp.status_code == 401  # no cookie → rejected
+def test_admin_page_without_cookie_redirects_even_with_no_bearer(monkeypatch):
+    """Page routes use the browser cookie flow and expose a usable login entry."""
+    resp = TestClient(app, follow_redirects=False).get("/admin")
+    assert resp.status_code == 303
+    assert "reason=required" in resp.headers["location"]
 
 def test_admin_api_with_bearer_admin_token_works(monkeypatch):
     """With a valid admin bearer token, get_current_admin passes the role check."""

@@ -8,8 +8,14 @@ from app.core.security import get_current_user
 from app.services.storage_runtime import MySQLJobRepository, Neo4jGraphRepository
 from app.services.es_client import ElasticsearchClient
 from app.services.milvus_talent import TalentVectorStore
+import os
 
 router = APIRouter(prefix="/api", tags=["mysql-neo4j-runtime"])
+
+
+def _source_fingerprint() -> str:
+    fp = os.environ.get("SOURCE_FINGERPRINT", "").strip()
+    return fp if fp else "unavailable"
 
 
 @router.get("/health")
@@ -19,6 +25,8 @@ def health(
     elasticsearch: Annotated[ElasticsearchClient, Depends(get_es)],
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> dict:
+    """Liveness check — only verifies that each storage backend responds to a ping.
+    Does NOT verify data presence.  Use ``/api/ready`` for data readiness."""
     checks: dict[str, str] = {}
     for name, check in (("mysql", mysql.ping), ("neo4j", neo4j.ping), ("elasticsearch", elasticsearch.ping)):
         try:
@@ -31,10 +39,110 @@ def health(
         checks["milvus"] = "connected"
     except Exception as exc:
         checks["milvus"] = f"unavailable: {type(exc).__name__}"
+    all_ok = all(v == "connected" for v in checks.values())
     return {
-        "status": "ok" if all(value == "connected" for value in checks.values()) else "degraded",
+        "status": "ok" if all_ok else "degraded",
         "service": "xh-202621-storage-api",
         "storage": checks,
+        "sourceFingerprint": _source_fingerprint(),
+    }
+
+
+@router.get("/ready")
+def readiness(
+    mysql: Annotated[MySQLJobRepository, Depends(get_job_repository)],
+    neo4j: Annotated[Neo4jGraphRepository, Depends(get_graph_repository)],
+    elasticsearch: Annotated[ElasticsearchClient, Depends(get_es)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> dict:
+    """Full readiness check — liveness + data presence + consistency.
+
+    ::
+
+        GET /api/ready
+
+    Returns:
+        - ``status``: ``"ready"`` | ``"degraded"`` | ``"not_ready"``
+        - ``sourceFingerprint``: source snapshot fingerprint from env
+        - ``storage``: per-backend connection status
+        - ``data``: row / document counts for core tables / indices; empty
+          collections are marked ``"empty"`` rather than ``"unavailable"``.
+    """
+    # ── Liveness ──
+    checks: dict[str, str] = {}
+    for name, check in (("mysql", mysql.ping), ("neo4j", neo4j.ping), ("elasticsearch", elasticsearch.ping)):
+        try:
+            check()
+            checks[name] = "connected"
+        except Exception as exc:
+            checks[name] = f"unavailable: {type(exc).__name__}"
+    try:
+        TalentVectorStore(settings.milvus_uri, settings.milvus_token, settings.milvus_collection, settings.talent_vector_dim).health()
+        checks["milvus"] = "connected"
+    except Exception as exc:
+        checks["milvus"] = f"unavailable: {type(exc).__name__}"
+
+    all_storage_ok = all(v == "connected" for v in checks.values())
+
+    # ── Data readiness ──
+    data: dict[str, int | str] = {}
+    try:
+        data["mysqlJobPostings"] = mysql.count("job_postings")
+    except Exception:
+        data["mysqlJobPostings"] = "unavailable"
+
+    try:
+        data["elasticsearchJobDocs"] = elasticsearch.count("job_index")
+    except Exception:
+        data["elasticsearchJobDocs"] = "unavailable"
+
+    try:
+        data["neo4jNodes"] = neo4j.count_nodes()
+    except Exception:
+        data["neo4jNodes"] = "unavailable"
+
+    try:
+        data["neo4jEdges"] = neo4j.count_edges()
+    except Exception:
+        data["neo4jEdges"] = "unavailable"
+
+    try:
+        data["demoJobs"] = mysql.count("demo_homepage_jobs")
+    except Exception:
+        data["demoJobs"] = "unavailable"
+
+    # Milvus — optional vector store; 0 vectors is valid (fresh install).
+    try:
+        vs = TalentVectorStore(settings.milvus_uri, settings.milvus_token, settings.milvus_collection, settings.talent_vector_dim)
+        data["milvusVectors"] = vs.count()
+    except Exception as exc:
+        data["milvusVectors"] = f"unavailable: {type(exc).__name__}"
+
+    # ── Determine overall status ──
+    has_core_data = (
+        isinstance(data.get("mysqlJobPostings"), int) and data["mysqlJobPostings"] > 0 and
+        isinstance(data.get("elasticsearchJobDocs"), int) and data["elasticsearchJobDocs"] > 0 and
+        isinstance(data.get("neo4jNodes"), int) and data["neo4jNodes"] > 0
+    )
+    mysql_es_consistent = (
+        isinstance(data.get("mysqlJobPostings"), int) and
+        isinstance(data.get("elasticsearchJobDocs"), int) and
+        data["mysqlJobPostings"] == data["elasticsearchJobDocs"]
+    )
+
+    if all_storage_ok and has_core_data and mysql_es_consistent:
+        overall = "ready"
+    elif all_storage_ok and has_core_data:
+        overall = "degraded"
+    else:
+        overall = "not_ready"
+
+    return {
+        "status": overall,
+        "service": "xh-202621-storage-api",
+        "sourceFingerprint": _source_fingerprint(),
+        "storage": checks,
+        "data": data,
     }
 
 
@@ -52,7 +160,6 @@ def jobs(
 @router.get("/real-jobs")
 def real_jobs(
     mysql: Annotated[MySQLJobRepository, Depends(get_job_repository)],
-    user: dict = Depends(get_current_user),
     limit: int = Query(default=100, ge=0, le=1000),
 ) -> dict:
     try:

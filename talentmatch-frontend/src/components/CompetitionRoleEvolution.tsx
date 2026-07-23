@@ -4,6 +4,7 @@ import {
   Clock3, Info, Lightbulb, ListChecks, RefreshCw, Search,
   FileText, SearchIcon, TrendingDown
 } from "lucide-react";
+import { authFetch } from "../auth";
 import {
   validateRoleVersionsResponse, validateRoleDiffResponse, ValidationError,
   type ValidatedRoleVersionItem, type ValidatedRoleVersionsResponse,
@@ -565,7 +566,7 @@ export default function CompetitionRoleEvolution({
     setLoading(true); setError(""); setDiff(null); setDiffError(""); setFromIdx(null); setToIdx(null); setSelectionError("");
     (async () => {
       try {
-        const res = await fetch(`${API_BASE}/roles/${encodeURIComponent(requestedRoleId)}/versions`, { signal });
+        const res = await authFetch(`${API_BASE}/roles/${encodeURIComponent(requestedRoleId)}/versions`, { signal });
         if (!res.ok) { const body = await res.json().catch(() => ({})); throw new Error(body.detail || `服务返回 HTTP ${res.status}`); }
         const validated = await validateRoleVersionsResponse(res);
         if (signal.aborted) return;
@@ -627,7 +628,7 @@ export default function CompetitionRoleEvolution({
     setSelectionError(""); setDiffLoading(true); setDiffError("");
     (async () => {
       try {
-        const res = await fetch(`${API_BASE}/roles/${encodeURIComponent(requestedRoleId)}/diff?from_version=${encodeURIComponent(fromVersion.version_id)}&to_version=${encodeURIComponent(toVersion.version_id)}`, { signal });
+        const res = await authFetch(`${API_BASE}/roles/${encodeURIComponent(requestedRoleId)}/diff?from_version=${encodeURIComponent(fromVersion.version_id)}&to_version=${encodeURIComponent(toVersion.version_id)}`, { signal });
         if (!res.ok) { const body = await res.json().catch(() => ({})); throw new Error(body.detail || `服务返回 HTTP ${res.status}`); }
         const v = await validateRoleDiffResponse(res);
         if (signal.aborted) return;

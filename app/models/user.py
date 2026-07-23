@@ -1,4 +1,6 @@
-from sqlalchemy import BigInteger, Boolean, Index, String
+from datetime import datetime
+
+from sqlalchemy import BigInteger, Boolean, DateTime, Index, String
 from sqlalchemy.dialects.mysql import JSON
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -37,6 +39,9 @@ class User(TimestampMixin, Base):
     session_id: Mapped[str | None] = mapped_column(
         String(64), nullable=True, default=None,
         comment="当前活跃会话ID，用于单点登录强制——新登录会覆盖旧会话"
+    )
+    email_verified_at: Mapped[datetime | None] = mapped_column(
+        nullable=True, default=None, comment="邮箱验证时间"
     )
 
     resumes = relationship("Resume", back_populates="user", cascade="all, delete-orphan")

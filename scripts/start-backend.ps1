@@ -143,6 +143,7 @@ try {
       Set-Location $using:ProjectRoot
       $env:PYTHONUTF8 = "1"
       $env:PYTHONUNBUFFERED = "1"
+      if (-not $env:APP_ENV) { $env:APP_ENV = "development" }
       & $using:PythonExe -m uvicorn app.main:app --host 0.0.0.0 --port 8080
     }
     if (-not (Wait-LocalPort -Port 8080 -Job $apiJob)) {

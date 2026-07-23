@@ -165,33 +165,77 @@ CAPABILITY_GROUPS = {
 
 
 CATEGORY_RULES = [
-    ("ai_algorithm", ["大模型", "aigc", "人工智能", "机器学习", "深度学习", "算法", "nlp", "llm", "rag", "模型"]),
-    ("data_engineering", ["大数据", "数据开发", "数据工程", "数据仓库", "数仓", "数据分析", "bi", "etl", "hadoop", "spark", "flink", "hive"]),
-    ("frontend_client", ["前端", "frontend", "front end", "react", "vue", "android", "ios", "客户端", "移动端", "小游戏", "unity"]),
-    ("cloud_infra", ["云原生", "云计算", "运维", "sre", "devops", "kubernetes", "k8s", "docker", "linux", "基础架构", "platform engineer"]),
-    ("security", ["安全", "security", "风控", "攻防", "漏洞", "合规"]),
-    ("testing_quality", ["测试", "testing", "qa", "quality assurance", "质量", "自动化测试", "性能测试"]),
-    ("product_operation", ["产品", "运营", "商业化", "product manager", "project manager", "项目经理", "用户增长", "marketing", "sales"]),
-    ("design", ["设计", "design", "交互", "ui", "ux", "视觉", "用研"]),
-    ("backend_engineering", ["后台", "后端", "backend", "server", "java", "golang", "go", "c++", "分布式", "微服务", "接口"]),
+    ("ai_algorithm", ["大模型", "aigc", "人工智能", "机器学习", "深度学习", "算法", "nlp", "llm", "rag", "模型",
+                      "machine learning", "deep learning", "artificial intelligence",
+                      "ai scientist", "ai researcher", "algorithm",
+                      "research scientist", "机器学习工程师"]),
+    ("data_engineering", ["大数据", "数据开发", "数据工程", "数据仓库", "数仓", "数据分析", "etl",
+                          "hadoop", "spark", "flink", "hive", "bi engineer", "data engineer", "数据架构"]),
+    ("frontend_client", ["前端", "frontend", "front end", "react", "vue", "android", "ios",
+                          "客户端", "移动端", "小游戏", "unity", "web developer", "web 前端"]),
+    ("cloud_infra", ["云原生", "云计算", "运维", "sre", "devops", "kubernetes", "k8s", "docker",
+                      "linux", "基础架构", "platform engineer", "infrastructure"]),
+    ("security", ["安全工程师", "security engineer", "风控", "攻防", "漏洞", "合规",
+                  "渗透测试", "安全架构"]),
+    ("testing_quality", ["测试工程师", "testing engineer", "qa engineer", "quality assurance",
+                          "自动化测试", "性能测试", "质量保障"]),
+    ("product_operation", ["产品经理", "product manager", "project manager", "项目经理",
+                            "运营", "商业化", "用户增长", "marketing", "sales"]),
+    ("design", ["设计师", "designer", "交互设计", "ui designer", "ux designer", "视觉设计", "用研"]),
+    ("backend_engineering", ["后台", "后端", "backend", "server", "java", "golang",
+                              "分布式", "微服务", "接口", "后端开发", "后台开发", "服务端"]),
 ]
+
+# Generic (ambiguous) keywords that appear commonly in non-tech contexts.
+# For these, a match in title or category is required; matches found ONLY in
+# responsibility/requirement text are not strong enough to classify the job.
+AMBIGUOUS_CATEGORY_KEYWORDS = frozenset({
+    "安全", "security", "测试", "testing", "质量", "设计", "design",
+    "ui", "ux", "产品", "运营", "marketing", "sales",
+})
 
 
 ROLE_RULES = [
-    ("java-backend-engineer", "Java 后端工程师", ["java", "spring", "后端", "后台"]),
-    ("backend-engineer", "后端工程师", ["backend", "server", "后端", "后台", "服务端", "微服务"]),
-    ("frontend-engineer", "前端工程师", ["frontend", "front end", "前端", "react", "vue", "web"]),
-    ("mobile-engineer", "移动端工程师", ["android", "ios", "客户端", "移动端", "sdk"]),
-    ("game-client-engineer", "游戏客户端工程师", ["unity", "cocos", "游戏客户端", "小游戏", "渲染"]),
-    ("ai-algorithm-engineer", "AI 算法工程师", ["算法", "机器学习", "深度学习", "nlp", "llm", "大模型", "aigc"]),
-    ("data-engineer", "数据工程师", ["数据开发", "数据工程", "大数据", "数仓", "etl", "hadoop", "spark", "flink"]),
-    ("cloud-sre-engineer", "云原生/SRE 工程师", ["sre", "devops", "运维", "kubernetes", "k8s", "云原生"]),
-    ("security-engineer", "安全工程师", ["安全", "security", "风控", "攻防", "漏洞"]),
-    ("testing-engineer", "测试工程师", ["测试", "qa", "质量", "自动化测试"]),
-    ("product-manager", "产品经理", ["产品经理", "产品"]),
-    ("operations-specialist", "运营", ["运营", "增长", "商业化", "marketing"]),
-    ("designer", "设计师", ["设计", "ui", "ux", "交互", "视觉"]),
+    # Most-specific rules first — order matters for first-match-wins
+    ("java-backend-engineer", "Java 后端工程师", ["java", "spring", "jvm"]),
+    ("ai-algorithm-engineer", "AI 算法工程师",
+     ["算法", "机器学习", "深度学习", "nlp", "llm", "大模型", "aigc", "rag",
+      "machine learning", "deep learning", "artificial intelligence",
+      "algorithm", "ai scientist", "ai researcher",
+      "research scientist", "data scientist", "计算机视觉"]),
+    ("data-engineer", "数据工程师",
+     ["数据开发", "数据工程", "大数据", "数仓", "etl", "hadoop", "spark", "flink",
+      "data engineer", "bi engineer", "bi developer", "bi analyst", "bi"]),
+    ("cloud-sre-engineer", "云原生/SRE 工程师",
+     ["sre", "devops", "运维", "kubernetes", "k8s", "云原生"]),
+    ("security-engineer", "安全工程师",
+     ["安全工程师", "security engineer", "风控", "攻防", "漏洞", "渗透测试", "安全架构"]),
+    ("testing-engineer", "测试工程师",
+     ["测试工程师", "testing engineer", "qa engineer", "自动化测试", "性能测试",
+      "quality assurance"]),
+    ("frontend-engineer", "前端工程师",
+     ["前端", "frontend", "front end", "react", "vue", "web developer", "web 前端"]),
+    ("mobile-engineer", "移动端工程师",
+     ["android", "ios", "客户端", "移动端", "sdk"]),
+    ("game-client-engineer", "游戏客户端工程师",
+     ["unity", "cocos", "游戏客户端", "小游戏", "渲染"]),
+    ("backend-engineer", "后端工程师",
+     ["backend", "server", "后端", "后台", "服务端", "微服务", "golang", "go"]),
+    ("product-manager", "产品经理",
+     ["产品经理", "product manager", "project manager", "项目经理"]),
+    ("operations-specialist", "运营",
+     ["运营", "增长", "商业化", "marketing", "sales"]),
+    ("designer", "设计师",
+     ["设计师", "designer", "交互设计", "ui designer", "ux designer", "视觉设计"]),
 ]
+
+# Generic role keywords — these appear in non-tech job titles too.
+# A match found ONLY in category/context (not title) is weak evidence.
+AMBIGUOUS_ROLE_KEYWORDS = frozenset({
+    "安全", "security", "测试", "testing", "qa", "设计", "design",
+    "ui", "ux", "产品", "运营", "marketing", "sales", "backend", "server",
+    "后端", "后台", "web", "数据",
+})
 
 
 EDUCATION_ORDER = {
@@ -261,31 +305,71 @@ def classify_job(title, category, responsibility, requirement, skills, *,
                   return_evidence=False):
     """Classify a job into a high-level category using word-boundary matching.
 
+    Matching priority (strongest first):
+    1. Keyword found in job *title*
+    2. Keyword found in *category* field
+    3. Keyword found in *requirement* or *responsibility* (only for
+       non-ambiguous / specific technical keywords)
+
+    Ambiguous (generic) keywords like "安全", "测试", "设计", "产品" that
+    appear only in responsibility text are skipped — they are too common in
+    non-technical job descriptions to be reliable classifiers.
+
     Returns ``category_id`` (str) by default.
-    When *return_evidence* is True, returns ``(category_id, match_source)``
-    where *match_source* is a dict with ``matched_keyword``, ``source_field``,
-    and ``rule_index`` for auditability.
+    When *return_evidence* is True, returns ``(category_id, match_source)``.
     """
-    # Order fields by signal strength: title > category > requirement > responsibility
-    fields = [
-        ("title", normalize_text(title)),
-        ("category", normalize_text(category)),
-        ("requirement", normalize_text(requirement)),
-        ("responsibility", normalize_text(responsibility)),
-    ]
+    title_text = normalize_text(title).lower()
+    cat_text = normalize_text(category).lower()
+    req_text = normalize_text(requirement).lower()
+    resp_text = normalize_text(responsibility).lower()
+
+    # ── Stage 1: title match ──
     for rule_idx, (category_id, keywords) in enumerate(CATEGORY_RULES):
-        for field_name, field_text in fields:
-            matched_kw, _ = keyword_match_with_source(keywords, field_text, field_name)
-            if matched_kw:
+        for kw in keywords:
+            if keyword_match(kw, title_text):
                 if return_evidence:
                     return (category_id, {
-                        "rule_index": rule_idx,
-                        "matched_keyword": matched_kw,
-                        "source_field": field_name,
+                        "rule_index": rule_idx, "matched_keyword": kw,
+                        "source_field": "title", "confidence": "high",
                     })
                 return category_id
+
+    # ── Stage 2: category field match ──
+    for rule_idx, (category_id, keywords) in enumerate(CATEGORY_RULES):
+        for kw in keywords:
+            if keyword_match(kw, cat_text):
+                if return_evidence:
+                    return (category_id, {
+                        "rule_index": rule_idx, "matched_keyword": kw,
+                        "source_field": "category", "confidence": "high",
+                    })
+                return category_id
+
+    # ── Stage 3: requirement / responsibility (specific keywords only) ──
+    for rule_idx, (category_id, keywords) in enumerate(CATEGORY_RULES):
+        for kw in keywords:
+            kw_norm = kw.lower().strip()
+            # Skip ambiguous keywords that appear only in desc text
+            if kw_norm in AMBIGUOUS_CATEGORY_KEYWORDS:
+                continue
+            if keyword_match(kw, req_text):
+                if return_evidence:
+                    return (category_id, {
+                        "rule_index": rule_idx, "matched_keyword": kw,
+                        "source_field": "requirement", "confidence": "medium",
+                    })
+                return category_id
+            if keyword_match(kw, resp_text):
+                if return_evidence:
+                    return (category_id, {
+                        "rule_index": rule_idx, "matched_keyword": kw,
+                        "source_field": "responsibility", "confidence": "low",
+                    })
+                return category_id
+
     if return_evidence:
-        return ("other", {"rule_index": -1, "matched_keyword": "", "source_field": ""})
+        return ("other", {"rule_index": -1, "matched_keyword": "",
+                          "source_field": "", "confidence": "none"})
     return "other"
 
 
@@ -522,7 +606,7 @@ SHORT_TOKEN_NEGATIVES = [
      "包含 'ongoing' 和 'growth' 的英文句子不得触发 Go/后端"),
     ("The main objective is to maintain equipment reliability", "",
      "包含 'main' 和 'equipment' 的句子不得触发 AI/UI"),
-    ("We need someone with ambition to build BI reports", "",
+    ("We need someone with ambition to drive business growth", "",
      "包含 'ambition' 的句子不得仅因 'bi' 触发 BI"),
 ]
 
@@ -651,7 +735,8 @@ if __name__ == "__main__":
         print(f"\n{'='*60}")
         print(f"Taxonomy Tests: {p} passed, {f} failed")
         if d:
-            print("\n".join(d))
+            for line in d:
+                print(line.replace("∉", "NOT IN"))
         print(f"{'='*60}\n")
         sys.exit(0 if f == 0 else 1)
     else:

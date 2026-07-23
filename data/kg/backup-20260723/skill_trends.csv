@@ -1,0 +1,1173 @@
+﻿period,role_id,role,skill,dimension,demand,source_count,evidence_count
+2025-12,role-site-reliability-engineer,Site Reliability Engineer,Python,编程语言,1,1,1
+2025-12,role-site-reliability-engineer,Site Reliability Engineer,Go,编程语言,1,1,1
+2025-12,role-site-reliability-engineer,Site Reliability Engineer,SQL,数据技术,1,1,1
+2025-12,role-site-reliability-engineer,Site Reliability Engineer,Redis,数据存储,1,1,1
+2025-12,role-site-reliability-engineer,Site Reliability Engineer,Linux,基础设施,1,1,1
+2025-12,role-site-reliability-engineer,Site Reliability Engineer,Microservices,系统架构,1,1,1
+2025-12,role-site-reliability-engineer,Site Reliability Engineer,Design,设计体验,1,1,1
+2025-12,role-site-reliability-engineer,Site Reliability Engineer,Unity,游戏客户端,1,1,1
+2026-02,role-technical-architect-finance-it-systems,"Technical Architect, Finance IT Systems",Java,编程语言,1,1,1
+2026-02,role-technical-architect-finance-it-systems,"Technical Architect, Finance IT Systems",Go,编程语言,1,1,1
+2026-02,role-technical-architect-finance-it-systems,"Technical Architect, Finance IT Systems",SQL,数据技术,1,1,1
+2026-02,role-technical-architect-finance-it-systems,"Technical Architect, Finance IT Systems",Microservices,系统架构,1,1,1
+2026-02,role-technical-architect-finance-it-systems,"Technical Architect, Finance IT Systems",Design,设计体验,1,1,1
+2026-02,role-technical-architect-finance-it-systems,"Technical Architect, Finance IT Systems",Unity,游戏客户端,1,1,1
+2026-02,role-technical-architect-finance-it-systems,"Technical Architect, Finance IT Systems",Security,安全合规,1,1,1
+2026-03,role-business-development-manager,Business Development Manager,Go,编程语言,1,1,1
+2026-03,role-business-development-manager,Business Development Manager,Marketing,产品运营,1,1,1
+2026-03,role-business-development-manager,Business Development Manager,Design,设计体验,1,1,1
+2026-03,role-business-development-manager,Business Development Manager,Excel,办公分析,1,1,1
+2026-03,role-business-development-manager,Business Development Manager,Unity,游戏客户端,1,1,1
+2026-03,role-business-development-manager,Business Development Manager,iOS,移动客户端,1,1,1
+2026-03,role-business-development-manager,Business Development Manager,Product,产品运营,1,1,1
+2026-04,ai-algorithm-engineer,AI 算法工程师,Microservices,系统架构,1,1,1
+2026-04,ai-algorithm-engineer,AI 算法工程师,Machine Learning,人工智能,1,1,1
+2026-04,ai-algorithm-engineer,AI 算法工程师,Deep Learning,人工智能,1,1,1
+2026-04,ai-algorithm-engineer,AI 算法工程师,NLP,人工智能,1,1,1
+2026-04,ai-algorithm-engineer,AI 算法工程师,LLM,人工智能,1,1,1
+2026-04,ai-algorithm-engineer,AI 算法工程师,RAG,人工智能,1,1,1
+2026-04,ai-algorithm-engineer,AI 算法工程师,Design,设计体验,1,1,1
+2026-04,role-j3-技术美术组长,J3-技术美术组长,Python,编程语言,1,1,1
+2026-04,role-j3-技术美术组长,J3-技术美术组长,Design,设计体验,1,1,1
+2026-04,role-pubg-mobile-关卡策划-新星引力计划,PUBG Mobile-关卡策划-新星引力计划,Product,产品运营,1,1,1
+2026-04,role-pubg-mobile-关卡策划-新星引力计划,PUBG Mobile-关卡策划-新星引力计划,Design,设计体验,1,1,1
+2026-04,role-pubg-mobile-关卡策划-新星引力计划,PUBG Mobile-关卡策划-新星引力计划,Unity,游戏客户端,1,1,1
+2026-04,role-pubg-mobile-战斗策划,PUBG Mobile-战斗策划,Design,设计体验,1,1,1
+2026-04,role-pubg-mobile-战斗策划,PUBG Mobile-战斗策划,Product,产品运营,1,1,1
+2026-04,role-software-engineer-cross-border-payment-systems,"Software Engineer, Cross-Border Payment Systems",Java,编程语言,1,1,1
+2026-04,role-software-engineer-cross-border-payment-systems,"Software Engineer, Cross-Border Payment Systems",Go,编程语言,1,1,1
+2026-04,role-software-engineer-cross-border-payment-systems,"Software Engineer, Cross-Border Payment Systems",SQL,数据技术,1,1,1
+2026-04,role-software-engineer-cross-border-payment-systems,"Software Engineer, Cross-Border Payment Systems",Kafka,中间件,1,1,1
+2026-04,role-software-engineer-cross-border-payment-systems,"Software Engineer, Cross-Border Payment Systems",LLM,人工智能,1,1,1
+2026-04,role-software-engineer-cross-border-payment-systems,"Software Engineer, Cross-Border Payment Systems",Marketing,产品运营,1,1,1
+2026-04,role-software-engineer-cross-border-payment-systems,"Software Engineer, Cross-Border Payment Systems",Design,设计体验,1,1,1
+2026-04,role-software-engineer-cross-border-payment-systems,"Software Engineer, Cross-Border Payment Systems",Excel,办公分析,1,1,1
+2026-04,role-software-engineer-cross-border-payment-systems,"Software Engineer, Cross-Border Payment Systems",Unity,游戏客户端,1,1,1
+2026-04,role-software-engineer-cross-border-payment-systems,"Software Engineer, Cross-Border Payment Systems",iOS,移动客户端,1,1,1
+2026-04,role-software-engineer-cross-border-payment-systems,"Software Engineer, Cross-Border Payment Systems",Testing,质量保障,1,1,1
+2026-04,role-software-engineer-cross-border-payment-systems,"Software Engineer, Cross-Border Payment Systems",Security,安全合规,1,1,1
+2026-04,role-三角洲行动-叙事,《三角洲行动》叙事,Marketing,产品运营,1,1,1
+2026-04,role-三角洲行动-叙事,《三角洲行动》叙事,Design,设计体验,1,1,1
+2026-04,role-三角洲行动-叙事,《三角洲行动》叙事,Product,产品运营,1,1,1
+2026-04,role-使命召唤手游-关卡策划,《使命召唤手游》-关卡策划,LLM,人工智能,1,1,1
+2026-04,role-使命召唤手游-关卡策划,《使命召唤手游》-关卡策划,Design,设计体验,1,1,1
+2026-04,role-使命召唤手游-关卡策划,《使命召唤手游》-关卡策划,Product,产品运营,1,1,1
+2026-04,role-异人之下-战斗策划,《异人之下》战斗策划,Testing,质量保障,1,1,1
+2026-04,role-异人之下-战斗策划,《异人之下》战斗策划,Design,设计体验,1,1,1
+2026-04,role-异人之下-战斗策划,《异人之下》战斗策划,Unity,游戏客户端,1,1,1
+2026-04,role-异人之下-战斗策划,《异人之下》战斗策划,Product,产品运营,1,1,1
+2026-04,role-怪物猎人-旅人-3d角色模型,《怪物猎人：旅人》-3D角色模型,Design,设计体验,1,1,1
+2026-04,role-逆战-音频策划,《逆战》-音频策划,LLM,人工智能,1,1,1
+2026-04,role-逆战-音频策划,《逆战》-音频策划,Testing,质量保障,1,1,1
+2026-04,role-逆战-音频策划,《逆战》-音频策划,Product,产品运营,1,1,1
+2026-04,role-逆战-音频策划,《逆战》-音频策划,Design,设计体验,1,1,1
+2026-04,role-逆战-音频策划,《逆战》-音频策划,Unity,游戏客户端,1,1,1
+2026-04,role-业务经营管理部-csig经营分析经理,业务经营管理部-CSIG经营分析经理,Marketing,产品运营,1,1,1
+2026-04,role-业务经营管理部-csig经营分析经理,业务经营管理部-CSIG经营分析经理,Design,设计体验,1,1,1
+2026-04,backend-engineer,后端工程师,SQL,数据技术,1,1,1
+2026-04,backend-engineer,后端工程师,Docker,云原生,1,1,1
+2026-04,backend-engineer,后端工程师,Kubernetes,云原生,1,1,1
+2026-04,backend-engineer,后端工程师,Security,安全合规,1,1,1
+2026-04,backend-engineer,后端工程师,Product,产品运营,1,1,1
+2026-04,backend-engineer,后端工程师,Design,设计体验,1,1,1
+2026-04,role-灰境行者-数值策划,灰境行者-数值策划,Product,产品运营,1,1,1
+2026-04,role-灰境行者-数值策划,灰境行者-数值策划,Design,设计体验,1,1,1
+2026-04,mobile-engineer,移动端工程师,Machine Learning,人工智能,2,1,2
+2026-04,mobile-engineer,移动端工程师,Unity,游戏客户端,2,1,2
+2026-04,role-腾讯云-saas-ai产品-数据分析,腾讯云 SaaS AI产品-数据分析,Python,编程语言,1,1,1
+2026-04,role-腾讯云-saas-ai产品-数据分析,腾讯云 SaaS AI产品-数据分析,SQL,数据技术,1,1,1
+2026-04,role-腾讯云-saas-ai产品-数据分析,腾讯云 SaaS AI产品-数据分析,Big Data,数据工程,1,1,1
+2026-04,role-腾讯云-saas-ai产品-数据分析,腾讯云 SaaS AI产品-数据分析,Testing,质量保障,1,1,1
+2026-04,role-腾讯云-saas-ai产品-数据分析,腾讯云 SaaS AI产品-数据分析,Product,产品运营,1,1,1
+2026-04,role-腾讯云-saas-ai产品-数据分析,腾讯云 SaaS AI产品-数据分析,Marketing,产品运营,1,1,1
+2026-04,role-腾讯云-saas-ai产品-数据分析,腾讯云 SaaS AI产品-数据分析,Design,设计体验,1,1,1
+2026-04,designer,设计师,Product,产品运营,1,1,1
+2026-04,designer,设计师,Design,设计体验,1,1,1
+2026-04,designer,设计师,Excel,办公分析,1,1,1
+2026-05,role-site-reliability-engineer-intern-107470,Site Reliability Engineer Intern 107470,Python,编程语言,1,1,1
+2026-05,role-site-reliability-engineer-intern-107470,Site Reliability Engineer Intern 107470,Go,编程语言,1,1,1
+2026-05,role-site-reliability-engineer-intern-107470,Site Reliability Engineer Intern 107470,SQL,数据技术,1,1,1
+2026-05,role-site-reliability-engineer-intern-107470,Site Reliability Engineer Intern 107470,Docker,云原生,1,1,1
+2026-05,role-site-reliability-engineer-intern-107470,Site Reliability Engineer Intern 107470,Kubernetes,云原生,1,1,1
+2026-05,role-site-reliability-engineer-intern-107470,Site Reliability Engineer Intern 107470,Linux,基础设施,1,1,1
+2026-05,role-site-reliability-engineer-intern-107470,Site Reliability Engineer Intern 107470,Big Data,数据工程,1,1,1
+2026-05,role-site-reliability-engineer-intern-107470,Site Reliability Engineer Intern 107470,Design,设计体验,1,1,1
+2026-05,role-site-reliability-engineer-intern-107470,Site Reliability Engineer Intern 107470,Unity,游戏客户端,1,1,1
+2026-05,product-manager,产品经理,Product,产品运营,2,1,2
+2026-05,product-manager,产品经理,LLM,人工智能,1,1,1
+2026-05,product-manager,产品经理,Marketing,产品运营,1,1,1
+2026-05,product-manager,产品经理,Design,设计体验,1,1,1
+2026-05,product-manager,产品经理,Security,安全合规,1,1,1
+2026-05,data-engineer,数据工程师,SQL,数据技术,2,1,2
+2026-05,data-engineer,数据工程师,Big Data,数据工程,2,1,2
+2026-05,data-engineer,数据工程师,Data Warehouse,数据工程,2,1,2
+2026-05,data-engineer,数据工程师,LLM,人工智能,2,1,2
+2026-05,data-engineer,数据工程师,Design,设计体验,2,1,2
+2026-05,data-engineer,数据工程师,Prompt Engineering,人工智能,2,1,2
+2026-05,data-engineer,数据工程师,RAG,人工智能,1,1,1
+2026-05,data-engineer,数据工程师,Security,安全合规,1,1,1
+2026-05,data-engineer,数据工程师,Product,产品运营,1,1,1
+2026-05,data-engineer,数据工程师,Marketing,产品运营,1,1,1
+2026-05,data-engineer,数据工程师,Java,编程语言,1,1,1
+2026-05,data-engineer,数据工程师,Go,编程语言,1,1,1
+2026-05,data-engineer,数据工程师,C++,编程语言,1,1,1
+2026-05,role-游戏研发pm,游戏研发PM,Testing,质量保障,1,1,1
+2026-05,role-游戏研发pm,游戏研发PM,Product,产品运营,1,1,1
+2026-05,mobile-engineer,移动端工程师,Product,产品运营,1,1,1
+2026-05,mobile-engineer,移动端工程师,Design,设计体验,1,1,1
+2026-05,mobile-engineer,移动端工程师,iOS,移动客户端,1,1,1
+2026-05,role-腾讯视频-创新综艺工作室执行制片人,腾讯视频-创新综艺工作室执行制片人,Security,安全合规,1,1,1
+2026-05,designer,设计师,Product,产品运营,1,1,1
+2026-05,designer,设计师,Marketing,产品运营,1,1,1
+2026-05,designer,设计师,Design,设计体验,1,1,1
+2026-05,operations-specialist,运营,Security,安全合规,1,1,1
+2026-05,operations-specialist,运营,Product,产品运营,1,1,1
+2026-05,operations-specialist,运营,Marketing,产品运营,1,1,1
+2026-05,role-魔方在研轻动作风格化游戏预研项目-场景概念设计,魔方在研轻动作风格化游戏预研项目-场景概念设计,LLM,人工智能,1,1,1
+2026-05,role-魔方在研轻动作风格化游戏预研项目-场景概念设计,魔方在研轻动作风格化游戏预研项目-场景概念设计,Design,设计体验,1,1,1
+2026-06,role-ai-infra研发工程师,AI infra研发工程师,Python,编程语言,1,1,1
+2026-06,role-ai-infra研发工程师,AI infra研发工程师,C++,编程语言,1,1,1
+2026-06,role-ai-infra研发工程师,AI infra研发工程师,Linux,基础设施,1,1,1
+2026-06,role-ai-infra研发工程师,AI infra研发工程师,Machine Learning,人工智能,1,1,1
+2026-06,role-ai-infra研发工程师,AI infra研发工程师,LLM,人工智能,1,1,1
+2026-06,role-ai-infra研发工程师,AI infra研发工程师,Design,设计体验,1,1,1
+2026-06,ai-algorithm-engineer,AI 算法工程师,LLM,人工智能,16,1,16
+2026-06,ai-algorithm-engineer,AI 算法工程师,Design,设计体验,11,1,11
+2026-06,ai-algorithm-engineer,AI 算法工程师,Python,编程语言,9,1,9
+2026-06,ai-algorithm-engineer,AI 算法工程师,C++,编程语言,9,1,9
+2026-06,ai-algorithm-engineer,AI 算法工程师,Machine Learning,人工智能,9,1,9
+2026-06,ai-algorithm-engineer,AI 算法工程师,Go,编程语言,5,1,5
+2026-06,ai-algorithm-engineer,AI 算法工程师,Deep Learning,人工智能,5,1,5
+2026-06,ai-algorithm-engineer,AI 算法工程师,Linux,基础设施,4,1,4
+2026-06,ai-algorithm-engineer,AI 算法工程师,Microservices,系统架构,4,1,4
+2026-06,ai-algorithm-engineer,AI 算法工程师,Product,产品运营,4,1,4
+2026-06,ai-algorithm-engineer,AI 算法工程师,NLP,人工智能,4,1,4
+2026-06,ai-algorithm-engineer,AI 算法工程师,Java,编程语言,3,1,3
+2026-06,ai-algorithm-engineer,AI 算法工程师,RAG,人工智能,3,1,3
+2026-06,ai-algorithm-engineer,AI 算法工程师,Kafka,中间件,2,1,2
+2026-06,ai-algorithm-engineer,AI 算法工程师,Data Warehouse,数据工程,1,1,1
+2026-06,ai-algorithm-engineer,AI 算法工程师,JavaScript,编程语言,1,1,1
+2026-06,ai-algorithm-engineer,AI 算法工程师,Prompt Engineering,人工智能,1,1,1
+2026-06,ai-algorithm-engineer,AI 算法工程师,Vector Search,人工智能,1,1,1
+2026-06,ai-algorithm-engineer,AI 算法工程师,React,前端开发,1,1,1
+2026-06,ai-algorithm-engineer,AI 算法工程师,Docker,云原生,1,1,1
+2026-06,ai-algorithm-engineer,AI 算法工程师,Security,安全合规,1,1,1
+2026-06,role-ai计算库开发工程师,AI计算库开发工程师,Python,编程语言,1,1,1
+2026-06,role-ai计算库开发工程师,AI计算库开发工程师,C++,编程语言,1,1,1
+2026-06,role-ai计算库开发工程师,AI计算库开发工程师,Linux,基础设施,1,1,1
+2026-06,role-ai计算库开发工程师,AI计算库开发工程师,Machine Learning,人工智能,1,1,1
+2026-06,role-ai计算库开发工程师,AI计算库开发工程师,Deep Learning,人工智能,1,1,1
+2026-06,role-ai计算库开发工程师,AI计算库开发工程师,Testing,质量保障,1,1,1
+2026-06,role-ai计算库开发工程师,AI计算库开发工程师,Design,设计体验,1,1,1
+2026-06,role-data-center-operations-engineer,Data Center Operations Engineer,Go,编程语言,1,1,1
+2026-06,role-data-center-operations-engineer,Data Center Operations Engineer,Design,设计体验,1,1,1
+2026-06,role-data-center-operations-engineer,Data Center Operations Engineer,Unity,游戏客户端,1,1,1
+2026-06,role-data-center-operations-engineer,Data Center Operations Engineer,Security,安全合规,1,1,1
+2026-06,role-data-ai-engineer-intern-107564,Data/AI Engineer Intern 107564,Python,编程语言,1,1,1
+2026-06,role-data-ai-engineer-intern-107564,Data/AI Engineer Intern 107564,Go,编程语言,1,1,1
+2026-06,role-data-ai-engineer-intern-107564,Data/AI Engineer Intern 107564,C++,编程语言,1,1,1
+2026-06,role-data-ai-engineer-intern-107564,Data/AI Engineer Intern 107564,Docker,云原生,1,1,1
+2026-06,role-data-ai-engineer-intern-107564,Data/AI Engineer Intern 107564,Kubernetes,云原生,1,1,1
+2026-06,role-data-ai-engineer-intern-107564,Data/AI Engineer Intern 107564,Machine Learning,人工智能,1,1,1
+2026-06,role-data-ai-engineer-intern-107564,Data/AI Engineer Intern 107564,LLM,人工智能,1,1,1
+2026-06,role-data-ai-engineer-intern-107564,Data/AI Engineer Intern 107564,RAG,人工智能,1,1,1
+2026-06,role-data-ai-engineer-intern-107564,Data/AI Engineer Intern 107564,Design,设计体验,1,1,1
+2026-06,role-data-ai-engineer-intern-107564,Data/AI Engineer Intern 107564,Unity,游戏客户端,1,1,1
+2026-06,role-data-ai-engineer-intern-107564,Data/AI Engineer Intern 107564,iOS,移动客户端,1,1,1
+2026-06,role-data-ai-engineer-intern-107564,Data/AI Engineer Intern 107564,Testing,质量保障,1,1,1
+2026-06,role-pubg-mobile-怪物策划-新星引力计划,PUBG Mobile-怪物策划-新星引力计划,Testing,质量保障,1,1,1
+2026-06,role-pubg-mobile-怪物策划-新星引力计划,PUBG Mobile-怪物策划-新星引力计划,Design,设计体验,1,1,1
+2026-06,role-pubg-mobile-怪物策划-新星引力计划,PUBG Mobile-怪物策划-新星引力计划,Product,产品运营,1,1,1
+2026-06,role-pubg-mobile-游戏策划-新星引力计划,PUBG Mobile-游戏策划 -新星引力计划,Product,产品运营,1,1,1
+2026-06,role-pubg-mobile-游戏策划-ugc玩法方向,PUBG Mobile-游戏策划-UGC玩法方向,Product,产品运营,1,1,1
+2026-06,role-procurement-manager,Procurement Manager,Go,编程语言,1,1,1
+2026-06,role-procurement-manager,Procurement Manager,Design,设计体验,1,1,1
+2026-06,role-procurement-manager,Procurement Manager,Excel,办公分析,1,1,1
+2026-06,role-procurement-manager,Procurement Manager,Unity,游戏客户端,1,1,1
+2026-06,role-ssv-视频号主理人,SSV-视频号主理人,Marketing,产品运营,1,1,1
+2026-06,role-ssv-视频号主理人,SSV-视频号主理人,Design,设计体验,1,1,1
+2026-06,role-supercell产品-皇室战争-游戏策划,Supercell产品《皇室战争》-游戏策划,Product,产品运营,1,1,1
+2026-06,role-supercell产品-皇室战争-游戏策划,Supercell产品《皇室战争》-游戏策划,Design,设计体验,1,1,1
+2026-06,role-supercell游戏-海外业务合作与管理,Supercell游戏-海外业务合作与管理,Product,产品运营,1,1,1
+2026-06,role-ue微恐轻动作项目-手游美术项目管理,UE微恐轻动作项目-手游美术项目管理,Product,产品运营,1,1,1
+2026-06,role-ue微恐轻动作项目-游戏研发pm,UE微恐轻动作项目-游戏研发PM,Testing,质量保障,1,1,1
+2026-06,role-ue微恐轻动作项目-游戏研发pm,UE微恐轻动作项目-游戏研发PM,Security,安全合规,1,1,1
+2026-06,role-ue微恐轻动作项目-游戏研发pm,UE微恐轻动作项目-游戏研发PM,Marketing,产品运营,1,1,1
+2026-06,role-ue微恐轻动作项目-游戏研发pm,UE微恐轻动作项目-游戏研发PM,Product,产品运营,1,1,1
+2026-06,role-王者万象棋-角色原画,《王者万象棋》角色原画,LLM,人工智能,1,1,1
+2026-06,role-王者万象棋-角色原画,《王者万象棋》角色原画,Marketing,产品运营,1,1,1
+2026-06,role-王者万象棋-角色原画,《王者万象棋》角色原画,Design,设计体验,1,1,1
+2026-06,role-王者荣耀世界-剧情策划,《王者荣耀世界》剧情策划,Design,设计体验,1,1,1
+2026-06,role-王者荣耀世界-剧情策划,《王者荣耀世界》剧情策划,Product,产品运营,1,1,1
+2026-06,role-王者荣耀世界-场景概念设计,《王者荣耀世界》场景概念设计,Product,产品运营,1,1,1
+2026-06,role-王者荣耀世界-场景概念设计,《王者荣耀世界》场景概念设计,Marketing,产品运营,1,1,1
+2026-06,role-王者荣耀世界-场景概念设计,《王者荣耀世界》场景概念设计,Design,设计体验,1,1,1
+2026-06,role-穿越火线手游-服务器开发工程师,《穿越火线手游》服务器开发工程师,C++,编程语言,1,1,1
+2026-06,role-穿越火线手游-服务器开发工程师,《穿越火线手游》服务器开发工程师,Linux,基础设施,1,1,1
+2026-06,role-穿越火线手游-服务器开发工程师,《穿越火线手游》服务器开发工程师,Marketing,产品运营,1,1,1
+2026-06,role-穿越火线手游-服务器开发工程师,《穿越火线手游》服务器开发工程师,Design,设计体验,1,1,1
+2026-06,role-穿越火线手游-服务器开发工程师,《穿越火线手游》服务器开发工程师,Unity,游戏客户端,1,1,1
+2026-06,role-逆战-未来-怪物策划-新星引力计划,《逆战：未来》怪物策划-新星引力计划,Testing,质量保障,1,1,1
+2026-06,role-逆战-未来-怪物策划-新星引力计划,《逆战：未来》怪物策划-新星引力计划,Design,设计体验,1,1,1
+2026-06,role-逆战-未来-怪物策划-新星引力计划,《逆战：未来》怪物策划-新星引力计划,Product,产品运营,1,1,1
+2026-06,role-云存储研发工程师,云存储研发工程师,Go,编程语言,1,1,1
+2026-06,role-云存储研发工程师,云存储研发工程师,C++,编程语言,1,1,1
+2026-06,role-云存储研发工程师,云存储研发工程师,Microservices,系统架构,1,1,1
+2026-06,role-云存储研发工程师,云存储研发工程师,Product,产品运营,1,1,1
+2026-06,role-云存储研发工程师,云存储研发工程师,Marketing,产品运营,1,1,1
+2026-06,role-交换机软件研发工程师,交换机软件研发工程师,Python,编程语言,1,1,1
+2026-06,role-交换机软件研发工程师,交换机软件研发工程师,Go,编程语言,1,1,1
+2026-06,role-交换机软件研发工程师,交换机软件研发工程师,C++,编程语言,1,1,1
+2026-06,role-交换机软件研发工程师,交换机软件研发工程师,Testing,质量保障,1,1,1
+2026-06,role-交换机软件研发工程师,交换机软件研发工程师,Product,产品运营,1,1,1
+2026-06,role-交换机软件研发工程师,交换机软件研发工程师,Marketing,产品运营,1,1,1
+2026-06,role-交换机软件研发工程师,交换机软件研发工程师,Design,设计体验,1,1,1
+2026-06,product-manager,产品经理,Product,产品运营,7,1,7
+2026-06,product-manager,产品经理,Marketing,产品运营,7,1,7
+2026-06,product-manager,产品经理,LLM,人工智能,5,1,5
+2026-06,product-manager,产品经理,Design,设计体验,4,1,4
+2026-06,product-manager,产品经理,Security,安全合规,3,1,3
+2026-06,product-manager,产品经理,Big Data,数据工程,2,1,2
+2026-06,product-manager,产品经理,RAG,人工智能,2,1,2
+2026-06,product-manager,产品经理,Machine Learning,人工智能,1,1,1
+2026-06,product-manager,产品经理,Data Warehouse,数据工程,1,1,1
+2026-06,product-manager,产品经理,SQL,数据技术,1,1,1
+2026-06,product-manager,产品经理,Vector Search,人工智能,1,1,1
+2026-06,backend-engineer,后端工程师,C++,编程语言,2,1,2
+2026-06,backend-engineer,后端工程师,Design,设计体验,2,1,2
+2026-06,backend-engineer,后端工程师,SQL,数据技术,1,1,1
+2026-06,backend-engineer,后端工程师,LLM,人工智能,1,1,1
+2026-06,backend-engineer,后端工程师,Linux,基础设施,1,1,1
+2026-06,backend-engineer,后端工程师,Microservices,系统架构,1,1,1
+2026-06,backend-engineer,后端工程师,Product,产品运营,1,1,1
+2026-06,role-在研剑来ip单机游戏-场景美术师,在研剑来IP单机游戏-场景美术师,Design,设计体验,1,1,1
+2026-06,role-多媒体实验室-多媒体标准,多媒体实验室-多媒体标准,C++,编程语言,1,1,1
+2026-06,role-多平台动作搜打撤-场景-关卡编辑,多平台动作搜打撤-场景/关卡编辑,Product,产品运营,1,1,1
+2026-06,role-多平台动作搜打撤-场景-关卡编辑,多平台动作搜打撤-场景/关卡编辑,Design,设计体验,1,1,1
+2026-06,role-大客户经理-天刀,大客户经理-天刀,SQL,数据技术,1,1,1
+2026-06,role-大客户经理-天刀,大客户经理-天刀,Marketing,产品运营,1,1,1
+2026-06,role-大客户经理-天刀,大客户经理-天刀,Design,设计体验,1,1,1
+2026-06,role-大客户经理-天刀,大客户经理-天刀,Excel,办公分析,1,1,1
+2026-06,role-大客户经理-天刀,大客户经理-天刀,Product,产品运营,1,1,1
+2026-06,role-天美游戏广告分析师,天美游戏广告分析师,Product,产品运营,1,1,1
+2026-06,role-天美游戏广告分析师,天美游戏广告分析师,Marketing,产品运营,1,1,1
+2026-06,role-应用网关开发工程师,应用网关开发工程师,Python,编程语言,1,1,1
+2026-06,role-应用网关开发工程师,应用网关开发工程师,Go,编程语言,1,1,1
+2026-06,role-应用网关开发工程师,应用网关开发工程师,C++,编程语言,1,1,1
+2026-06,role-应用网关开发工程师,应用网关开发工程师,Redis,数据存储,1,1,1
+2026-06,role-应用网关开发工程师,应用网关开发工程师,Linux,基础设施,1,1,1
+2026-06,role-应用网关开发工程师,应用网关开发工程师,LLM,人工智能,1,1,1
+2026-06,role-应用网关开发工程师,应用网关开发工程师,Security,安全合规,1,1,1
+2026-06,role-应用网关开发工程师,应用网关开发工程师,Design,设计体验,1,1,1
+2026-06,role-微信小店-产品策划-物流发货与体验方向,微信小店-产品策划-物流发货与体验方向,Product,产品运营,1,1,1
+2026-06,role-微信小店-产品策划-物流发货与体验方向,微信小店-产品策划-物流发货与体验方向,Design,设计体验,1,1,1
+2026-06,role-微信小店-产品策划-资金产品方向,微信小店-产品策划-资金产品方向,Security,安全合规,1,1,1
+2026-06,role-微信小店-产品策划-资金产品方向,微信小店-产品策划-资金产品方向,Product,产品运营,1,1,1
+2026-06,role-微信视频号-商业数据分析-加热方向,微信视频号-商业数据分析-加热方向,Product,产品运营,1,1,1
+2026-06,role-微信视频号-商业数据分析-加热方向,微信视频号-商业数据分析-加热方向,Marketing,产品运营,1,1,1
+2026-06,role-数据中心规划,数据中心规划,Marketing,产品运营,1,1,1
+2026-06,role-数据中心规划,数据中心规划,Design,设计体验,1,1,1
+2026-06,role-数据中心项目建设管理,数据中心项目建设管理,Security,安全合规,1,1,1
+2026-06,role-数据中心项目建设管理,数据中心项目建设管理,Product,产品运营,1,1,1
+2026-06,role-数据中心项目建设管理,数据中心项目建设管理,Marketing,产品运营,1,1,1
+2026-06,role-数据中心项目建设管理,数据中心项目建设管理,Design,设计体验,1,1,1
+2026-06,data-engineer,数据工程师,Big Data,数据工程,3,1,3
+2026-06,data-engineer,数据工程师,LLM,人工智能,2,1,2
+2026-06,data-engineer,数据工程师,Design,设计体验,2,1,2
+2026-06,data-engineer,数据工程师,Product,产品运营,2,1,2
+2026-06,data-engineer,数据工程师,Java,编程语言,1,1,1
+2026-06,data-engineer,数据工程师,Python,编程语言,1,1,1
+2026-06,data-engineer,数据工程师,C++,编程语言,1,1,1
+2026-06,data-engineer,数据工程师,Redis,数据存储,1,1,1
+2026-06,data-engineer,数据工程师,Microservices,系统架构,1,1,1
+2026-06,data-engineer,数据工程师,Testing,质量保障,1,1,1
+2026-06,data-engineer,数据工程师,Marketing,产品运营,1,1,1
+2026-06,data-engineer,数据工程师,SQL,数据技术,1,1,1
+2026-06,data-engineer,数据工程师,RAG,人工智能,1,1,1
+2026-06,data-engineer,数据工程师,Prompt Engineering,人工智能,1,1,1
+2026-06,role-无畏契约手游-游戏服务器开发工程师-新星引力计划,无畏契约手游-游戏服务器开发工程师-新星引力计划,Python,编程语言,1,1,1
+2026-06,role-无畏契约手游-游戏服务器开发工程师-新星引力计划,无畏契约手游-游戏服务器开发工程师-新星引力计划,C++,编程语言,1,1,1
+2026-06,role-无畏契约手游-游戏服务器开发工程师-新星引力计划,无畏契约手游-游戏服务器开发工程师-新星引力计划,SQL,数据技术,1,1,1
+2026-06,role-无畏契约手游-游戏服务器开发工程师-新星引力计划,无畏契约手游-游戏服务器开发工程师-新星引力计划,Linux,基础设施,1,1,1
+2026-06,role-无畏契约手游-游戏服务器开发工程师-新星引力计划,无畏契约手游-游戏服务器开发工程师-新星引力计划,Marketing,产品运营,1,1,1
+2026-06,role-无畏契约手游-游戏服务器开发工程师-新星引力计划,无畏契约手游-游戏服务器开发工程师-新星引力计划,Design,设计体验,1,1,1
+2026-06,testing-engineer,测试工程师,Java,编程语言,1,1,1
+2026-06,testing-engineer,测试工程师,Python,编程语言,1,1,1
+2026-06,testing-engineer,测试工程师,JavaScript,编程语言,1,1,1
+2026-06,testing-engineer,测试工程师,LLM,人工智能,1,1,1
+2026-06,testing-engineer,测试工程师,Testing,质量保障,1,1,1
+2026-06,testing-engineer,测试工程师,Product,产品运营,1,1,1
+2026-06,testing-engineer,测试工程师,Design,设计体验,1,1,1
+2026-06,testing-engineer,测试工程师,Prompt Engineering,人工智能,1,1,1
+2026-06,game-client-engineer,游戏客户端工程师,Design,设计体验,2,1,2
+2026-06,game-client-engineer,游戏客户端工程师,Unity,游戏客户端,1,1,1
+2026-06,game-client-engineer,游戏客户端工程师,Product,产品运营,1,1,1
+2026-06,game-client-engineer,游戏客户端工程师,Marketing,产品运营,1,1,1
+2026-06,role-游戏策划-ai-方向,游戏策划-AI 方向,LLM,人工智能,1,1,1
+2026-06,role-游戏策划-ai-方向,游戏策划-AI 方向,Product,产品运营,1,1,1
+2026-06,role-游戏策划-ai-方向,游戏策划-AI 方向,Marketing,产品运营,1,1,1
+2026-06,role-游戏策划-ai-方向,游戏策划-AI 方向,Design,设计体验,1,1,1
+2026-06,role-游戏音频策划,游戏音频策划,Testing,质量保障,1,1,1
+2026-06,role-游戏音频策划,游戏音频策划,Product,产品运营,1,1,1
+2026-06,role-游戏音频策划,游戏音频策划,Design,设计体验,1,1,1
+2026-06,role-游戏音频策划,游戏音频策划,Unity,游戏客户端,1,1,1
+2026-06,role-灰境行者-关卡策划,灰境行者-关卡策划,Testing,质量保障,1,1,1
+2026-06,role-灰境行者-关卡策划,灰境行者-关卡策划,Product,产品运营,1,1,1
+2026-06,role-灰境行者-关卡策划,灰境行者-关卡策划,Design,设计体验,1,1,1
+2026-06,mobile-engineer,移动端工程师,Design,设计体验,7,1,7
+2026-06,mobile-engineer,移动端工程师,C++,编程语言,6,1,6
+2026-06,mobile-engineer,移动端工程师,Unity,游戏客户端,5,1,5
+2026-06,mobile-engineer,移动端工程师,Testing,质量保障,3,1,3
+2026-06,mobile-engineer,移动端工程师,Android,移动客户端,3,1,3
+2026-06,mobile-engineer,移动端工程师,Marketing,产品运营,2,1,2
+2026-06,mobile-engineer,移动端工程师,iOS,移动客户端,2,1,2
+2026-06,mobile-engineer,移动端工程师,Java,编程语言,1,1,1
+2026-06,mobile-engineer,移动端工程师,JavaScript,编程语言,1,1,1
+2026-06,mobile-engineer,移动端工程师,React,前端开发,1,1,1
+2026-06,mobile-engineer,移动端工程师,DevOps,工程效能,1,1,1
+2026-06,mobile-engineer,移动端工程师,Product,产品运营,1,1,1
+2026-06,mobile-engineer,移动端工程师,Linux,基础设施,1,1,1
+2026-06,role-系统应用工程师sit,系统应用工程师SIT,Linux,基础设施,1,1,1
+2026-06,role-系统应用工程师sit,系统应用工程师SIT,Testing,质量保障,1,1,1
+2026-06,role-系统应用工程师sit,系统应用工程师SIT,Design,设计体验,1,1,1
+2026-06,role-网关控制器开发工程师,网关控制器开发工程师,Python,编程语言,1,1,1
+2026-06,role-网关控制器开发工程师,网关控制器开发工程师,Go,编程语言,1,1,1
+2026-06,role-网关控制器开发工程师,网关控制器开发工程师,C++,编程语言,1,1,1
+2026-06,role-网关控制器开发工程师,网关控制器开发工程师,SQL,数据技术,1,1,1
+2026-06,role-网关控制器开发工程师,网关控制器开发工程师,Redis,数据存储,1,1,1
+2026-06,role-网关控制器开发工程师,网关控制器开发工程师,Kafka,中间件,1,1,1
+2026-06,role-网关控制器开发工程师,网关控制器开发工程师,Kubernetes,云原生,1,1,1
+2026-06,role-网关控制器开发工程师,网关控制器开发工程师,Linux,基础设施,1,1,1
+2026-06,role-网关控制器开发工程师,网关控制器开发工程师,Microservices,系统架构,1,1,1
+2026-06,role-网关控制器开发工程师,网关控制器开发工程师,LLM,人工智能,1,1,1
+2026-06,role-网关控制器开发工程师,网关控制器开发工程师,Vector Search,人工智能,1,1,1
+2026-06,role-网关控制器开发工程师,网关控制器开发工程师,Product,产品运营,1,1,1
+2026-06,role-网关控制器开发工程师,网关控制器开发工程师,Design,设计体验,1,1,1
+2026-06,role-腾讯云-agentruntime研发负责人,腾讯云 -AgentRuntime研发负责人,Docker,云原生,1,1,1
+2026-06,role-腾讯云-agentruntime研发负责人,腾讯云 -AgentRuntime研发负责人,LLM,人工智能,1,1,1
+2026-06,role-腾讯云-agentruntime研发负责人,腾讯云 -AgentRuntime研发负责人,Product,产品运营,1,1,1
+2026-06,role-腾讯云-agentruntime研发负责人,腾讯云 -AgentRuntime研发负责人,Design,设计体验,1,1,1
+2026-06,role-腾讯云-agentruntime技术,腾讯云-AgentRuntime技术,Go,编程语言,1,1,1
+2026-06,role-腾讯云-agentruntime技术,腾讯云-AgentRuntime技术,Docker,云原生,1,1,1
+2026-06,role-腾讯云-agentruntime技术,腾讯云-AgentRuntime技术,Kubernetes,云原生,1,1,1
+2026-06,role-腾讯云-agentruntime技术,腾讯云-AgentRuntime技术,LLM,人工智能,1,1,1
+2026-06,role-腾讯云-agentruntime技术,腾讯云-AgentRuntime技术,Security,安全合规,1,1,1
+2026-06,role-腾讯云-agentruntime技术,腾讯云-AgentRuntime技术,Design,设计体验,1,1,1
+2026-06,role-腾讯云-出海公有云售前架构师,腾讯云-出海公有云售前架构师,Big Data,数据工程,1,1,1
+2026-06,role-腾讯云-出海公有云售前架构师,腾讯云-出海公有云售前架构师,Security,安全合规,1,1,1
+2026-06,role-腾讯云-出海公有云售前架构师,腾讯云-出海公有云售前架构师,Product,产品运营,1,1,1
+2026-06,role-腾讯云-出海公有云售前架构师,腾讯云-出海公有云售前架构师,Design,设计体验,1,1,1
+2026-06,role-腾讯云-泛互联网行业解决方案架构师-北-上-深,腾讯云-泛互联网行业解决方案架构师-北/上/深,Go,编程语言,1,1,1
+2026-06,role-腾讯云-泛互联网行业解决方案架构师-北-上-深,腾讯云-泛互联网行业解决方案架构师-北/上/深,SQL,数据技术,1,1,1
+2026-06,role-腾讯云-泛互联网行业解决方案架构师-北-上-深,腾讯云-泛互联网行业解决方案架构师-北/上/深,Redis,数据存储,1,1,1
+2026-06,role-腾讯云-泛互联网行业解决方案架构师-北-上-深,腾讯云-泛互联网行业解决方案架构师-北/上/深,Big Data,数据工程,1,1,1
+2026-06,role-腾讯云-泛互联网行业解决方案架构师-北-上-深,腾讯云-泛互联网行业解决方案架构师-北/上/深,Product,产品运营,1,1,1
+2026-06,role-腾讯云-泛互联网行业解决方案架构师-北-上-深,腾讯云-泛互联网行业解决方案架构师-北/上/深,Marketing,产品运营,1,1,1
+2026-06,role-腾讯云-泛互联网行业解决方案架构师-北-上-深,腾讯云-泛互联网行业解决方案架构师-北/上/深,Design,设计体验,1,1,1
+2026-06,role-腾讯云wedata-data-ai平台研发,腾讯云WeData-Data+AI平台研发,Java,编程语言,1,1,1
+2026-06,role-腾讯云wedata-data-ai平台研发,腾讯云WeData-Data+AI平台研发,Python,编程语言,1,1,1
+2026-06,role-腾讯云wedata-data-ai平台研发,腾讯云WeData-Data+AI平台研发,Go,编程语言,1,1,1
+2026-06,role-腾讯云wedata-data-ai平台研发,腾讯云WeData-Data+AI平台研发,Big Data,数据工程,1,1,1
+2026-06,role-腾讯云wedata-data-ai平台研发,腾讯云WeData-Data+AI平台研发,Design,设计体验,1,1,1
+2026-06,role-腾讯云汽车行业-ai交付方案工程师,腾讯云汽车行业-AI交付方案工程师,LLM,人工智能,1,1,1
+2026-06,role-腾讯云汽车行业-ai交付方案工程师,腾讯云汽车行业-AI交付方案工程师,RAG,人工智能,1,1,1
+2026-06,role-腾讯云汽车行业-ai交付方案工程师,腾讯云汽车行业-AI交付方案工程师,Product,产品运营,1,1,1
+2026-06,role-腾讯云汽车行业-ai交付方案工程师,腾讯云汽车行业-AI交付方案工程师,Marketing,产品运营,1,1,1
+2026-06,role-腾讯云汽车行业-ai交付方案工程师,腾讯云汽车行业-AI交付方案工程师,Design,设计体验,1,1,1
+2026-06,role-腾讯云汽车行业-ai交付方案工程师,腾讯云汽车行业-AI交付方案工程师,Prompt Engineering,人工智能,1,1,1
+2026-06,role-腾讯游戏-tcg-ccg线下卡牌策划,腾讯游戏 TCG /CCG线下卡牌策划,Testing,质量保障,1,1,1
+2026-06,role-腾讯游戏-tcg-ccg线下卡牌策划,腾讯游戏 TCG /CCG线下卡牌策划,Product,产品运营,1,1,1
+2026-06,role-腾讯游戏-tcg-ccg线下卡牌策划,腾讯游戏 TCG /CCG线下卡牌策划,Marketing,产品运营,1,1,1
+2026-06,role-腾讯游戏-tcg-ccg线下卡牌策划,腾讯游戏 TCG /CCG线下卡牌策划,Design,设计体验,1,1,1
+2026-06,role-腾讯视频-ai-原生全栈工程师,腾讯视频-AI 原生全栈工程师,JavaScript,编程语言,1,1,1
+2026-06,role-腾讯视频-ai-原生全栈工程师,腾讯视频-AI 原生全栈工程师,React,前端开发,1,1,1
+2026-06,role-腾讯视频-ai-原生全栈工程师,腾讯视频-AI 原生全栈工程师,Product,产品运营,1,1,1
+2026-06,role-腾讯视频-ai-原生全栈工程师,腾讯视频-AI 原生全栈工程师,Design,设计体验,1,1,1
+2026-06,role-腾讯视频-ai-原生全栈工程师,腾讯视频-AI 原生全栈工程师,Prompt Engineering,人工智能,1,1,1
+2026-06,role-腾讯视频-ai-技术制片人,腾讯视频-AI 技术制片人,LLM,人工智能,1,1,1
+2026-06,role-腾讯视频-ai-技术制片人,腾讯视频-AI 技术制片人,Security,安全合规,1,1,1
+2026-06,role-腾讯视频-ai-技术制片人,腾讯视频-AI 技术制片人,Design,设计体验,1,1,1
+2026-06,role-腾讯视频-视频生成模型负责人,腾讯视频-视频生成模型负责人-,Python,编程语言,1,1,1
+2026-06,role-腾讯视频-视频生成模型负责人,腾讯视频-视频生成模型负责人-,Microservices,系统架构,1,1,1
+2026-06,role-腾讯视频-视频生成模型负责人,腾讯视频-视频生成模型负责人-,Machine Learning,人工智能,1,1,1
+2026-06,role-腾讯视频-视频生成模型负责人,腾讯视频-视频生成模型负责人-,Deep Learning,人工智能,1,1,1
+2026-06,role-腾讯视频-视频生成模型负责人,腾讯视频-视频生成模型负责人-,LLM,人工智能,1,1,1
+2026-06,role-腾讯视频-视频生成模型负责人,腾讯视频-视频生成模型负责人-,Product,产品运营,1,1,1
+2026-06,role-腾讯视频-视频生成模型负责人,腾讯视频-视频生成模型负责人-,Design,设计体验,1,1,1
+2026-06,role-腾讯视频ip衍生供应链经理,腾讯视频IP衍生供应链经理,Product,产品运营,1,1,1
+2026-06,role-腾讯视频ip衍生供应链经理,腾讯视频IP衍生供应链经理,Marketing,产品运营,1,1,1
+2026-06,role-腾讯视频ip衍生供应链经理,腾讯视频IP衍生供应链经理,Design,设计体验,1,1,1
+2026-06,role-腾讯视频自制综艺节目制片人,腾讯视频自制综艺节目制片人,Marketing,产品运营,1,1,1
+2026-06,role-芯片设计工程师,芯片设计工程师,Python,编程语言,1,1,1
+2026-06,role-芯片设计工程师,芯片设计工程师,Redis,数据存储,1,1,1
+2026-06,role-芯片设计工程师,芯片设计工程师,Design,设计体验,1,1,1
+2026-06,role-芯片验证工程师,芯片验证工程师,Python,编程语言,2,1,2
+2026-06,role-芯片验证工程师,芯片验证工程师,Testing,质量保障,2,1,2
+2026-06,role-芯片验证工程师,芯片验证工程师,Design,设计体验,2,1,2
+2026-06,designer,设计师,Design,设计体验,4,1,4
+2026-06,designer,设计师,Marketing,产品运营,2,1,2
+2026-06,designer,设计师,Unity,游戏客户端,1,1,1
+2026-06,role-边缘ai推理研发工程师,边缘AI推理研发工程师,Redis,数据存储,1,1,1
+2026-06,role-边缘ai推理研发工程师,边缘AI推理研发工程师,Linux,基础设施,1,1,1
+2026-06,role-边缘ai推理研发工程师,边缘AI推理研发工程师,LLM,人工智能,1,1,1
+2026-06,role-边缘ai推理研发工程师,边缘AI推理研发工程师,Design,设计体验,1,1,1
+2026-06,operations-specialist,运营,Marketing,产品运营,10,1,10
+2026-06,operations-specialist,运营,Product,产品运营,9,1,9
+2026-06,operations-specialist,运营,Design,设计体验,5,1,5
+2026-06,operations-specialist,运营,SQL,数据技术,3,1,3
+2026-06,operations-specialist,运营,Security,安全合规,2,1,2
+2026-06,operations-specialist,运营,Python,编程语言,1,1,1
+2026-06,operations-specialist,运营,Excel,办公分析,1,1,1
+2026-06,role-高性能网络通信库研发工程师,高性能网络通信库研发工程师,Python,编程语言,1,1,1
+2026-06,role-高性能网络通信库研发工程师,高性能网络通信库研发工程师,C++,编程语言,1,1,1
+2026-06,role-高性能网络通信库研发工程师,高性能网络通信库研发工程师,Microservices,系统架构,1,1,1
+2026-06,role-高性能网络通信库研发工程师,高性能网络通信库研发工程师,LLM,人工智能,1,1,1
+2026-06,role-高性能网络通信库研发工程师,高性能网络通信库研发工程师,Design,设计体验,1,1,1
+2026-06,role-魔方工作室-异人之下-动作ta,魔方工作室-《异人之下》动作TA,Python,编程语言,1,1,1
+2026-06,role-魔方工作室-异人之下-动作ta,魔方工作室-《异人之下》动作TA,Design,设计体验,1,1,1
+2026-06,role-魔方工作室-异人之下-动作ta,魔方工作室-《异人之下》动作TA,Unity,游戏客户端,1,1,1
+2026-06,role-魔方工作室-视频生成基础模型训练工程师,魔方工作室-视频生成基础模型训练工程师,Microservices,系统架构,1,1,1
+2026-06,role-魔方工作室-视频生成基础模型训练工程师,魔方工作室-视频生成基础模型训练工程师,Machine Learning,人工智能,1,1,1
+2026-06,role-魔方工作室-视频生成基础模型训练工程师,魔方工作室-视频生成基础模型训练工程师,Deep Learning,人工智能,1,1,1
+2026-06,role-魔方工作室-视频生成基础模型训练工程师,魔方工作室-视频生成基础模型训练工程师,Design,设计体验,1,1,1
+2026-07,role-3a级开放世界-角色模型,3A级开放世界-角色模型,Design,设计体验,1,1,1
+2026-07,role-3d-动作游戏-狩-研发项目管理,3D 动作游戏《狩》研发项目管理,Testing,质量保障,1,1,1
+2026-07,role-3d-动作游戏-狩-研发项目管理,3D 动作游戏《狩》研发项目管理,Security,安全合规,1,1,1
+2026-07,role-3d-动作游戏-狩-研发项目管理,3D 动作游戏《狩》研发项目管理,Marketing,产品运营,1,1,1
+2026-07,role-3d-动作游戏-狩-研发项目管理,3D 动作游戏《狩》研发项目管理,Product,产品运营,1,1,1
+2026-07,role-3d动作游戏-狩-剧情文案策划,3D动作游戏《狩》-剧情文案策划,Marketing,产品运营,1,1,1
+2026-07,role-3d动作游戏-狩-剧情文案策划,3D动作游戏《狩》-剧情文案策划,Design,设计体验,1,1,1
+2026-07,role-3d动作游戏-狩-剧情文案策划,3D动作游戏《狩》-剧情文案策划,Product,产品运营,1,1,1
+2026-07,role-ai-agent-工程师-工程架构-业务应用开发方向,AI Agent 工程师｜工程架构 / 业务应用开发方向,Java,编程语言,1,1,1
+2026-07,role-ai-agent-工程师-工程架构-业务应用开发方向,AI Agent 工程师｜工程架构 / 业务应用开发方向,Python,编程语言,1,1,1
+2026-07,role-ai-agent-工程师-工程架构-业务应用开发方向,AI Agent 工程师｜工程架构 / 业务应用开发方向,Go,编程语言,1,1,1
+2026-07,role-ai-agent-工程师-工程架构-业务应用开发方向,AI Agent 工程师｜工程架构 / 业务应用开发方向,JavaScript,编程语言,1,1,1
+2026-07,role-ai-agent-工程师-工程架构-业务应用开发方向,AI Agent 工程师｜工程架构 / 业务应用开发方向,LLM,人工智能,1,1,1
+2026-07,role-ai-agent-工程师-工程架构-业务应用开发方向,AI Agent 工程师｜工程架构 / 业务应用开发方向,RAG,人工智能,1,1,1
+2026-07,role-ai-agent-工程师-工程架构-业务应用开发方向,AI Agent 工程师｜工程架构 / 业务应用开发方向,Product,产品运营,1,1,1
+2026-07,role-ai-agent-工程师-工程架构-业务应用开发方向,AI Agent 工程师｜工程架构 / 业务应用开发方向,Marketing,产品运营,1,1,1
+2026-07,role-ai-agent-工程师-工程架构-业务应用开发方向,AI Agent 工程师｜工程架构 / 业务应用开发方向,Design,设计体验,1,1,1
+2026-07,role-ai-agent-工程师-工程架构-业务应用开发方向,AI Agent 工程师｜工程架构 / 业务应用开发方向,Prompt Engineering,人工智能,1,1,1
+2026-07,role-ai-infra-intern-107682,AI Infra Intern 107682,Python,编程语言,1,1,1
+2026-07,role-ai-infra-intern-107682,AI Infra Intern 107682,Go,编程语言,1,1,1
+2026-07,role-ai-infra-intern-107682,AI Infra Intern 107682,SQL,数据技术,1,1,1
+2026-07,role-ai-infra-intern-107682,AI Infra Intern 107682,Redis,数据存储,1,1,1
+2026-07,role-ai-infra-intern-107682,AI Infra Intern 107682,Kubernetes,云原生,1,1,1
+2026-07,role-ai-infra-intern-107682,AI Infra Intern 107682,Linux,基础设施,1,1,1
+2026-07,role-ai-infra-intern-107682,AI Infra Intern 107682,RAG,人工智能,1,1,1
+2026-07,role-ai-infra-intern-107682,AI Infra Intern 107682,Design,设计体验,1,1,1
+2026-07,role-ai-infra-intern-107682,AI Infra Intern 107682,Unity,游戏客户端,1,1,1
+2026-07,role-ai-builder-模型方向,AI builder-模型方向,Python,编程语言,1,1,1
+2026-07,role-ai-builder-模型方向,AI builder-模型方向,SQL,数据技术,1,1,1
+2026-07,role-ai-builder-模型方向,AI builder-模型方向,Machine Learning,人工智能,1,1,1
+2026-07,role-ai-builder-模型方向,AI builder-模型方向,Deep Learning,人工智能,1,1,1
+2026-07,role-ai-builder-模型方向,AI builder-模型方向,LLM,人工智能,1,1,1
+2026-07,role-ai-builder-模型方向,AI builder-模型方向,RAG,人工智能,1,1,1
+2026-07,role-ai-builder-模型方向,AI builder-模型方向,Security,安全合规,1,1,1
+2026-07,role-ai-builder-模型方向,AI builder-模型方向,Product,产品运营,1,1,1
+2026-07,role-ai-builder-模型方向,AI builder-模型方向,Prompt Engineering,人工智能,1,1,1
+2026-07,role-ai-builder-策略方向,AI builder-策略方向,Python,编程语言,1,1,1
+2026-07,role-ai-builder-策略方向,AI builder-策略方向,SQL,数据技术,1,1,1
+2026-07,role-ai-builder-策略方向,AI builder-策略方向,RAG,人工智能,1,1,1
+2026-07,role-ai-builder-策略方向,AI builder-策略方向,Security,安全合规,1,1,1
+2026-07,role-ai-builder-策略方向,AI builder-策略方向,Product,产品运营,1,1,1
+2026-07,role-ai-builder-策略方向,AI builder-策略方向,Prompt Engineering,人工智能,1,1,1
+2026-07,role-ai-方案架构师-游戏电竞方向,AI 方案架构师-游戏电竞方向,LLM,人工智能,1,1,1
+2026-07,role-ai-方案架构师-游戏电竞方向,AI 方案架构师-游戏电竞方向,RAG,人工智能,1,1,1
+2026-07,role-ai-方案架构师-游戏电竞方向,AI 方案架构师-游戏电竞方向,Product,产品运营,1,1,1
+2026-07,role-ai-方案架构师-游戏电竞方向,AI 方案架构师-游戏电竞方向,Design,设计体验,1,1,1
+2026-07,ai-algorithm-engineer,AI 算法工程师,LLM,人工智能,32,3,32
+2026-07,ai-algorithm-engineer,AI 算法工程师,Design,设计体验,28,3,28
+2026-07,ai-algorithm-engineer,AI 算法工程师,Product,产品运营,19,3,19
+2026-07,ai-algorithm-engineer,AI 算法工程师,Python,编程语言,18,2,18
+2026-07,ai-algorithm-engineer,AI 算法工程师,C++,编程语言,14,2,14
+2026-07,ai-algorithm-engineer,AI 算法工程师,Machine Learning,人工智能,13,3,13
+2026-07,ai-algorithm-engineer,AI 算法工程师,Marketing,产品运营,12,3,12
+2026-07,ai-algorithm-engineer,AI 算法工程师,Deep Learning,人工智能,11,2,11
+2026-07,ai-algorithm-engineer,AI 算法工程师,Microservices,系统架构,7,2,7
+2026-07,ai-algorithm-engineer,AI 算法工程师,NLP,人工智能,6,2,6
+2026-07,ai-algorithm-engineer,AI 算法工程师,Security,安全合规,6,3,6
+2026-07,ai-algorithm-engineer,AI 算法工程师,RAG,人工智能,6,2,6
+2026-07,ai-algorithm-engineer,AI 算法工程师,Big Data,数据工程,5,2,5
+2026-07,ai-algorithm-engineer,AI 算法工程师,Java,编程语言,5,2,5
+2026-07,ai-algorithm-engineer,AI 算法工程师,SQL,数据技术,4,2,4
+2026-07,ai-algorithm-engineer,AI 算法工程师,Prompt Engineering,人工智能,4,2,4
+2026-07,ai-algorithm-engineer,AI 算法工程师,Linux,基础设施,3,1,3
+2026-07,ai-algorithm-engineer,AI 算法工程师,Go,编程语言,3,1,3
+2026-07,ai-algorithm-engineer,AI 算法工程师,React,前端开发,2,1,2
+2026-07,ai-algorithm-engineer,AI 算法工程师,Testing,质量保障,2,1,2
+2026-07,ai-algorithm-engineer,AI 算法工程师,Unity,游戏客户端,2,1,2
+2026-07,ai-algorithm-engineer,AI 算法工程师,iOS,移动客户端,2,1,2
+2026-07,ai-algorithm-engineer,AI 算法工程师,Vector Search,人工智能,2,1,2
+2026-07,ai-algorithm-engineer,AI 算法工程师,JavaScript,编程语言,1,1,1
+2026-07,ai-algorithm-engineer,AI 算法工程师,Data Warehouse,数据工程,1,1,1
+2026-07,role-ai产品技术方案架构师,AI产品技术方案架构师,Python,编程语言,1,1,1
+2026-07,role-ai产品技术方案架构师,AI产品技术方案架构师,C++,编程语言,1,1,1
+2026-07,role-ai产品技术方案架构师,AI产品技术方案架构师,Machine Learning,人工智能,1,1,1
+2026-07,role-ai产品技术方案架构师,AI产品技术方案架构师,LLM,人工智能,1,1,1
+2026-07,role-ai产品技术方案架构师,AI产品技术方案架构师,Product,产品运营,1,1,1
+2026-07,role-ai产品技术方案架构师,AI产品技术方案架构师,Marketing,产品运营,1,1,1
+2026-07,role-ai产品技术方案架构师,AI产品技术方案架构师,Design,设计体验,1,1,1
+2026-07,role-ai协作产品全栈开发工程师,AI协作产品全栈开发工程师,Java,编程语言,1,1,1
+2026-07,role-ai协作产品全栈开发工程师,AI协作产品全栈开发工程师,Python,编程语言,1,1,1
+2026-07,role-ai协作产品全栈开发工程师,AI协作产品全栈开发工程师,Go,编程语言,1,1,1
+2026-07,role-ai协作产品全栈开发工程师,AI协作产品全栈开发工程师,JavaScript,编程语言,1,1,1
+2026-07,role-ai协作产品全栈开发工程师,AI协作产品全栈开发工程师,Docker,云原生,1,1,1
+2026-07,role-ai协作产品全栈开发工程师,AI协作产品全栈开发工程师,Kubernetes,云原生,1,1,1
+2026-07,role-ai协作产品全栈开发工程师,AI协作产品全栈开发工程师,DevOps,工程效能,1,1,1
+2026-07,role-ai协作产品全栈开发工程师,AI协作产品全栈开发工程师,Security,安全合规,1,1,1
+2026-07,role-ai协作产品全栈开发工程师,AI协作产品全栈开发工程师,Product,产品运营,1,1,1
+2026-07,role-ai协作产品全栈开发工程师,AI协作产品全栈开发工程师,Marketing,产品运营,1,1,1
+2026-07,role-ai协作产品全栈开发工程师,AI协作产品全栈开发工程师,Design,设计体验,1,1,1
+2026-07,role-ai开发工程师,AI开发工程师,React,前端开发,2,1,2
+2026-07,role-ai开发工程师,AI开发工程师,LLM,人工智能,2,1,2
+2026-07,role-ai开发工程师,AI开发工程师,Design,设计体验,2,1,2
+2026-07,role-ai开发工程师,AI开发工程师,Product,产品运营,1,1,1
+2026-07,role-ai开发工程师,AI开发工程师,Java,编程语言,1,1,1
+2026-07,role-ai开发工程师,AI开发工程师,Python,编程语言,1,1,1
+2026-07,role-ai开发工程师,AI开发工程师,JavaScript,编程语言,1,1,1
+2026-07,role-ai开发工程师,AI开发工程师,DevOps,工程效能,1,1,1
+2026-07,role-ai开发工程师,AI开发工程师,RAG,人工智能,1,1,1
+2026-07,role-ai开发工程师,AI开发工程师,Security,安全合规,1,1,1
+2026-07,role-ai战略研究员,AI战略研究员,Product,产品运营,1,1,1
+2026-07,role-ai战略研究员,AI战略研究员,Design,设计体验,1,1,1
+2026-07,role-ai策略分析师,AI策略分析师,LLM,人工智能,1,1,1
+2026-07,role-ai策略分析师,AI策略分析师,Product,产品运营,1,1,1
+2026-07,role-agent-开发工程师,Agent 开发工程师,Java,编程语言,1,1,1
+2026-07,role-agent-开发工程师,Agent 开发工程师,Python,编程语言,1,1,1
+2026-07,role-agent-开发工程师,Agent 开发工程师,Go,编程语言,1,1,1
+2026-07,role-agent-开发工程师,Agent 开发工程师,React,前端开发,1,1,1
+2026-07,role-agent-开发工程师,Agent 开发工程师,SQL,数据技术,1,1,1
+2026-07,role-agent-开发工程师,Agent 开发工程师,Big Data,数据工程,1,1,1
+2026-07,role-agent-开发工程师,Agent 开发工程师,Data Warehouse,数据工程,1,1,1
+2026-07,role-agent-开发工程师,Agent 开发工程师,LLM,人工智能,1,1,1
+2026-07,role-agent-开发工程师,Agent 开发工程师,Product,产品运营,1,1,1
+2026-07,role-agent-开发工程师,Agent 开发工程师,Marketing,产品运营,1,1,1
+2026-07,role-agent-开发工程师,Agent 开发工程师,Design,设计体验,1,1,1
+2026-07,role-agent-开发工程师,Agent 开发工程师,Prompt Engineering,人工智能,1,1,1
+2026-07,role-branding-manager-kuwait,Branding Manager – Kuwait,Marketing,产品运营,1,1,1
+2026-07,role-branding-manager-kuwait,Branding Manager – Kuwait,Design,设计体验,1,1,1
+2026-07,role-business-development,Business Development,Marketing,产品运营,1,1,1
+2026-07,role-business-development-intern-107839,Business Development Intern 107839,Go,编程语言,1,1,1
+2026-07,role-business-development-intern-107839,Business Development Intern 107839,Security,安全合规,1,1,1
+2026-07,role-business-development-intern-107839,Business Development Intern 107839,Product,产品运营,1,1,1
+2026-07,role-business-development-intern-107839,Business Development Intern 107839,Marketing,产品运营,1,1,1
+2026-07,role-business-development-intern-107839,Business Development Intern 107839,Unity,游戏客户端,1,1,1
+2026-07,role-data-insight-intern-107826,Data Insight Intern 107826,Python,编程语言,1,1,1
+2026-07,role-data-insight-intern-107826,Data Insight Intern 107826,Go,编程语言,1,1,1
+2026-07,role-data-insight-intern-107826,Data Insight Intern 107826,SQL,数据技术,1,1,1
+2026-07,role-data-insight-intern-107826,Data Insight Intern 107826,Machine Learning,人工智能,1,1,1
+2026-07,role-data-insight-intern-107826,Data Insight Intern 107826,LLM,人工智能,1,1,1
+2026-07,role-data-insight-intern-107826,Data Insight Intern 107826,Marketing,产品运营,1,1,1
+2026-07,role-data-insight-intern-107826,Data Insight Intern 107826,Design,设计体验,1,1,1
+2026-07,role-data-insight-intern-107826,Data Insight Intern 107826,Unity,游戏客户端,1,1,1
+2026-07,role-data-insight-intern-107826,Data Insight Intern 107826,iOS,移动客户端,1,1,1
+2026-07,role-data-insight-intern-107826,Data Insight Intern 107826,Testing,质量保障,1,1,1
+2026-07,role-data-insight-intern-107826,Data Insight Intern 107826,Product,产品运营,1,1,1
+2026-07,role-engine-engineer,Engine Engineer,Go,编程语言,1,1,1
+2026-07,role-engine-engineer,Engine Engineer,C++,编程语言,1,1,1
+2026-07,role-engine-engineer,Engine Engineer,Testing,质量保障,1,1,1
+2026-07,role-engine-engineer,Engine Engineer,Marketing,产品运营,1,1,1
+2026-07,role-engine-engineer,Engine Engineer,Design,设计体验,1,1,1
+2026-07,role-engine-engineer,Engine Engineer,Excel,办公分析,1,1,1
+2026-07,role-engine-engineer,Engine Engineer,Unity,游戏客户端,1,1,1
+2026-07,role-engine-engineer,Engine Engineer,iOS,移动客户端,1,1,1
+2026-07,role-financial-accounting-and-analysis-intern-107818,Financial Accounting and Analysis Intern 107818,Go,编程语言,1,1,1
+2026-07,role-financial-accounting-and-analysis-intern-107818,Financial Accounting and Analysis Intern 107818,Design,设计体验,1,1,1
+2026-07,role-financial-accounting-and-analysis-intern-107818,Financial Accounting and Analysis Intern 107818,Excel,办公分析,1,1,1
+2026-07,role-financial-accounting-and-analysis-intern-107818,Financial Accounting and Analysis Intern 107818,Unity,游戏客户端,1,1,1
+2026-07,role-financial-accounting-and-analysis-intern-107818,Financial Accounting and Analysis Intern 107818,iOS,移动客户端,1,1,1
+2026-07,role-financial-risk-control-manager,Financial Risk Control Manager,Go,编程语言,1,1,1
+2026-07,role-financial-risk-control-manager,Financial Risk Control Manager,Machine Learning,人工智能,1,1,1
+2026-07,role-financial-risk-control-manager,Financial Risk Control Manager,Marketing,产品运营,1,1,1
+2026-07,role-financial-risk-control-manager,Financial Risk Control Manager,Design,设计体验,1,1,1
+2026-07,role-financial-risk-control-manager,Financial Risk Control Manager,Excel,办公分析,1,1,1
+2026-07,role-financial-risk-control-manager,Financial Risk Control Manager,Unity,游戏客户端,1,1,1
+2026-07,role-financial-risk-control-manager,Financial Risk Control Manager,Testing,质量保障,1,1,1
+2026-07,role-financial-risk-control-manager,Financial Risk Control Manager,Product,产品运营,1,1,1
+2026-07,role-global-talent-sourcing-intern-107831,Global Talent Sourcing Intern 107831,Go,编程语言,1,1,1
+2026-07,role-global-talent-sourcing-intern-107831,Global Talent Sourcing Intern 107831,RAG,人工智能,1,1,1
+2026-07,role-global-talent-sourcing-intern-107831,Global Talent Sourcing Intern 107831,Design,设计体验,1,1,1
+2026-07,role-global-talent-sourcing-intern-107831,Global Talent Sourcing Intern 107831,Unity,游戏客户端,1,1,1
+2026-07,role-global-talent-sourcing-intern-107832,Global Talent Sourcing Intern 107832,Go,编程语言,1,1,1
+2026-07,role-global-talent-sourcing-intern-107832,Global Talent Sourcing Intern 107832,RAG,人工智能,1,1,1
+2026-07,role-global-talent-sourcing-intern-107832,Global Talent Sourcing Intern 107832,Design,设计体验,1,1,1
+2026-07,role-global-talent-sourcing-intern-107832,Global Talent Sourcing Intern 107832,Unity,游戏客户端,1,1,1
+2026-07,role-global-talent-sourcing-intern-107834,Global Talent Sourcing Intern 107834,Go,编程语言,1,1,1
+2026-07,role-global-talent-sourcing-intern-107834,Global Talent Sourcing Intern 107834,RAG,人工智能,1,1,1
+2026-07,role-global-talent-sourcing-intern-107834,Global Talent Sourcing Intern 107834,Design,设计体验,1,1,1
+2026-07,role-global-talent-sourcing-intern-107834,Global Talent Sourcing Intern 107834,Unity,游戏客户端,1,1,1
+2026-07,role-hrbp,HRBP,Marketing,产品运营,1,1,1
+2026-07,role-hrbp,HRBP,Design,设计体验,1,1,1
+2026-07,role-internal-audit-analyst,Internal Audit Analyst,Go,编程语言,1,1,1
+2026-07,role-internal-audit-analyst,Internal Audit Analyst,RAG,人工智能,1,1,1
+2026-07,role-internal-audit-analyst,Internal Audit Analyst,Design,设计体验,1,1,1
+2026-07,role-internal-audit-analyst,Internal Audit Analyst,Unity,游戏客户端,1,1,1
+2026-07,role-internal-audit-analyst,Internal Audit Analyst,Testing,质量保障,1,1,1
+2026-07,role-internal-audit-analyst,Internal Audit Analyst,Security,安全合规,1,1,1
+2026-07,role-international-regulatory-counsel,International Regulatory Counsel,Go,编程语言,1,1,1
+2026-07,role-international-regulatory-counsel,International Regulatory Counsel,RAG,人工智能,1,1,1
+2026-07,role-international-regulatory-counsel,International Regulatory Counsel,Design,设计体验,1,1,1
+2026-07,role-international-regulatory-counsel,International Regulatory Counsel,Unity,游戏客户端,1,1,1
+2026-07,role-international-regulatory-counsel,International Regulatory Counsel,iOS,移动客户端,1,1,1
+2026-07,role-international-regulatory-counsel,International Regulatory Counsel,Security,安全合规,1,1,1
+2026-07,role-international-regulatory-counsel,International Regulatory Counsel,Product,产品运营,1,1,1
+2026-07,role-j3-ue5动作游戏-角色原画设计,J3-UE5动作游戏-角色原画设计,Marketing,产品运营,1,1,1
+2026-07,role-j3-ue5动作游戏-角色原画设计,J3-UE5动作游戏-角色原画设计,Design,设计体验,1,1,1
+2026-07,role-ka大客户品牌经理,KA大客户品牌经理,Marketing,产品运营,2,1,2
+2026-07,role-ksa-物流运输经理,KSA-物流运输经理,Product,产品运营,1,1,1
+2026-07,role-ksa-物流运输经理,KSA-物流运输经理,Marketing,产品运营,1,1,1
+2026-07,role-keemart-财务bp-综合分析,Keemart 财务BP-综合分析,Security,安全合规,1,1,1
+2026-07,role-keemart-财务bp-综合分析,Keemart 财务BP-综合分析,Marketing,产品运营,1,1,1
+2026-07,role-keemart-仓储经理,Keemart-仓储经理,Marketing,产品运营,1,1,1
+2026-07,role-keeta财务fpa,Keeta财务FPA,Marketing,产品运营,1,1,1
+2026-07,role-legal-counsel,Legal Counsel,Go,编程语言,1,1,1
+2026-07,role-legal-counsel,Legal Counsel,RAG,人工智能,1,1,1
+2026-07,role-legal-counsel,Legal Counsel,Marketing,产品运营,1,1,1
+2026-07,role-legal-counsel,Legal Counsel,Design,设计体验,1,1,1
+2026-07,role-legal-counsel,Legal Counsel,Excel,办公分析,1,1,1
+2026-07,role-legal-counsel,Legal Counsel,Unity,游戏客户端,1,1,1
+2026-07,role-legal-counsel,Legal Counsel,Security,安全合规,1,1,1
+2026-07,role-legal-counsel,Legal Counsel,Product,产品运营,1,1,1
+2026-07,role-openclaw-全栈工程师,OpenClaw 全栈工程师,Python,编程语言,1,1,1
+2026-07,role-openclaw-全栈工程师,OpenClaw 全栈工程师,Machine Learning,人工智能,1,1,1
+2026-07,role-openclaw-全栈工程师,OpenClaw 全栈工程师,Deep Learning,人工智能,1,1,1
+2026-07,role-openclaw-全栈工程师,OpenClaw 全栈工程师,NLP,人工智能,1,1,1
+2026-07,role-openclaw-全栈工程师,OpenClaw 全栈工程师,LLM,人工智能,1,1,1
+2026-07,role-openclaw-全栈工程师,OpenClaw 全栈工程师,RAG,人工智能,1,1,1
+2026-07,role-openclaw-全栈工程师,OpenClaw 全栈工程师,Product,产品运营,1,1,1
+2026-07,role-openclaw-全栈工程师,OpenClaw 全栈工程师,Design,设计体验,1,1,1
+2026-07,role-openclaw-全栈工程师,OpenClaw 全栈工程师,Prompt Engineering,人工智能,1,1,1
+2026-07,role-pubg-mobile-关卡策划,PUBG Mobile-关卡策划,Design,设计体验,1,1,1
+2026-07,role-pubg-mobile-关卡策划,PUBG Mobile-关卡策划,Product,产品运营,1,1,1
+2026-07,role-patent-litigation-attorney,Patent Litigation Attorney,LLM,人工智能,1,1,1
+2026-07,role-patent-litigation-attorney,Patent Litigation Attorney,Excel,办公分析,1,1,1
+2026-07,role-qq经典农场-游戏策划,QQ经典农场-游戏策划,Product,产品运营,1,1,1
+2026-07,role-qq经典农场-游戏策划,QQ经典农场-游戏策划,Design,设计体验,1,1,1
+2026-07,role-researcher-video-generation-foundation-model-researcher-研究员-视频生成模型,"Researcher, Video Generation Foundation Model Researcher｜研究员-视频生成模型",Go,编程语言,1,1,1
+2026-07,role-researcher-video-generation-foundation-model-researcher-研究员-视频生成模型,"Researcher, Video Generation Foundation Model Researcher｜研究员-视频生成模型",Machine Learning,人工智能,1,1,1
+2026-07,role-researcher-video-generation-foundation-model-researcher-研究员-视频生成模型,"Researcher, Video Generation Foundation Model Researcher｜研究员-视频生成模型",Testing,质量保障,1,1,1
+2026-07,role-researcher-video-generation-foundation-model-researcher-研究员-视频生成模型,"Researcher, Video Generation Foundation Model Researcher｜研究员-视频生成模型",Design,设计体验,1,1,1
+2026-07,role-researcher-video-generation-foundation-model-researcher-研究员-视频生成模型,"Researcher, Video Generation Foundation Model Researcher｜研究员-视频生成模型",Unity,游戏客户端,1,1,1
+2026-07,role-researcher-video-generation-foundation-model-researcher-研究员-视频生成模型,"Researcher, Video Generation Foundation Model Researcher｜研究员-视频生成模型",iOS,移动客户端,1,1,1
+2026-07,role-researcher-video-generation-foundation-model-researcher-研究员-视频生成模型,"Researcher, Video Generation Foundation Model Researcher｜研究员-视频生成模型",Product,产品运营,1,1,1
+2026-07,role-s2-csig财务管理,S2-CSIG财务管理,Product,产品运营,1,1,1
+2026-07,role-tencent-cloud-technical-account-manager,Tencent Cloud - Technical Account Manager,Go,编程语言,1,1,1
+2026-07,role-tencent-cloud-technical-account-manager,Tencent Cloud - Technical Account Manager,Docker,云原生,1,1,1
+2026-07,role-tencent-cloud-technical-account-manager,Tencent Cloud - Technical Account Manager,Linux,基础设施,1,1,1
+2026-07,role-tencent-cloud-technical-account-manager,Tencent Cloud - Technical Account Manager,DevOps,工程效能,1,1,1
+2026-07,role-tencent-cloud-technical-account-manager,Tencent Cloud - Technical Account Manager,RAG,人工智能,1,1,1
+2026-07,role-tencent-cloud-technical-account-manager,Tencent Cloud - Technical Account Manager,Marketing,产品运营,1,1,1
+2026-07,role-tencent-cloud-technical-account-manager,Tencent Cloud - Technical Account Manager,Design,设计体验,1,1,1
+2026-07,role-tencent-cloud-technical-account-manager,Tencent Cloud - Technical Account Manager,Unity,游戏客户端,1,1,1
+2026-07,role-tencent-cloud-technical-account-manager,Tencent Cloud - Technical Account Manager,iOS,移动客户端,1,1,1
+2026-07,role-tencent-cloud-technical-account-manager,Tencent Cloud - Technical Account Manager,Big Data,数据工程,1,1,1
+2026-07,role-tencent-cloud-technical-account-manager,Tencent Cloud - Technical Account Manager,Security,安全合规,1,1,1
+2026-07,role-tencent-cloud-technical-account-manager,Tencent Cloud - Technical Account Manager,Product,产品运营,1,1,1
+2026-07,role-training-specialist,Training Specialist,Product,产品运营,1,1,1
+2026-07,role-training-specialist,Training Specialist,Design,设计体验,1,1,1
+2026-07,role-ue微恐轻动作项目-主关卡,UE微恐轻动作项目-主关卡,Testing,质量保障,1,1,1
+2026-07,role-ue微恐轻动作项目-主关卡,UE微恐轻动作项目-主关卡,Design,设计体验,1,1,1
+2026-07,role-ue微恐轻动作项目-主关卡,UE微恐轻动作项目-主关卡,Product,产品运营,1,1,1
+2026-07,role-vendor-operations-specialist,Vendor Operations Specialist,Marketing,产品运营,1,1,1
+2026-07,role-vendor-operations-specialist,Vendor Operations Specialist,Design,设计体验,1,1,1
+2026-07,role-彩虹六号-电竞品牌经理,《彩虹六号》-电竞品牌经理,Marketing,产品运营,1,1,1
+2026-07,role-无畏契约手游-用户推广,《无畏契约手游》-用户推广,Product,产品运营,1,1,1
+2026-07,role-无畏契约手游-用户推广,《无畏契约手游》-用户推广,Marketing,产品运营,1,1,1
+2026-07,role-洛克王国-世界-赛事品牌经理,《洛克王国：世界》赛事品牌经理,Product,产品运营,1,1,1
+2026-07,role-洛克王国-世界-赛事品牌经理,《洛克王国：世界》赛事品牌经理,Marketing,产品运营,1,1,1
+2026-07,role-洛克王国-世界-赛事品牌经理,《洛克王国：世界》赛事品牌经理,Design,设计体验,1,1,1
+2026-07,role-洛克王国-世界-赛事联盟管理经理,《洛克王国：世界》赛事联盟管理经理,Marketing,产品运营,1,1,1
+2026-07,role-英雄联盟-游戏策划,《英雄联盟》-游戏策划,Marketing,产品运营,1,1,1
+2026-07,role-英雄联盟-游戏策划,《英雄联盟》-游戏策划,Design,设计体验,1,1,1
+2026-07,role-英雄联盟-游戏策划,《英雄联盟》-游戏策划,Product,产品运营,1,1,1
+2026-07,role-金铲铲之战-品牌经理,《金铲铲之战》-品牌经理,Product,产品运营,1,1,1
+2026-07,role-金铲铲之战-品牌经理,《金铲铲之战》-品牌经理,Marketing,产品运营,1,1,1
+2026-07,role-animator,アニメーター｜Animator,Go,编程语言,1,1,1
+2026-07,role-animator,アニメーター｜Animator,Unity,游戏客户端,1,1,1
+2026-07,role-animator,アニメーター｜Animator,Design,设计体验,1,1,1
+2026-07,role-publishing-producer,パブリッシングプロデューサー｜Publishing Producer,Go,编程语言,1,1,1
+2026-07,role-publishing-producer,パブリッシングプロデューサー｜Publishing Producer,Design,设计体验,1,1,1
+2026-07,role-publishing-producer,パブリッシングプロデューサー｜Publishing Producer,Unity,游戏客户端,1,1,1
+2026-07,role-publishing-producer,パブリッシングプロデューサー｜Publishing Producer,iOS,移动客户端,1,1,1
+2026-07,role-publishing-producer,パブリッシングプロデューサー｜Publishing Producer,Product,产品运营,1,1,1
+2026-07,role-业务拓展代表,业务拓展代表,Product,产品运营,1,1,1
+2026-07,role-业务拓展代表,业务拓展代表,Marketing,产品运营,1,1,1
+2026-07,cloud-sre-engineer,云原生/SRE 工程师,Java,编程语言,1,1,1
+2026-07,cloud-sre-engineer,云原生/SRE 工程师,Python,编程语言,1,1,1
+2026-07,cloud-sre-engineer,云原生/SRE 工程师,Go,编程语言,1,1,1
+2026-07,cloud-sre-engineer,云原生/SRE 工程师,Linux,基础设施,1,1,1
+2026-07,cloud-sre-engineer,云原生/SRE 工程师,DevOps,工程效能,1,1,1
+2026-07,cloud-sre-engineer,云原生/SRE 工程师,Big Data,数据工程,1,1,1
+2026-07,cloud-sre-engineer,云原生/SRE 工程师,RAG,人工智能,1,1,1
+2026-07,cloud-sre-engineer,云原生/SRE 工程师,Design,设计体验,1,1,1
+2026-07,cloud-sre-engineer,云原生/SRE 工程师,Unity,游戏客户端,1,1,1
+2026-07,role-产业研究与投资-科技投资,产业研究与投资-科技投资,Product,产品运营,1,1,1
+2026-07,product-manager,产品经理,Product,产品运营,18,3,18
+2026-07,product-manager,产品经理,Design,设计体验,14,3,14
+2026-07,product-manager,产品经理,Marketing,产品运营,12,3,12
+2026-07,product-manager,产品经理,LLM,人工智能,6,3,6
+2026-07,product-manager,产品经理,SQL,数据技术,4,2,4
+2026-07,product-manager,产品经理,RAG,人工智能,3,2,3
+2026-07,product-manager,产品经理,Security,安全合规,2,1,2
+2026-07,product-manager,产品经理,Prompt Engineering,人工智能,2,2,2
+2026-07,product-manager,产品经理,Testing,质量保障,1,1,1
+2026-07,product-manager,产品经理,Go,编程语言,1,1,1
+2026-07,product-manager,产品经理,Unity,游戏客户端,1,1,1
+2026-07,product-manager,产品经理,iOS,移动客户端,1,1,1
+2026-07,product-manager,产品经理,Data Warehouse,数据工程,1,1,1
+2026-07,product-manager,产品经理,Excel,办公分析,1,1,1
+2026-07,product-manager,产品经理,Vector Search,人工智能,1,1,1
+2026-07,role-产教业务发展,产教业务发展,Product,产品运营,1,1,1
+2026-07,role-产教业务发展,产教业务发展,Design,设计体验,1,1,1
+2026-07,role-人力资源助理,人力资源助理,Testing,质量保障,1,1,1
+2026-07,role-仓配bp财务-仓服,仓配BP财务-仓服,SQL,数据技术,1,1,1
+2026-07,role-仓配bp财务-仓服,仓配BP财务-仓服,Security,安全合规,1,1,1
+2026-07,role-仓配bp财务-仓服,仓配BP财务-仓服,Marketing,产品运营,1,1,1
+2026-07,role-仓配bp财务-仓服,仓配BP财务-仓服,Design,设计体验,1,1,1
+2026-07,role-仓配bp财务-运输,仓配BP财务-运输,SQL,数据技术,1,1,1
+2026-07,role-代表处法律事务官,代表处法律事务官,Security,安全合规,1,1,1
+2026-07,role-代表处法律事务官,代表处法律事务官,Marketing,产品运营,1,1,1
+2026-07,role-企业微信-生态合作经理-私有化部署,企业微信-生态合作经理-私有化部署,Product,产品运营,1,1,1
+2026-07,role-企业解决方案助理,企业解决方案助理,Design,设计体验,1,1,1
+2026-07,role-企客-华南-大客户经理,企客-华南-大客户经理,Product,产品运营,1,1,1
+2026-07,role-企客-华南-大客户经理,企客-华南-大客户经理,Marketing,产品运营,1,1,1
+2026-07,role-供应链与物流商业分析师,供应链与物流商业分析师,Marketing,产品运营,1,1,1
+2026-07,role-元宝数据仓库开发工程师,元宝数据仓库开发工程师,Python,编程语言,2,1,2
+2026-07,role-元宝数据仓库开发工程师,元宝数据仓库开发工程师,SQL,数据技术,2,1,2
+2026-07,role-元宝数据仓库开发工程师,元宝数据仓库开发工程师,Big Data,数据工程,2,1,2
+2026-07,role-元宝数据仓库开发工程师,元宝数据仓库开发工程师,Data Warehouse,数据工程,2,1,2
+2026-07,role-元宝数据仓库开发工程师,元宝数据仓库开发工程师,Product,产品运营,2,1,2
+2026-07,role-元宝数据仓库开发工程师,元宝数据仓库开发工程师,Marketing,产品运营,2,1,2
+2026-07,role-元宝数据仓库开发工程师,元宝数据仓库开发工程师,Design,设计体验,2,1,2
+2026-07,role-充电宝渠道-渠道经理-河南,充电宝渠道-渠道经理-河南,Product,产品运营,1,1,1
+2026-07,role-全球签证-global-visa-manager,全球签证- Global Visa Manager,Security,安全合规,1,1,1
+2026-07,role-全球签证-global-visa-manager,全球签证- Global Visa Manager,Marketing,产品运营,1,1,1
+2026-07,role-全球签证-global-visa-manager,全球签证- Global Visa Manager,Design,设计体验,1,1,1
+2026-07,role-全球网红营销经理,全球网红营销经理,Go,编程语言,1,1,1
+2026-07,role-全球网红营销经理,全球网红营销经理,Product,产品运营,1,1,1
+2026-07,role-全球网红营销经理,全球网红营销经理,Marketing,产品运营,1,1,1
+2026-07,role-全球网红营销经理,全球网红营销经理,iOS,移动客户端,1,1,1
+2026-07,role-公司ai治理内控,公司AI治理内控,Python,编程语言,1,1,1
+2026-07,role-公司ai治理内控,公司AI治理内控,SQL,数据技术,1,1,1
+2026-07,role-公司ai治理内控,公司AI治理内控,DevOps,工程效能,1,1,1
+2026-07,role-公司ai治理内控,公司AI治理内控,LLM,人工智能,1,1,1
+2026-07,role-公司ai治理内控,公司AI治理内控,Testing,质量保障,1,1,1
+2026-07,role-公司ai治理内控,公司AI治理内控,Security,安全合规,1,1,1
+2026-07,role-公司ai治理内控,公司AI治理内控,Product,产品运营,1,1,1
+2026-07,role-公司ai治理内控,公司AI治理内控,Marketing,产品运营,1,1,1
+2026-07,role-公司ai治理内控,公司AI治理内控,Design,设计体验,1,1,1
+2026-07,role-具身智能产品性能优化工程师,具身智能产品性能优化工程师,Python,编程语言,1,1,1
+2026-07,role-具身智能产品性能优化工程师,具身智能产品性能优化工程师,C++,编程语言,1,1,1
+2026-07,role-具身智能产品性能优化工程师,具身智能产品性能优化工程师,Linux,基础设施,1,1,1
+2026-07,role-具身智能产品性能优化工程师,具身智能产品性能优化工程师,Testing,质量保障,1,1,1
+2026-07,role-具身智能产品性能优化工程师,具身智能产品性能优化工程师,Security,安全合规,1,1,1
+2026-07,role-具身智能产品性能优化工程师,具身智能产品性能优化工程师,Product,产品运营,1,1,1
+2026-07,role-具身智能产品性能优化工程师,具身智能产品性能优化工程师,Design,设计体验,1,1,1
+2026-07,role-冻禽集采,冻禽集采,Product,产品运营,1,1,1
+2026-07,role-出入境服务专员,出入境服务专员,Testing,质量保障,1,1,1
+2026-07,role-出入境服务专员,出入境服务专员,Security,安全合规,1,1,1
+2026-07,role-出入境服务专员,出入境服务专员,Product,产品运营,1,1,1
+2026-07,role-出入境服务专员,出入境服务专员,Marketing,产品运营,1,1,1
+2026-07,role-出入境服务专员,出入境服务专员,Design,设计体验,1,1,1
+2026-07,role-分销-销售bd,分销-销售BD,Product,产品运营,1,1,1
+2026-07,role-分销-销售bd,分销-销售BD,Marketing,产品运营,1,1,1
+2026-07,role-到餐-商业分析师,到餐-商业分析师,Marketing,产品运营,1,1,1
+2026-07,role-到餐-商业分析师,到餐-商业分析师,Design,设计体验,1,1,1
+2026-07,role-到餐-大客户销售bd,到餐-大客户销售BD,Product,产品运营,1,1,1
+2026-07,role-到餐-大客户销售bd,到餐-大客户销售BD,Marketing,产品运营,1,1,1
+2026-07,frontend-engineer,前端工程师,JavaScript,编程语言,1,1,1
+2026-07,frontend-engineer,前端工程师,React,前端开发,1,1,1
+2026-07,frontend-engineer,前端工程师,Vue,前端开发,1,1,1
+2026-07,frontend-engineer,前端工程师,Testing,质量保障,1,1,1
+2026-07,frontend-engineer,前端工程师,Product,产品运营,1,1,1
+2026-07,frontend-engineer,前端工程师,Design,设计体验,1,1,1
+2026-07,role-医药健康-快递电商-物流组负责人,医药健康-快递电商-物流组负责人,Product,产品运营,1,1,1
+2026-07,role-医药健康-快递电商-物流组负责人,医药健康-快递电商-物流组负责人,Marketing,产品运营,1,1,1
+2026-07,role-医药健康-快递电商-物流组负责人,医药健康-快递电商-物流组负责人,Design,设计体验,1,1,1
+2026-07,role-医药健康fpa,医药健康FPA,Marketing,产品运营,1,1,1
+2026-07,role-医药健康事业部-医疗业务部财务bp-tl,医药健康事业部-医疗业务部财务BP TL,SQL,数据技术,1,1,1
+2026-07,role-医药健康事业部-医疗业务部财务bp-tl,医药健康事业部-医疗业务部财务BP TL,Security,安全合规,1,1,1
+2026-07,role-医药健康事业部-医疗业务部财务bp-tl,医药健康事业部-医疗业务部财务BP TL,Marketing,产品运营,1,1,1
+2026-07,role-医药健康事业部-医疗业务部财务bp-tl,医药健康事业部-医疗业务部财务BP TL,Design,设计体验,1,1,1
+2026-07,role-单板硬件工程师,单板硬件工程师,Testing,质量保障,3,1,3
+2026-07,role-单板硬件工程师,单板硬件工程师,Product,产品运营,3,1,3
+2026-07,role-单板硬件工程师,单板硬件工程师,Design,设计体验,3,1,3
+2026-07,role-叙事游戏-游戏策划,叙事游戏-游戏策划,Product,产品运营,1,1,1
+2026-07,role-叙事游戏-游戏策划,叙事游戏-游戏策划,Marketing,产品运营,1,1,1
+2026-07,role-叙事游戏-游戏策划,叙事游戏-游戏策划,Design,设计体验,1,1,1
+2026-07,role-合作商策略,合作商策略,Security,安全合规,1,1,1
+2026-07,role-合作商策略,合作商策略,Design,设计体验,1,1,1
+2026-07,role-合规调查,合规调查,Security,安全合规,1,1,1
+2026-07,role-商业分析,商业分析,Python,编程语言,1,1,1
+2026-07,role-商业分析,商业分析,SQL,数据技术,1,1,1
+2026-07,role-商业分析,商业分析,Product,产品运营,1,1,1
+2026-07,role-商业分析,商业分析,Marketing,产品运营,1,1,1
+2026-07,role-商业分析师,商业分析师,LLM,人工智能,4,1,4
+2026-07,role-商业分析师,商业分析师,Marketing,产品运营,4,1,4
+2026-07,role-商业分析师,商业分析师,SQL,数据技术,2,1,2
+2026-07,role-商业分析师,商业分析师,Product,产品运营,1,1,1
+2026-07,role-商业分析师-业务bp,商业分析师-业务BP,Product,产品运营,1,1,1
+2026-07,role-商业分析师-业务bp,商业分析师-业务BP,Marketing,产品运营,1,1,1
+2026-07,role-商业分析师-业务bp,商业分析师-业务BP,Design,设计体验,1,1,1
+2026-07,role-商业分析师-物流方向,商业分析师-物流方向,LLM,人工智能,1,1,1
+2026-07,role-商业分析师-物流方向,商业分析师-物流方向,Product,产品运营,1,1,1
+2026-07,role-四川区域酒店业务经理,四川区域酒店业务经理,Product,产品运营,2,1,2
+2026-07,role-四川区域酒店业务经理,四川区域酒店业务经理,Marketing,产品运营,2,1,2
+2026-07,role-在研3d动作游戏-ue5引擎开发工程师,在研3D动作游戏-UE5引擎开发工程师,C++,编程语言,1,1,1
+2026-07,role-在研3d动作游戏-ue5引擎开发工程师,在研3D动作游戏-UE5引擎开发工程师,Product,产品运营,1,1,1
+2026-07,role-在研3d动作游戏-ue5引擎开发工程师,在研3D动作游戏-UE5引擎开发工程师,Unity,游戏客户端,1,1,1
+2026-07,role-在研ue5射击游戏-关卡策划,在研UE5射击游戏-关卡策划,Testing,质量保障,1,1,1
+2026-07,role-在研ue5射击游戏-关卡策划,在研UE5射击游戏-关卡策划,Product,产品运营,1,1,1
+2026-07,role-在研ue5射击游戏-关卡策划,在研UE5射击游戏-关卡策划,Design,设计体验,1,1,1
+2026-07,role-在研ue5项目-关卡策划,在研UE5项目-关卡策划,Testing,质量保障,1,1,1
+2026-07,role-在研ue5项目-关卡策划,在研UE5项目-关卡策划,Product,产品运营,1,1,1
+2026-07,role-在研ue5项目-关卡策划,在研UE5项目-关卡策划,Design,设计体验,1,1,1
+2026-07,role-在研剑来ip单机游戏-2d场景原画,在研剑来IP单机游戏-2D场景原画,Design,设计体验,1,1,1
+2026-07,role-外卖柜渠道经理,外卖柜渠道经理,Marketing,产品运营,1,1,1
+2026-07,role-外卖校园-招投标,外卖校园-招投标,Security,安全合规,1,1,1
+2026-07,role-外卖校园-招投标,外卖校园-招投标,Design,设计体验,1,1,1
+2026-07,role-大众点评品牌整合营销,大众点评品牌整合营销,LLM,人工智能,1,1,1
+2026-07,role-大众点评品牌整合营销,大众点评品牌整合营销,Product,产品运营,1,1,1
+2026-07,role-大众点评品牌整合营销,大众点评品牌整合营销,Marketing,产品运营,1,1,1
+2026-07,role-大客户业务发展首席总监,大客户业务发展首席总监,Product,产品运营,1,1,1
+2026-07,role-大客户业务发展首席总监,大客户业务发展首席总监,Design,设计体验,1,1,1
+2026-07,role-大客户技术支持,大客户技术支持,Python,编程语言,1,1,1
+2026-07,role-大客户技术支持,大客户技术支持,SQL,数据技术,1,1,1
+2026-07,role-大客户技术支持,大客户技术支持,Docker,云原生,1,1,1
+2026-07,role-大客户技术支持,大客户技术支持,Linux,基础设施,1,1,1
+2026-07,role-大客户技术支持,大客户技术支持,Testing,质量保障,1,1,1
+2026-07,role-大客户技术支持,大客户技术支持,Product,产品运营,1,1,1
+2026-07,role-大客户技术支持,大客户技术支持,Marketing,产品运营,1,1,1
+2026-07,role-大客户销售经理,大客户销售经理,Product,产品运营,2,2,2
+2026-07,role-大客户销售经理,大客户销售经理,Marketing,产品运营,1,1,1
+2026-07,role-天美j1工作室-游戏测试开发工程师,天美J1工作室-游戏测试开发工程师,Python,编程语言,1,1,1
+2026-07,role-天美j1工作室-游戏测试开发工程师,天美J1工作室-游戏测试开发工程师,Go,编程语言,1,1,1
+2026-07,role-天美j1工作室-游戏测试开发工程师,天美J1工作室-游戏测试开发工程师,C++,编程语言,1,1,1
+2026-07,role-天美j1工作室-游戏测试开发工程师,天美J1工作室-游戏测试开发工程师,LLM,人工智能,1,1,1
+2026-07,role-天美j1工作室-游戏测试开发工程师,天美J1工作室-游戏测试开发工程师,Testing,质量保障,1,1,1
+2026-07,role-天美j1工作室-游戏测试开发工程师,天美J1工作室-游戏测试开发工程师,Design,设计体验,1,1,1
+2026-07,role-天美j1工作室-游戏测试开发工程师,天美J1工作室-游戏测试开发工程师,Unity,游戏客户端,1,1,1
+2026-07,role-天美j1工作室-游戏测试开发工程师,天美J1工作室-游戏测试开发工程师,Android,移动客户端,1,1,1
+2026-07,role-天美j1工作室-游戏测试开发工程师,天美J1工作室-游戏测试开发工程师,iOS,移动客户端,1,1,1
+2026-07,role-子公司财经经理,子公司财经经理,Design,设计体验,1,1,1
+2026-07,role-安全事务经理,安全事务经理,Testing,质量保障,1,1,1
+2026-07,role-安全事务经理,安全事务经理,Security,安全合规,1,1,1
+2026-07,role-安全事务经理,安全事务经理,Marketing,产品运营,1,1,1
+2026-07,role-审计师,审计师,Testing,质量保障,1,1,1
+2026-07,role-审计师,审计师,Security,安全合规,1,1,1
+2026-07,role-小象事业部-鲜活水产运力管理,小象事业部—鲜活水产运力管理,Marketing,产品运营,1,1,1
+2026-07,role-小象财务-物流财务bp,小象财务-物流财务BP,Security,安全合规,1,1,1
+2026-07,role-小象财务-物流财务bp,小象财务-物流财务BP,Marketing,产品运营,1,1,1
+2026-07,role-小象超市-数据分析师,小象超市-数据分析师,Python,编程语言,1,1,1
+2026-07,role-小象超市-数据分析师,小象超市-数据分析师,SQL,数据技术,1,1,1
+2026-07,role-小象超市-数据分析师,小象超市-数据分析师,Product,产品运营,1,1,1
+2026-07,role-小象超市-数据分析师,小象超市-数据分析师,Marketing,产品运营,1,1,1
+2026-07,role-小象超市-渠道经理,小象超市-渠道经理,Marketing,产品运营,1,1,1
+2026-07,role-小象超市-配送渠道经理,小象超市-配送渠道经理,Marketing,产品运营,4,1,4
+2026-07,role-小象超市工程经理-北京,小象超市工程经理-北京,Security,安全合规,1,1,1
+2026-07,role-小象超市工程经理-北京,小象超市工程经理-北京,Design,设计体验,1,1,1
+2026-07,role-履约-众包站长-东莞,履约-众包站长-东莞,Marketing,产品运营,1,1,1
+2026-07,role-工程财务bp,工程财务BP,Python,编程语言,1,1,1
+2026-07,role-工程财务bp,工程财务BP,LLM,人工智能,1,1,1
+2026-07,role-工程财务bp,工程财务BP,Design,设计体验,1,1,1
+2026-07,role-店面设计开发总监,店面设计开发总监,Product,产品运营,1,1,1
+2026-07,role-店面设计开发总监,店面设计开发总监,Design,设计体验,1,1,1
+2026-07,role-微信游戏-产品策划,微信游戏-产品策划,Product,产品运营,1,1,1
+2026-07,role-快乐猴-杭州门店店长,快乐猴-杭州门店店长,Marketing,产品运营,1,1,1
+2026-07,role-快乐猴-杭州门店店长,快乐猴-杭州门店店长,Design,设计体验,1,1,1
+2026-07,role-快乐猴-湖州门店店长,快乐猴-湖州门店店长,Marketing,产品运营,1,1,1
+2026-07,role-快乐猴-湖州门店店长,快乐猴-湖州门店店长,Design,设计体验,1,1,1
+2026-07,role-快乐猴-门店选址网络规划-华北,快乐猴-门店选址网络规划-华北,Product,产品运营,1,1,1
+2026-07,role-技术翻译,技术翻译,Testing,质量保障,7,1,7
+2026-07,role-技术翻译,技术翻译,Product,产品运营,7,1,7
+2026-07,role-政企大客户,政企大客户,Marketing,产品运营,1,1,1
+2026-07,data-engineer,数据工程师,Design,设计体验,4,3,4
+2026-07,data-engineer,数据工程师,Microservices,系统架构,3,2,3
+2026-07,data-engineer,数据工程师,Big Data,数据工程,3,2,3
+2026-07,data-engineer,数据工程师,Python,编程语言,2,2,2
+2026-07,data-engineer,数据工程师,SQL,数据技术,2,2,2
+2026-07,data-engineer,数据工程师,Product,产品运营,2,2,2
+2026-07,data-engineer,数据工程师,Machine Learning,人工智能,1,1,1
+2026-07,data-engineer,数据工程师,Java,编程语言,1,1,1
+2026-07,data-engineer,数据工程师,Testing,质量保障,1,1,1
+2026-07,data-engineer,数据工程师,Linux,基础设施,1,1,1
+2026-07,data-engineer,数据工程师,LLM,人工智能,1,1,1
+2026-07,data-engineer,数据工程师,Unity,游戏客户端,1,1,1
+2026-07,data-engineer,数据工程师,Kafka,中间件,1,1,1
+2026-07,data-engineer,数据工程师,Data Warehouse,数据工程,1,1,1
+2026-07,data-engineer,数据工程师,Security,安全合规,1,1,1
+2026-07,role-数据平台研发工程师-ai-数据-olap-实时计算方向,数据平台研发工程师｜AI + 数据 / OLAP / 实时计算方向,Java,编程语言,1,1,1
+2026-07,role-数据平台研发工程师-ai-数据-olap-实时计算方向,数据平台研发工程师｜AI + 数据 / OLAP / 实时计算方向,Python,编程语言,1,1,1
+2026-07,role-数据平台研发工程师-ai-数据-olap-实时计算方向,数据平台研发工程师｜AI + 数据 / OLAP / 实时计算方向,Go,编程语言,1,1,1
+2026-07,role-数据平台研发工程师-ai-数据-olap-实时计算方向,数据平台研发工程师｜AI + 数据 / OLAP / 实时计算方向,JavaScript,编程语言,1,1,1
+2026-07,role-数据平台研发工程师-ai-数据-olap-实时计算方向,数据平台研发工程师｜AI + 数据 / OLAP / 实时计算方向,SQL,数据技术,1,1,1
+2026-07,role-数据平台研发工程师-ai-数据-olap-实时计算方向,数据平台研发工程师｜AI + 数据 / OLAP / 实时计算方向,Big Data,数据工程,1,1,1
+2026-07,role-数据平台研发工程师-ai-数据-olap-实时计算方向,数据平台研发工程师｜AI + 数据 / OLAP / 实时计算方向,Data Warehouse,数据工程,1,1,1
+2026-07,role-数据平台研发工程师-ai-数据-olap-实时计算方向,数据平台研发工程师｜AI + 数据 / OLAP / 实时计算方向,LLM,人工智能,1,1,1
+2026-07,role-数据平台研发工程师-ai-数据-olap-实时计算方向,数据平台研发工程师｜AI + 数据 / OLAP / 实时计算方向,RAG,人工智能,1,1,1
+2026-07,role-数据平台研发工程师-ai-数据-olap-实时计算方向,数据平台研发工程师｜AI + 数据 / OLAP / 实时计算方向,Prompt Engineering,人工智能,1,1,1
+2026-07,role-无人机-云计算aiops工程师,无人机-云计算AIOps工程师,Java,编程语言,1,1,1
+2026-07,role-无人机-云计算aiops工程师,无人机-云计算AIOps工程师,Python,编程语言,1,1,1
+2026-07,role-无人机-云计算aiops工程师,无人机-云计算AIOps工程师,Go,编程语言,1,1,1
+2026-07,role-无人机-云计算aiops工程师,无人机-云计算AIOps工程师,Machine Learning,人工智能,1,1,1
+2026-07,role-无人机-云计算aiops工程师,无人机-云计算AIOps工程师,Design,设计体验,1,1,1
+2026-07,role-无人机-商业分析,无人机-商业分析,Product,产品运营,1,1,1
+2026-07,role-无人机-商业分析,无人机-商业分析,Marketing,产品运营,1,1,1
+2026-07,role-无人机-安全管理,无人机-安全管理,Testing,质量保障,1,1,1
+2026-07,role-无人机-安全管理,无人机-安全管理,Security,安全合规,1,1,1
+2026-07,role-无人机-安全管理,无人机-安全管理,Product,产品运营,1,1,1
+2026-07,role-无人机-安全管理,无人机-安全管理,Marketing,产品运营,1,1,1
+2026-07,role-无人机-战略研究,无人机-战略研究,LLM,人工智能,1,1,1
+2026-07,role-无人机-战略研究,无人机-战略研究,Marketing,产品运营,1,1,1
+2026-07,role-无人机-战略研究,无人机-战略研究,Design,设计体验,1,1,1
+2026-07,role-无人机-运管中心主任调度,无人机-运管中心主任调度,Security,安全合规,1,1,1
+2026-07,role-无人机-运管中心主任调度,无人机-运管中心主任调度,Marketing,产品运营,1,1,1
+2026-07,role-无人机可靠性设计与验证工程师,无人机可靠性设计与验证工程师,Testing,质量保障,1,1,1
+2026-07,role-无人机可靠性设计与验证工程师,无人机可靠性设计与验证工程师,Product,产品运营,1,1,1
+2026-07,role-无人机可靠性设计与验证工程师,无人机可靠性设计与验证工程师,Design,设计体验,1,1,1
+2026-07,role-无人车业务部-业务数据产研负责人,无人车业务部-业务数据产研负责人,Data Warehouse,数据工程,1,1,1
+2026-07,role-无人车业务部-业务数据产研负责人,无人车业务部-业务数据产研负责人,Security,安全合规,1,1,1
+2026-07,role-无人车业务部-业务数据产研负责人,无人车业务部-业务数据产研负责人,Product,产品运营,1,1,1
+2026-07,role-无人车业务部-业务数据产研负责人,无人车业务部-业务数据产研负责人,Marketing,产品运营,1,1,1
+2026-07,role-无人车业务部-业务数据产研负责人,无人车业务部-业务数据产研负责人,Design,设计体验,1,1,1
+2026-07,role-无人车业务部-高性能分布式计算,无人车业务部-高性能分布式计算,Python,编程语言,1,1,1
+2026-07,role-无人车业务部-高性能分布式计算,无人车业务部-高性能分布式计算,C++,编程语言,1,1,1
+2026-07,role-无人车业务部-高性能分布式计算,无人车业务部-高性能分布式计算,Linux,基础设施,1,1,1
+2026-07,role-无人车业务部-高性能分布式计算,无人车业务部-高性能分布式计算,Microservices,系统架构,1,1,1
+2026-07,role-无人车业务部-高性能分布式计算,无人车业务部-高性能分布式计算,Big Data,数据工程,1,1,1
+2026-07,role-无人车财务bp,无人车财务BP,Marketing,产品运营,1,1,1
+2026-07,role-智能体-全栈开发工程师-codebuddy-workbuddy,智能体-全栈开发工程师-CodeBuddy/WorkBuddy,Java,编程语言,1,1,1
+2026-07,role-智能体-全栈开发工程师-codebuddy-workbuddy,智能体-全栈开发工程师-CodeBuddy/WorkBuddy,Python,编程语言,1,1,1
+2026-07,role-智能体-全栈开发工程师-codebuddy-workbuddy,智能体-全栈开发工程师-CodeBuddy/WorkBuddy,Go,编程语言,1,1,1
+2026-07,role-智能体-全栈开发工程师-codebuddy-workbuddy,智能体-全栈开发工程师-CodeBuddy/WorkBuddy,JavaScript,编程语言,1,1,1
+2026-07,role-智能体-全栈开发工程师-codebuddy-workbuddy,智能体-全栈开发工程师-CodeBuddy/WorkBuddy,React,前端开发,1,1,1
+2026-07,role-智能体-全栈开发工程师-codebuddy-workbuddy,智能体-全栈开发工程师-CodeBuddy/WorkBuddy,Docker,云原生,1,1,1
+2026-07,role-智能体-全栈开发工程师-codebuddy-workbuddy,智能体-全栈开发工程师-CodeBuddy/WorkBuddy,Microservices,系统架构,1,1,1
+2026-07,role-智能体-全栈开发工程师-codebuddy-workbuddy,智能体-全栈开发工程师-CodeBuddy/WorkBuddy,DevOps,工程效能,1,1,1
+2026-07,role-智能体-全栈开发工程师-codebuddy-workbuddy,智能体-全栈开发工程师-CodeBuddy/WorkBuddy,LLM,人工智能,1,1,1
+2026-07,role-智能体-全栈开发工程师-codebuddy-workbuddy,智能体-全栈开发工程师-CodeBuddy/WorkBuddy,RAG,人工智能,1,1,1
+2026-07,role-智能体-全栈开发工程师-codebuddy-workbuddy,智能体-全栈开发工程师-CodeBuddy/WorkBuddy,Product,产品运营,1,1,1
+2026-07,role-智能体-全栈开发工程师-codebuddy-workbuddy,智能体-全栈开发工程师-CodeBuddy/WorkBuddy,Design,设计体验,1,1,1
+2026-07,role-智能体-全栈开发工程师-codebuddy-workbuddy,智能体-全栈开发工程师-CodeBuddy/WorkBuddy,Prompt Engineering,人工智能,1,1,1
+2026-07,role-智能体工程师,智能体工程师,LLM,人工智能,1,1,1
+2026-07,role-智能体工程师,智能体工程师,Product,产品运营,1,1,1
+2026-07,role-智能体工程师,智能体工程师,Design,设计体验,1,1,1
+2026-07,role-智能硬件测试测试开发,智能硬件测试测试开发,Testing,质量保障,1,1,1
+2026-07,role-智能硬件测试测试开发,智能硬件测试测试开发,Product,产品运营,1,1,1
+2026-07,role-智能硬件测试测试开发,智能硬件测试测试开发,Design,设计体验,1,1,1
+2026-07,role-机器人-linux内核-平台软件工程,机器人-Linux内核/平台软件工程,C++,编程语言,1,1,1
+2026-07,role-机器人-linux内核-平台软件工程,机器人-Linux内核/平台软件工程,Linux,基础设施,1,1,1
+2026-07,role-机器人-linux内核-平台软件工程,机器人-Linux内核/平台软件工程,Testing,质量保障,1,1,1
+2026-07,role-机器人-linux内核-平台软件工程,机器人-Linux内核/平台软件工程,Product,产品运营,1,1,1
+2026-07,role-机器人-linux内核-平台软件工程,机器人-Linux内核/平台软件工程,Design,设计体验,1,1,1
+2026-07,role-机器人-嵌入式软件工程师,机器人-嵌入式软件工程师/,C++,编程语言,1,1,1
+2026-07,role-机器人-嵌入式软件工程师,机器人-嵌入式软件工程师/,Linux,基础设施,1,1,1
+2026-07,role-机器人-嵌入式软件工程师,机器人-嵌入式软件工程师/,DevOps,工程效能,1,1,1
+2026-07,role-机器人-嵌入式软件工程师,机器人-嵌入式软件工程师/,Testing,质量保障,1,1,1
+2026-07,role-机器人-嵌入式软件工程师,机器人-嵌入式软件工程师/,Security,安全合规,1,1,1
+2026-07,role-机器人-嵌入式软件工程师,机器人-嵌入式软件工程师/,Product,产品运营,1,1,1
+2026-07,role-机器人-嵌入式软件工程师,机器人-嵌入式软件工程师/,Design,设计体验,1,1,1
+2026-07,role-机器人-数据平台架构师,机器人-数据平台架构师,Microservices,系统架构,1,1,1
+2026-07,role-机器人-数据平台架构师,机器人-数据平台架构师,LLM,人工智能,1,1,1
+2026-07,role-机器人-数据平台架构师,机器人-数据平台架构师,Design,设计体验,1,1,1
+2026-07,role-法律顾问-在线视频,法律顾问-在线视频,Security,安全合规,1,1,1
+2026-07,role-法律顾问-在线视频,法律顾问-在线视频,Product,产品运营,1,1,1
+2026-07,role-法律顾问-在线视频,法律顾问-在线视频,Marketing,产品运营,1,1,1
+2026-07,role-济南-福州调味品产业带招商,济南、福州调味品产业带招商,Security,安全合规,1,1,1
+2026-07,role-济南-福州调味品产业带招商,济南、福州调味品产业带招商,Product,产品运营,1,1,1
+2026-07,role-济南-福州调味品产业带招商,济南、福州调味品产业带招商,Marketing,产品运营,1,1,1
+2026-07,role-渠道经理,渠道经理,Product,产品运营,1,1,1
+2026-07,role-渠道经理,渠道经理,Marketing,产品运营,1,1,1
+2026-07,role-渠道经理-广西,渠道经理-广西,Marketing,产品运营,1,1,1
+2026-07,game-client-engineer,游戏客户端工程师,Design,设计体验,2,1,2
+2026-07,game-client-engineer,游戏客户端工程师,Java,编程语言,1,1,1
+2026-07,game-client-engineer,游戏客户端工程师,JavaScript,编程语言,1,1,1
+2026-07,game-client-engineer,游戏客户端工程师,Unity,游戏客户端,1,1,1
+2026-07,role-点评技术-ai-builder-团队负责人,点评技术-AI Builder 团队负责人,LLM,人工智能,1,1,1
+2026-07,role-点评技术-ai-builder-团队负责人,点评技术-AI Builder 团队负责人,RAG,人工智能,1,1,1
+2026-07,role-点评技术-ai-builder-团队负责人,点评技术-AI Builder 团队负责人,Product,产品运营,1,1,1
+2026-07,role-点评技术-ai-builder-团队负责人,点评技术-AI Builder 团队负责人,Marketing,产品运营,1,1,1
+2026-07,role-点评技术-ai-builder-团队负责人,点评技术-AI Builder 团队负责人,Design,设计体验,1,1,1
+2026-07,role-点评技术-ai-builder-团队负责人,点评技术-AI Builder 团队负责人,Prompt Engineering,人工智能,1,1,1
+2026-07,role-物流经理,物流经理,Security,安全合规,4,1,4
+2026-07,role-物流经理,物流经理,Product,产品运营,4,1,4
+2026-07,role-物流经理,物流经理,Design,设计体验,4,1,4
+2026-07,role-物资设备管理,物资设备管理,Product,产品运营,1,1,1
+2026-07,role-物资设备管理,物资设备管理,Marketing,产品运营,1,1,1
+2026-07,role-生产主管,生产主管,Security,安全合规,1,1,1
+2026-07,role-百货产品开发经理pb,百货产品开发经理PB,Product,产品运营,1,1,1
+2026-07,role-百货产品开发经理pb,百货产品开发经理PB,Marketing,产品运营,1,1,1
+2026-07,role-研发财务bp,研发财务BP,LLM,人工智能,1,1,1
+2026-07,role-社餐分析和策略,社餐分析和策略,Python,编程语言,1,1,1
+2026-07,role-社餐分析和策略,社餐分析和策略,LLM,人工智能,1,1,1
+2026-07,role-社餐分析和策略,社餐分析和策略,Product,产品运营,1,1,1
+2026-07,role-社餐分析和策略,社餐分析和策略,Marketing,产品运营,1,1,1
+2026-07,mobile-engineer,移动端工程师,C++,编程语言,4,1,4
+2026-07,mobile-engineer,移动端工程师,Design,设计体验,4,1,4
+2026-07,mobile-engineer,移动端工程师,Unity,游戏客户端,2,1,2
+2026-07,mobile-engineer,移动端工程师,Product,产品运营,2,1,2
+2026-07,mobile-engineer,移动端工程师,JavaScript,编程语言,1,1,1
+2026-07,mobile-engineer,移动端工程师,Marketing,产品运营,1,1,1
+2026-07,role-筹建财务bp,筹建财务BP,Python,编程语言,1,1,1
+2026-07,role-筹建财务bp,筹建财务BP,LLM,人工智能,1,1,1
+2026-07,role-筹建财务bp,筹建财务BP,Marketing,产品运营,1,1,1
+2026-07,role-精密制造esd工程师,精密制造ESD工程师,Testing,质量保障,1,1,1
+2026-07,role-精密制造esd工程师,精密制造ESD工程师,Product,产品运营,1,1,1
+2026-07,role-精密制造esd工程师,精密制造ESD工程师,Design,设计体验,1,1,1
+2026-07,role-精密制造技术工程师,精密制造技术工程师,Testing,质量保障,1,1,1
+2026-07,role-精密制造技术工程师,精密制造技术工程师,Security,安全合规,1,1,1
+2026-07,role-精密制造技术工程师,精密制造技术工程师,Product,产品运营,1,1,1
+2026-07,role-精密制造技术工程师,精密制造技术工程师,Design,设计体验,1,1,1
+2026-07,role-美团企业版-ka客户成功经理,美团企业版-KA客户成功经理,Product,产品运营,1,1,1
+2026-07,role-美团企业版-ka客户成功经理,美团企业版-KA客户成功经理,Marketing,产品运营,1,1,1
+2026-07,role-美团外卖-ka大客户经理,美团外卖-KA大客户经理,Marketing,产品运营,2,1,2
+2026-07,role-美团外卖-供应链采购,美团外卖-供应链采购,Security,安全合规,2,1,2
+2026-07,role-美团外卖-供应链采购,美团外卖-供应链采购,Product,产品运营,2,1,2
+2026-07,role-美团外卖-大客户经理,美团外卖-大客户经理,Marketing,产品运营,1,1,1
+2026-07,role-美团小象超市线上店店长-上海-苏州-无锡-常州-南通,美团小象超市线上店店长-上海/苏州/无锡/常州/南通,Security,安全合规,1,1,1
+2026-07,role-美团小象超市线上店店长-上海-苏州-无锡-常州-南通,美团小象超市线上店店长-上海/苏州/无锡/常州/南通,Marketing,产品运营,1,1,1
+2026-07,role-美团平台hrbp,美团平台HRBP,Product,产品运营,1,1,1
+2026-07,role-美团平台hrbp,美团平台HRBP,Marketing,产品运营,1,1,1
+2026-07,role-美团自营-数码采销,美团自营-数码采销,Security,安全合规,1,1,1
+2026-07,role-美团自营-数码采销,美团自营-数码采销,Product,产品运营,1,1,1
+2026-07,role-美团自营-数码采销,美团自营-数码采销,Marketing,产品运营,1,1,1
+2026-07,role-美团酒店旅行-交通财务bp,美团酒店旅行-交通财务BP,SQL,数据技术,1,1,1
+2026-07,role-美团骑行-政企大客户,美团骑行-政企大客户,Product,产品运营,1,1,1
+2026-07,role-美团骑行-渠道经理,美团骑行-渠道经理,Marketing,产品运营,1,1,1
+2026-07,role-美团骑行-资管片区经理-南宁,美团骑行-资管片区经理-南宁,Security,安全合规,1,1,1
+2026-07,role-美团骑行-资管片区经理-南宁,美团骑行-资管片区经理-南宁,Marketing,产品运营,1,1,1
+2026-07,role-腾讯云-svip-公有云解决方案架构师-智能手机,腾讯云-SVIP 公有云解决方案架构师-智能手机,Kubernetes,云原生,1,1,1
+2026-07,role-腾讯云-svip-公有云解决方案架构师-智能手机,腾讯云-SVIP 公有云解决方案架构师-智能手机,Big Data,数据工程,1,1,1
+2026-07,role-腾讯云-svip-公有云解决方案架构师-智能手机,腾讯云-SVIP 公有云解决方案架构师-智能手机,Security,安全合规,1,1,1
+2026-07,role-腾讯云-svip-公有云解决方案架构师-智能手机,腾讯云-SVIP 公有云解决方案架构师-智能手机,Product,产品运营,1,1,1
+2026-07,role-腾讯云-svip-公有云解决方案架构师-智能手机,腾讯云-SVIP 公有云解决方案架构师-智能手机,Design,设计体验,1,1,1
+2026-07,role-腾讯云-东北销售经理-公有云,腾讯云-东北销售经理-公有云,Big Data,数据工程,1,1,1
+2026-07,role-腾讯云-出海渠道销售经理,腾讯云-出海渠道销售经理,Product,产品运营,1,1,1
+2026-07,role-腾讯云-出海渠道销售经理,腾讯云-出海渠道销售经理,Marketing,产品运营,1,1,1
+2026-07,role-腾讯云-华北泛企业销售经理-公有云,腾讯云-华北泛企业销售经理-公有云,Big Data,数据工程,1,1,1
+2026-07,role-腾讯云-官网数据分析师,腾讯云-官网数据分析师,Python,编程语言,1,1,1
+2026-07,role-腾讯云-官网数据分析师,腾讯云-官网数据分析师,SQL,数据技术,1,1,1
+2026-07,role-腾讯云-官网数据分析师,腾讯云-官网数据分析师,Big Data,数据工程,1,1,1
+2026-07,role-腾讯云-官网数据分析师,腾讯云-官网数据分析师,Testing,质量保障,1,1,1
+2026-07,role-腾讯云-官网数据分析师,腾讯云-官网数据分析师,Product,产品运营,1,1,1
+2026-07,role-腾讯云-官网数据分析师,腾讯云-官网数据分析师,Marketing,产品运营,1,1,1
+2026-07,role-腾讯云-官网数据分析师,腾讯云-官网数据分析师,Design,设计体验,1,1,1
+2026-07,role-腾讯云-服务器硬件工程师,腾讯云-服务器硬件工程师,Testing,质量保障,1,1,1
+2026-07,role-腾讯云-服务器硬件工程师,腾讯云-服务器硬件工程师,Design,设计体验,1,1,1
+2026-07,role-腾讯云-服务器硬件工程师,腾讯云-服务器硬件工程师,iOS,移动客户端,1,1,1
+2026-07,role-腾讯云-泰国印尼ai原生云解决方案架构师,腾讯云-泰国印尼AI原生云解决方案架构师,Docker,云原生,1,1,1
+2026-07,role-腾讯云-泰国印尼ai原生云解决方案架构师,腾讯云-泰国印尼AI原生云解决方案架构师,Big Data,数据工程,1,1,1
+2026-07,role-腾讯云-泰国印尼ai原生云解决方案架构师,腾讯云-泰国印尼AI原生云解决方案架构师,Security,安全合规,1,1,1
+2026-07,role-腾讯云-泰国印尼ai原生云解决方案架构师,腾讯云-泰国印尼AI原生云解决方案架构师,Product,产品运营,1,1,1
+2026-07,role-腾讯云-泰国印尼ai原生云解决方案架构师,腾讯云-泰国印尼AI原生云解决方案架构师,Marketing,产品运营,1,1,1
+2026-07,role-腾讯云-泰国印尼ai原生云解决方案架构师,腾讯云-泰国印尼AI原生云解决方案架构师,Design,设计体验,1,1,1
+2026-07,role-腾讯云-销售管理-合同管理方向,腾讯云-销售管理-合同管理方向,SQL,数据技术,1,1,1
+2026-07,role-腾讯云-销售管理-合同管理方向,腾讯云-销售管理-合同管理方向,Security,安全合规,1,1,1
+2026-07,role-腾讯云-销售管理-合同管理方向,腾讯云-销售管理-合同管理方向,Marketing,产品运营,1,1,1
+2026-07,role-腾讯云-销售管理bp,腾讯云-销售管理BP,Marketing,产品运营,1,1,1
+2026-07,role-腾讯云ai前线部署工程师fde,腾讯云AI前线部署工程师FDE-,Java,编程语言,1,1,1
+2026-07,role-腾讯云ai前线部署工程师fde,腾讯云AI前线部署工程师FDE-,Python,编程语言,1,1,1
+2026-07,role-腾讯云ai前线部署工程师fde,腾讯云AI前线部署工程师FDE-,JavaScript,编程语言,1,1,1
+2026-07,role-腾讯云ai前线部署工程师fde,腾讯云AI前线部署工程师FDE-,DevOps,工程效能,1,1,1
+2026-07,role-腾讯云ai前线部署工程师fde,腾讯云AI前线部署工程师FDE-,LLM,人工智能,1,1,1
+2026-07,role-腾讯云ai前线部署工程师fde,腾讯云AI前线部署工程师FDE-,RAG,人工智能,1,1,1
+2026-07,role-腾讯云ai前线部署工程师fde,腾讯云AI前线部署工程师FDE-,Product,产品运营,1,1,1
+2026-07,role-腾讯云ai前线部署工程师fde,腾讯云AI前线部署工程师FDE-,Prompt Engineering,人工智能,1,1,1
+2026-07,role-腾讯云ai解决方案架构师,腾讯云AI解决方案架构师-,DevOps,工程效能,1,1,1
+2026-07,role-腾讯云ai解决方案架构师,腾讯云AI解决方案架构师-,Product,产品运营,1,1,1
+2026-07,role-腾讯云ai解决方案架构师,腾讯云AI解决方案架构师-,Marketing,产品运营,1,1,1
+2026-07,role-腾讯云ai解决方案架构师,腾讯云AI解决方案架构师-,Design,设计体验,1,1,1
+2026-07,role-腾讯云国际-云迁移解决方案架构师,腾讯云国际-云迁移解决方案架构师,SQL,数据技术,1,1,1
+2026-07,role-腾讯云国际-云迁移解决方案架构师,腾讯云国际-云迁移解决方案架构师,Docker,云原生,1,1,1
+2026-07,role-腾讯云国际-云迁移解决方案架构师,腾讯云国际-云迁移解决方案架构师,Kubernetes,云原生,1,1,1
+2026-07,role-腾讯云国际-云迁移解决方案架构师,腾讯云国际-云迁移解决方案架构师,Microservices,系统架构,1,1,1
+2026-07,role-腾讯云国际-云迁移解决方案架构师,腾讯云国际-云迁移解决方案架构师,Testing,质量保障,1,1,1
+2026-07,role-腾讯云国际-云迁移解决方案架构师,腾讯云国际-云迁移解决方案架构师,Product,产品运营,1,1,1
+2026-07,role-腾讯云国际-云迁移解决方案架构师,腾讯云国际-云迁移解决方案架构师,Design,设计体验,1,1,1
+2026-07,role-腾讯云银行业ka销售,腾讯云银行业KA销售,Product,产品运营,3,1,3
+2026-07,role-腾讯视频-ai-agent工程师,腾讯视频-AI Agent工程师-,Python,编程语言,1,1,1
+2026-07,role-腾讯视频-ai-agent工程师,腾讯视频-AI Agent工程师-,Go,编程语言,1,1,1
+2026-07,role-腾讯视频-ai-agent工程师,腾讯视频-AI Agent工程师-,React,前端开发,1,1,1
+2026-07,role-腾讯视频-ai-agent工程师,腾讯视频-AI Agent工程师-,Microservices,系统架构,1,1,1
+2026-07,role-腾讯视频-ai-agent工程师,腾讯视频-AI Agent工程师-,DevOps,工程效能,1,1,1
+2026-07,role-腾讯视频-ai-agent工程师,腾讯视频-AI Agent工程师-,LLM,人工智能,1,1,1
+2026-07,role-腾讯视频-ai-agent工程师,腾讯视频-AI Agent工程师-,RAG,人工智能,1,1,1
+2026-07,role-腾讯视频-ai-agent工程师,腾讯视频-AI Agent工程师-,Product,产品运营,1,1,1
+2026-07,role-腾讯视频-ai-agent工程师,腾讯视频-AI Agent工程师-,Design,设计体验,1,1,1
+2026-07,role-腾讯视频-ai-agent工程师,腾讯视频-AI Agent工程师-,Prompt Engineering,人工智能,1,1,1
+2026-07,role-计算系统首席科学家,计算系统首席科学家,Microservices,系统架构,1,1,1
+2026-07,role-计算系统首席科学家,计算系统首席科学家,Big Data,数据工程,1,1,1
+2026-07,role-计算系统首席科学家,计算系统首席科学家,Product,产品运营,1,1,1
+2026-07,designer,设计师,Design,设计体验,7,1,7
+2026-07,designer,设计师,Product,产品运营,4,1,4
+2026-07,designer,设计师,Unity,游戏客户端,2,1,2
+2026-07,designer,设计师,Go,编程语言,1,1,1
+2026-07,role-财经专员,财经专员,Security,安全合规,1,1,1
+2026-07,operations-specialist,运营,Marketing,产品运营,91,3,91
+2026-07,operations-specialist,运营,Product,产品运营,60,2,60
+2026-07,operations-specialist,运营,Design,设计体验,57,2,57
+2026-07,operations-specialist,运营,SQL,数据技术,24,3,24
+2026-07,operations-specialist,运营,LLM,人工智能,11,2,11
+2026-07,operations-specialist,运营,Security,安全合规,8,2,8
+2026-07,operations-specialist,运营,Testing,质量保障,8,1,8
+2026-07,operations-specialist,运营,Python,编程语言,6,2,6
+2026-07,operations-specialist,运营,Go,编程语言,2,1,2
+2026-07,operations-specialist,运营,Machine Learning,人工智能,2,1,2
+2026-07,operations-specialist,运营,Prompt Engineering,人工智能,2,1,2
+2026-07,operations-specialist,运营,iOS,移动客户端,1,1,1
+2026-07,operations-specialist,运营,Unity,游戏客户端,1,1,1
+2026-07,operations-specialist,运营,Excel,办公分析,1,1,1
+2026-07,operations-specialist,运营,Data Warehouse,数据工程,1,1,1
+2026-07,operations-specialist,运营,RAG,人工智能,1,1,1
+2026-07,operations-specialist,运营,Big Data,数据工程,1,1,1
+2026-07,role-酒店旅行-搜索策略产品,酒店旅行-搜索策略产品,Product,产品运营,1,1,1
+2026-07,role-酒店旅行-搜索策略产品,酒店旅行-搜索策略产品,Marketing,产品运营,1,1,1
+2026-07,role-酒店旅行-搜索策略产品,酒店旅行-搜索策略产品,Design,设计体验,1,1,1
+2026-07,role-酒店景点游玩财务bp,酒店景点游玩财务BP,Security,安全合规,1,1,1
+2026-07,role-酒店景点游玩财务bp,酒店景点游玩财务BP,Product,产品运营,1,1,1
+2026-07,role-酒店景点游玩财务bp,酒店景点游玩财务BP,Marketing,产品运营,1,1,1
+2026-07,role-酒店景点游玩财务bp,酒店景点游玩财务BP,Design,设计体验,1,1,1
+2026-07,role-酒店民宿-商家信息产品,酒店民宿-商家信息产品,LLM,人工智能,1,1,1
+2026-07,role-酒店民宿-商家信息产品,酒店民宿-商家信息产品,Product,产品运营,1,1,1
+2026-07,role-酒店民宿-商家信息产品,酒店民宿-商家信息产品,Design,设计体验,1,1,1
+2026-07,role-采购bp-项目寻源采购,采购BP-项目寻源采购,Product,产品运营,1,1,1
+2026-07,role-采购与供应管理专员-主管-idc设备方向,采购与供应管理专员/主管-IDC设备方向,Security,安全合规,1,1,1
+2026-07,role-采购与供应管理专员-主管-idc设备方向,采购与供应管理专员/主管-IDC设备方向,Product,产品运营,1,1,1
+2026-07,role-闪购-歪马-加盟筹建规划岗,闪购-歪马-加盟筹建规划岗,Marketing,产品运营,1,1,1
+2026-07,role-闪购-歪马-加盟筹建规划岗,闪购-歪马-加盟筹建规划岗,Design,设计体验,1,1,1
+2026-07,role-闪购-歪马-物流规划负责人,闪购-歪马-物流规划负责人,Testing,质量保障,1,1,1
+2026-07,role-闪购-歪马-物流规划负责人,闪购-歪马-物流规划负责人,Marketing,产品运营,1,1,1
+2026-07,role-闪购-歪马-物流规划负责人,闪购-歪马-物流规划负责人,Design,设计体验,1,1,1
+2026-07,role-闪购-歪马-进口酒自有品牌开发经理,闪购-歪马-进口酒自有品牌开发经理,Security,安全合规,1,1,1
+2026-07,role-闪购-歪马-进口酒自有品牌开发经理,闪购-歪马-进口酒自有品牌开发经理,Product,产品运营,1,1,1
+2026-07,role-闪购-歪马-进口酒自有品牌开发经理,闪购-歪马-进口酒自有品牌开发经理,Marketing,产品运营,1,1,1
+2026-07,role-闪购-非食日化pb商品开发,闪购-非食日化PB商品开发,Marketing,产品运营,1,1,1
+2026-07,role-闪购-非食日化pb商品开发,闪购-非食日化PB商品开发,Design,设计体验,1,1,1
+2026-07,role-闪购-食品采销,闪购-食品采销,Product,产品运营,1,1,1
+2026-07,role-零售行业解决方案架构师,零售行业解决方案架构师,Big Data,数据工程,1,1,1
+2026-07,role-零售行业解决方案架构师,零售行业解决方案架构师,Product,产品运营,1,1,1
+2026-07,role-零售行业解决方案架构师,零售行业解决方案架构师,Marketing,产品运营,1,1,1
+2026-07,role-零售行业解决方案架构师,零售行业解决方案架构师,Design,设计体验,1,1,1
+2026-07,role-非诉律师,非诉律师,Security,安全合规,1,1,1
+2026-07,role-非诉律师,非诉律师,Marketing,产品运营,1,1,1
+2026-07,role-非诉律师,非诉律师,Design,设计体验,1,1,1
+2026-07,role-餐饮saas-商业分析,餐饮SaaS-商业分析,SQL,数据技术,1,1,1
+2026-07,role-餐饮saas-商业分析,餐饮SaaS-商业分析,LLM,人工智能,1,1,1
+2026-07,role-餐饮saas-商业分析,餐饮SaaS-商业分析,Product,产品运营,1,1,1
+2026-07,role-餐饮saas-商业分析,餐饮SaaS-商业分析,Marketing,产品运营,1,1,1
+2026-07,role-餐饮saas-大客户销售-上海,餐饮SaaS-大客户销售-上海,SQL,数据技术,1,1,1
+2026-07,role-餐饮saas-大客户销售-上海,餐饮SaaS-大客户销售-上海,Product,产品运营,1,1,1
+2026-07,role-餐饮业务平台-ai开发工程师,餐饮业务平台-AI开发工程师,Java,编程语言,1,1,1
+2026-07,role-餐饮业务平台-ai开发工程师,餐饮业务平台-AI开发工程师,SQL,数据技术,1,1,1
+2026-07,role-餐饮业务平台-ai开发工程师,餐饮业务平台-AI开发工程师,Redis,数据存储,1,1,1
+2026-07,role-餐饮业务平台-ai开发工程师,餐饮业务平台-AI开发工程师,Kafka,中间件,1,1,1
+2026-07,role-餐饮业务平台-ai开发工程师,餐饮业务平台-AI开发工程师,Microservices,系统架构,1,1,1
+2026-07,role-餐饮业务平台-ai开发工程师,餐饮业务平台-AI开发工程师,LLM,人工智能,1,1,1
+2026-07,role-餐饮业务平台-ai开发工程师,餐饮业务平台-AI开发工程师,RAG,人工智能,1,1,1
+2026-07,role-餐饮业务平台-ai开发工程师,餐饮业务平台-AI开发工程师,Product,产品运营,1,1,1
+2026-07,role-餐饮业务平台-ai开发工程师,餐饮业务平台-AI开发工程师,Design,设计体验,1,1,1
+2026-07,role-餐饮业务平台-ai开发工程师,餐饮业务平台-AI开发工程师,Prompt Engineering,人工智能,1,1,1
+2026-07,role-餐饮系统-客户成功,餐饮系统-客户成功,Product,产品运营,1,1,1
+2026-07,role-餐饮系统-客户成功,餐饮系统-客户成功,Marketing,产品运营,1,1,1

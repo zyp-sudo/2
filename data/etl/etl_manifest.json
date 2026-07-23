@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-07-23T09:15:09+08:00",
+  "generated_at": "2026-07-23T12:45:55+08:00",
   "input_files": [
     "data\\collected_jobs.csv",
     "data\\collected_job_skills.csv",
@@ -36,15 +36,16 @@
     "official_enterprise_site"
   ],
   "category_counts": {
-    "ai_algorithm": 238,
-    "data_engineering": 148,
-    "testing_quality": 44,
-    "frontend_client": 13,
-    "cloud_infra": 19,
-    "product_operation": 49,
-    "design": 6,
-    "other": 9,
-    "security": 20
+    "ai_algorithm": 146,
+    "data_engineering": 79,
+    "product_operation": 131,
+    "frontend_client": 25,
+    "other": 102,
+    "cloud_infra": 23,
+    "backend_engineering": 10,
+    "design": 13,
+    "testing_quality": 3,
+    "security": 14
   },
   "searchable_field_coverage": {
     "education": {

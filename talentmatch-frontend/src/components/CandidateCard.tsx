@@ -28,22 +28,28 @@ export interface CardData {
   education: string;
   experience: string;
   resumeText: string;
-  x: number; // px from left of workspace
-  y: number; // px from top of workspace
+  targetJobId: string;
+  targetJobTitle: string;
+  x: number;
+  y: number;
   result: AssessmentViewModel | null;
   evaluating: boolean;
 }
+
+type JobOption = { id: string; name: string; description?: string };
 
 /* ================================================================
    CandidateCard props
    ================================================================ */
 interface CandidateCardProps {
   card: CardData;
+  jobOptions: JobOption[];
   onUpdate: (id: string, patch: Partial<CardData>) => void;
   onDelete: (id: string) => void;
   onEvaluate: (id: string) => void;
   onSelect: (id: string) => void;
   isSelected: boolean;
+  onAutoFillJob?: (title: string) => Promise<JobOption | null>;
 }
 
 /* ================================================================
@@ -51,13 +57,18 @@ interface CandidateCardProps {
    ================================================================ */
 export default function CandidateCard({
   card,
+  jobOptions,
   onUpdate,
   onDelete,
   onEvaluate,
   onSelect,
   isSelected,
+  onAutoFillJob,
 }: CandidateCardProps) {
   const [expanded, setExpanded] = useState(false);
+  const [jobPickerOpen, setJobPickerOpen] = useState(false);
+  const [customJobTitle, setCustomJobTitle] = useState("");
+  const jobPickerRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef({
     active: false,
@@ -250,6 +261,63 @@ export default function CandidateCard({
                 transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
               >
                 <div className="candidate-card__fields">
+                  {/* ── Per-card job selector ── */}
+                  <label className="candidate-card__field">
+                    <span>目标岗位</span>
+                    <div className="candidate-card__job-picker" ref={jobPickerRef}>
+                      <div className="candidate-card__job-row">
+                        <select
+                          value={(jobOptions.some(j => j.id === card.targetJobId) && card.targetJobId) || "_custom"}
+                          onChange={async (e) => {
+                            const val = e.target.value;
+                            if (val === "_custom") {
+                              onUpdate(card.id, { targetJobId: "_custom", targetJobTitle: "" });
+                              setCustomJobTitle("");
+                            } else if (val === "_new") {
+                              // Will be handled by custom input
+                            } else {
+                              const opt = jobOptions.find(j => j.id === val);
+                              onUpdate(card.id, { targetJobId: val, targetJobTitle: opt?.name || "" });
+                            }
+                          }}
+                          onPointerDown={e => e.stopPropagation()}
+                          style={{ flex: 1 }}
+                        >
+                          {jobOptions.map(j => (
+                            <option key={j.id} value={j.id}>{j.name}</option>
+                          ))}
+                          <option value="_custom">自定义岗位...</option>
+                        </select>
+                      </div>
+                      {(card.targetJobId === "_custom" || !jobOptions.some(j => j.id === card.targetJobId)) && (
+                        <div className="candidate-card__job-custom">
+                          <input
+                            value={card.targetJobTitle || customJobTitle}
+                            onChange={e => {
+                              setCustomJobTitle(e.target.value);
+                              onUpdate(card.id, { targetJobId: "_custom", targetJobTitle: e.target.value });
+                            }}
+                            placeholder="输入岗位名称，如：算法工程师"
+                            onPointerDown={e => e.stopPropagation()}
+                            style={{ flex: 1 }}
+                          />
+                          {onAutoFillJob && card.targetJobTitle && card.targetJobTitle.length >= 2 && (
+                            <button
+                              className="candidate-card__autofill-btn"
+                              onClick={async (e) => {
+                                e.stopPropagation();
+                                const result = await onAutoFillJob(card.targetJobTitle);
+                                if (result?.id) {
+                                  onUpdate(card.id, { targetJobId: result.id, targetJobTitle: result.name });
+                                }
+                              }}
+                              title="AI 自动补全岗位信息"
+                            ><Sparkles size={12}/></button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </label>
                   <label className="candidate-card__field">
                     <span>核心技能</span>
                     <input

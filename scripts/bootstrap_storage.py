@@ -231,6 +231,16 @@ def ensure_job_posting_search_fields(cursor: Any) -> None:
         )
 
 
+def ensure_skill_trend_fields(cursor: Any) -> None:
+    """Migrate a warehouse created before per-trend evidence counts."""
+    cursor.execute("SHOW COLUMNS FROM `skill_trends`")
+    existing_columns = {str(row[0]) for row in cursor.fetchall()}
+    if "evidence_count" not in existing_columns:
+        cursor.execute(
+            "ALTER TABLE `skill_trends` ADD COLUMN `evidence_count` INT AFTER `source_count`"
+        )
+
+
 def load_mysql(
     mysql_url: str,
     reset: bool,
@@ -277,6 +287,7 @@ def load_mysql(
                     continue
                 cursor.execute(statement)
             ensure_job_posting_search_fields(cursor)
+            ensure_skill_trend_fields(cursor)
             if if_empty:
                 cursor.execute("SELECT COUNT(*) FROM job_postings")
                 if int(cursor.fetchone()[0]) > 0:

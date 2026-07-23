@@ -33,6 +33,46 @@ _DEV_ACCOUNTS = [
     {"email": "iv_wang@talentmatch.cn",  "password": "iv123456",  "name": "王面试官",    "role": "user"},
     {"email": "iv_chen@talentmatch.cn",  "password": "iv123456",  "name": "陈面试官",    "role": "user"},
 ]
+# Smoke-test-only account — created on every dev/test start to ensure
+# the startup smoke test never shares credentials with human accounts.
+# The startup smoke test uses this account and logs out afterwards,
+# so human admin/hr sessions are never invalidated.
+_SMOKE_ACCOUNT = {
+    "email": "smoke_runner@talentmatch.local",
+    "password": "smoke_test_2026",
+    "name": "烟测专用",
+    "role": "user",
+}
+
+def _ensure_smoke_account() -> int:
+    """Create or re-create the smoke-only test account.
+
+    This account is idempotent: if it already exists, its password is
+    reset to the known dev value so the startup smoke test always works.
+
+    Only runs in development/test environments.
+    Returns 1 if inserted, 2 if updated, 0 if skipped.
+    """
+    from app.core.security import hash_password, generate_session_id
+    email = _SMOKE_ACCOUNT["email"]
+    with engine.connect() as conn:
+        existing = conn.execute(
+            text("SELECT id, session_id FROM users WHERE email = :em"), {"em": email}
+        ).fetchone()
+        if existing:
+            conn.execute(
+                text("UPDATE users SET password_hash = :pw, is_active = 1, role = :rl WHERE id = :uid"),
+                {"pw": hash_password(_SMOKE_ACCOUNT["password"]), "rl": "user", "uid": existing.id},
+            )
+            conn.commit()
+            return 2
+        else:
+            conn.execute(
+                text("INSERT INTO users (name, email, password_hash, role, is_active) VALUES (:nm, :em, :pw, :rl, 1)"),
+                {"nm": _SMOKE_ACCOUNT["name"], "em": email, "pw": hash_password(_SMOKE_ACCOUNT["password"]), "rl": "user"},
+            )
+            conn.commit()
+            return 1
 
 
 def _users_count() -> int:
@@ -68,8 +108,14 @@ def seed_dev_accounts(app_env: str, enable_dev_seed: bool) -> int:
     2. ``enable_dev_seed`` is ``True`` (``ENABLE_DEV_SEED=1``)
     3. The ``users`` table is completely empty
 
-    Returns the number of accounts created (0 or 5).
-    Never overwrites or modifies existing rows.
+    The smoke runner account is always created/updated in dev/test mode
+    regardless of whether the users table is populated — it is idempotent
+    and never affects existing real accounts.
+
+    Returns the number of accounts created.
+
+    Never overwrites or modifies existing rows (except smoke account
+    password reset — that account is dedicated to automated testing).
     """
     if app_env not in ("development", "test"):
         logger.info(
@@ -85,16 +131,26 @@ def seed_dev_accounts(app_env: str, enable_dev_seed: bool) -> int:
         )
         return 0
 
-    count = _users_count()
-    if count > 0:
-        logger.info("Users table already has %d row(s) — skipping dev seed", count)
-        return 0
+    created = 0
 
-    logger.info("Users table is empty — seeding %d dev accounts …", len(_DEV_ACCOUNTS))
-    for acct in _DEV_ACCOUNTS:
-        _insert_user(acct["name"], acct["email"], acct["password"], acct["role"])
-    logger.info("Seeded %d dev accounts successfully", len(_DEV_ACCOUNTS))
-    return len(_DEV_ACCOUNTS)
+    count = _users_count()
+    if count == 0:
+        logger.info("Users table is empty — seeding %d dev accounts …", len(_DEV_ACCOUNTS))
+        for acct in _DEV_ACCOUNTS:
+            _insert_user(acct["name"], acct["email"], acct["password"], acct["role"])
+        created += len(_DEV_ACCOUNTS)
+        logger.info("Seeded %d dev accounts successfully", len(_DEV_ACCOUNTS))
+    else:
+        logger.info("Users table already has %d row(s) — skipping dev seed", count)
+
+    # Smoke runner account — always ensure it exists in dev/test, even when
+    # the users table already has data.  Idempotent: inserts if missing,
+    # resets password to known value if present.  Never touches real accounts.
+    smoke_result = _ensure_smoke_account()
+    if smoke_result == 1:
+        created += 1
+    logger.info("Smoke account: %s", "created" if smoke_result == 1 else ("updated" if smoke_result == 2 else "skipped"))
+    return created
 
 
 def create_admin_from_env(admin_email: str | None, admin_password: str | None) -> int:

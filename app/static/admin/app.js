@@ -13,10 +13,21 @@
 
   // ---- API helpers -------------------------------------------------------
 
+  function handleAuthFailure(res) {
+    if (res.status !== 401 && res.status !== 403) return false;
+    const next = window.location.pathname + window.location.search;
+    const reason = res.status === 403 ? 'forbidden' : 'expired';
+    window.location.replace(
+      `/admin/login?next=${encodeURIComponent(next)}&reason=${reason}`
+    );
+    return true;
+  }
+
   const API = {
     async get(url, params = {}) {
       const qs = new URLSearchParams(params).toString();
       const res = await fetch(`/api/admin${url}${qs ? '?' + qs : ''}`);
+      if (handleAuthFailure(res)) throw new Error('登录状态已失效');
       if (!res.ok) {
         const err = await res.json().catch(() => ({ detail: res.statusText }));
         throw new Error(err.detail || `HTTP ${res.status}`);
@@ -30,6 +41,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
+      if (handleAuthFailure(res)) throw new Error('登录状态已失效');
       if (!res.ok) {
         const err = await res.json().catch(() => ({ detail: res.statusText }));
         throw new Error(err.detail || `HTTP ${res.status}`);
@@ -106,5 +118,14 @@
   }
 
   // ---- Expose ------------------------------------------------------------
-  window.Admin = { API, parseRequest, toast, $, $$, escapeHtml, formatTime };
+  window.Admin = {
+    API,
+    handleAuthFailure,
+    parseRequest,
+    toast,
+    $,
+    $$,
+    escapeHtml,
+    formatTime,
+  };
 })();

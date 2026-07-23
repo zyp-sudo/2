@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { AlertTriangle, Clock3, Filter, Info, Maximize2, RefreshCw, RotateCcw } from "lucide-react";
+import { authFetch } from "../auth";
 import {
   validatePanoramaResponse, ValidationError,
   type ValidatedPanoramaResponse, type ValidatedPanoramaNode, type ValidatedPanoramaEdge,
@@ -86,7 +87,7 @@ export default function RoleCapabilityGraph() {
       if (level !== "all") params.set("level", level);
       if (version !== "all") params.set("version", version);
       const url = params.toString() ? `${API}?${params.toString()}` : API;
-      const res = await fetch(url);
+      const res = await authFetch(url);
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         throw new Error(body.detail || `服务返回 HTTP ${res.status}`);

@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, patch
 
 from fastapi.testclient import TestClient
 
-from app.core.security import get_current_user
+from app.core.security import get_current_user, get_current_user_header_or_cookie
 from app.main import app
 
 
@@ -57,6 +57,7 @@ def _client_with_auth_override(user=None):
     if user is None:
         user = {"user_id": 1, "role": "user"}
     app.dependency_overrides[get_current_user] = lambda: user
+    app.dependency_overrides[get_current_user_header_or_cookie] = lambda: user
     return TestClient(app)
 
 

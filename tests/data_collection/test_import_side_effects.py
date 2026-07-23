@@ -12,12 +12,13 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def _run_in_subprocess(script):
     """Run a short Python script in a subprocess and return stdout, stderr, returncode."""
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
     proc = subprocess.run(
-        [sys.executable, "-c", script],
+        [sys.executable, "-B", "-c", script],
         capture_output=True,
         text=True,
         timeout=30,
-        env={**os.environ},  # copy to avoid mutation
+        env=env,
     )
     return proc.stdout, proc.stderr, proc.returncode
 

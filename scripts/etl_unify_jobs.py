@@ -164,49 +164,10 @@ FIELD_ALIASES = {
     "jobType": ["jobType", "job_type", "employment_type"],
 }
 
-SKILL_ALIASES = {
-    "Java": ["java", "jvm", "spring", "spring boot", "spring cloud"],
-    "Python": ["python", "django", "flask", "fastapi"],
-    "Go": ["go", "golang"],
-    "C++": ["c++", "cpp"],
-    "JavaScript": ["javascript", "typescript", "node.js", "nodejs"],
-    "React": ["react", "next.js", "nextjs"],
-    "Vue": ["vue", "vue.js"],
-    "SQL": ["sql", "mysql", "postgresql", "oracle", "数据库"],
-    "Redis": ["redis", "缓存"],
-    "Kafka": ["kafka", "消息队列"],
-    "Docker": ["docker", "容器"],
-    "Kubernetes": ["kubernetes", "k8s", "云原生"],
-    "Linux": ["linux"],
-    "Microservices": ["microservice", "microservices", "微服务", "分布式"],
-    "DevOps": ["devops", "ci/cd", "自动化部署"],
-    "Big Data": ["大数据", "hadoop", "spark", "flink", "hive"],
-    "Data Warehouse": ["数据仓库", "数仓", "etl"],
-    "Machine Learning": ["机器学习", "machine learning", "tensorflow", "pytorch", "sklearn"],
-    "Deep Learning": ["深度学习", "neural network", "神经网络"],
-    "NLP": ["nlp", "自然语言", "语义分析", "命名实体"],
-    "LLM": ["llm", "大模型", "large language model", "aigc", "生成式ai"],
-    "RAG": ["rag", "检索增强", "知识库问答"],
-    "Vector Search": ["向量检索", "embedding", "vector database", "向量数据库"],
-    "Testing": ["测试", "qa", "automation testing", "自动化测试", "performance testing"],
-    "Security": ["安全", "风控", "攻防", "漏洞", "合规"],
-    "Product": ["产品经理", "product manager", "产品"],
-    "Marketing": ["marketing", "增长", "运营", "seo"],
-    "Design": ["设计", "ui", "ux", "交互", "视觉"],
-    "Excel": ["excel", "vlookup", "pivot"],
-}
-
-CATEGORY_RULES = [
-    ("ai_algorithm", ["大模型", "aigc", "人工智能", "机器学习", "深度学习", "算法", "nlp", "llm", "rag", "模型"]),
-    ("data_engineering", ["大数据", "数据开发", "数据工程", "数据仓库", "数仓", "数据分析", "bi", "etl", "hadoop", "spark", "flink", "hive"]),
-    ("frontend_client", ["前端", "frontend", "front end", "react", "vue", "android", "ios", "web", "移动端", "小程序"]),
-    ("cloud_infra", ["云原生", "云计算", "运维", "sre", "devops", "kubernetes", "k8s", "docker", "linux", "网络架构", "基础架构", "platform engineer"]),
-    ("security", ["安全", "security", "风控", "攻防", "漏洞", "合规"]),
-    ("testing_quality", ["测试", "testing", "qa", "quality assurance", "质量", "自动化测试", "性能测试"]),
-    ("product_operation", ["产品", "运营", "product manager", "project manager", "项目经理", "用户增长", "marketing", "sales"]),
-    ("design", ["设计", "design", "交互", "ui", "ux", "视觉", "用研"]),
-    ("backend_engineering", ["后台", "后端", "backend", "server", "java", "golang", "go", "c++", "分布式", "微服务", "接口"]),
-]
+# NOTE: SKILL_ALIASES and CATEGORY_RULES are maintained exclusively in
+# job_taxonomy.py.  etl_unify_jobs delegates to taxonomy.classify_job(),
+# taxonomy.infer_role(), taxonomy.extract_skills() etc. — do NOT duplicate
+# classification rules here.
 
 
 def now_iso():

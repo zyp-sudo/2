@@ -19,7 +19,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy import text
 
-from app.core.security import get_current_admin, get_current_user
+from app.core.security import get_current_admin_header_or_cookie, get_current_user
 from app.db.session import engine
 from app.schemas.ai import (
     ChatCompletionRequest,
@@ -41,7 +41,7 @@ router = APIRouter(prefix="/api/ai", tags=["ai-hub"])
 
 @router.get("/providers")
 def list_providers(
-    user: dict = Depends(get_current_admin),
+    user: dict = Depends(get_current_admin_header_or_cookie),
     is_active: bool | None = Query(None, description="按启用状态筛选"),
     provider_type: str | None = Query(None, description="按类型筛选"),
     search: str | None = Query(None, description="搜索名称或备注"),
@@ -61,7 +61,7 @@ def list_providers(
 @router.get("/providers/{provider_id}")
 def get_provider(
     provider_id: int,
-    user: dict = Depends(get_current_admin),
+    user: dict = Depends(get_current_admin_header_or_cookie),
 ) -> dict:
     """获取单个供应商详情。"""
     provider = hub.get_provider(provider_id)
@@ -73,7 +73,7 @@ def get_provider(
 @router.post("/providers", status_code=201)
 def create_provider(
     body: ProviderCreate,
-    user: dict = Depends(get_current_admin),
+    user: dict = Depends(get_current_admin_header_or_cookie),
 ) -> dict:
     """新增 AI 供应商。"""
     try:
@@ -86,7 +86,7 @@ def create_provider(
 def update_provider(
     provider_id: int,
     body: ProviderUpdate,
-    user: dict = Depends(get_current_admin),
+    user: dict = Depends(get_current_admin_header_or_cookie),
 ) -> dict:
     """更新 AI 供应商。"""
     result = hub.update_provider(provider_id, body.model_dump(exclude_none=True))
@@ -98,7 +98,7 @@ def update_provider(
 @router.delete("/providers/{provider_id}")
 def delete_provider(
     provider_id: int,
-    user: dict = Depends(get_current_admin),
+    user: dict = Depends(get_current_admin_header_or_cookie),
 ) -> dict:
     """删除 AI 供应商及其所有模型。"""
     ok = hub.delete_provider(provider_id)
@@ -110,7 +110,7 @@ def delete_provider(
 @router.post("/providers/{provider_id}/test")
 def test_provider_connection(
     provider_id: int,
-    user: dict = Depends(get_current_admin),
+    user: dict = Depends(get_current_admin_header_or_cookie),
 ) -> dict:
     """测试供应商连接。"""
     return hub.test_provider_connection(provider_id)
@@ -123,7 +123,7 @@ def test_provider_connection(
 
 @router.get("/models")
 def list_models(
-    user: dict = Depends(get_current_admin),
+    user: dict = Depends(get_current_admin_header_or_cookie),
     provider_id: int | None = Query(None, description="按供应商筛选"),
     model_type: str | None = Query(None, description="按模型类型筛选"),
     is_active: bool | None = Query(None, description="按启用状态筛选"),
@@ -146,7 +146,7 @@ def list_provider_models(
     is_active: bool | None = Query(None),
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=200),
-    user: dict = Depends(get_current_admin),
+    user: dict = Depends(get_current_admin_header_or_cookie),
 ) -> dict:
     """列出某供应商下的模型（需要管理员权限）。"""
     return hub.get_models(
@@ -160,7 +160,7 @@ def list_provider_models(
 @router.get("/models/{model_id}")
 def get_model(
     model_id: int,
-    user: dict = Depends(get_current_admin),
+    user: dict = Depends(get_current_admin_header_or_cookie),
 ) -> dict:
     """获取单个模型详情（需要管理员权限）。"""
     model = hub.get_model(model_id)
@@ -173,7 +173,7 @@ def get_model(
 def create_model(
     provider_id: int,
     body: ModelCreate,
-    user: dict = Depends(get_current_admin),
+    user: dict = Depends(get_current_admin_header_or_cookie),
 ) -> dict:
     """为供应商新增模型（需要管理员权限）。"""
     provider = hub.get_provider(provider_id)
@@ -189,7 +189,7 @@ def create_model(
 def update_model(
     model_id: int,
     body: ModelUpdate,
-    user: dict = Depends(get_current_admin),
+    user: dict = Depends(get_current_admin_header_or_cookie),
 ) -> dict:
     """更新模型（需要管理员权限）。"""
     result = hub.update_model(model_id, body.model_dump(exclude_none=True))
@@ -201,7 +201,7 @@ def update_model(
 @router.delete("/models/{model_id}")
 def delete_model(
     model_id: int,
-    user: dict = Depends(get_current_admin),
+    user: dict = Depends(get_current_admin_header_or_cookie),
 ) -> dict:
     """删除模型（需要管理员权限）。"""
     ok = hub.delete_model(model_id)
@@ -286,6 +286,142 @@ def ai_health() -> dict:
 
 
 # ══════════════════════════════════════════════════════════════════════
+# Resume extraction + candidate evaluation (auth required)
+# ══════════════════════════════════════════════════════════════════════
+
+
+@router.post("/resumes/extract")
+async def ai_resume_extract(
+    body: dict,
+) -> dict:
+    """AI 简历字段提取。
+
+    请求体: { "resumeText": str, "modelId": int | null, "modelName": str | null, "providerId": int | null }
+    返回: { name, skills, years, education, experience, source: "ai" }
+    """
+    from app.services.ai_resume import extract_resume_fields_ai
+
+    resume_text = str(body.get("resumeText", "")).strip()
+    if len(resume_text) < 20:
+        raise HTTPException(status_code=400, detail="简历内容过短，至少需要20字")
+
+    model_id = body.get("modelId")
+    model_name = body.get("modelName")
+    provider_id = body.get("providerId")
+
+    try:
+        raw = await extract_resume_fields_ai(
+            resume_text,
+            model_id=model_id,
+            model_name=model_name,
+            provider_id=provider_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.exception("AI resume extract failed")
+        raise HTTPException(status_code=502, detail=f"AI 简历解析失败: {exc}") from exc
+
+    allowed_edu = ["高中及以下", "专科", "本科", "硕士", "博士"]
+    education = str(raw.get("education", "本科"))
+    if education not in allowed_edu:
+        education = "本科"
+
+    result = {
+        "name": (str(raw.get("name") or "")).strip()[:20],
+        "skills": (raw.get("skills") if isinstance(raw.get("skills"), list) else [])[:8],
+        "years": str(raw.get("years") if isinstance(raw.get("years"), int) else 0),
+        "education": education,
+        "experience": (str(raw.get("experience") or "")).strip()[:400],
+        "source": "ai",
+    }
+    return result
+
+
+@router.post("/evaluate")
+async def ai_evaluate(
+    body: dict,
+) -> dict:
+    """AI 人岗匹配评估。
+
+    请求体: {
+      "resumeText": str, "jobId": str, "jobTitle": str,
+      "jobDescription": str | null, "jobRequirements": str | null,
+      "candidateName": str | null,
+      "modelId": int | null, "modelName": str | null, "providerId": int | null
+    }
+    返回: { score, matchLevel, radar, experienceMatch, skillGaps, highlights, recommendation }
+    """
+    from app.services.ai_resume import evaluate_candidate_ai
+
+    resume_text = str(body.get("resumeText", "")).strip()
+    job_title = str(body.get("jobTitle", "")).strip()
+    job_description = str(body.get("jobDescription", body.get("description", ""))).strip()
+    job_requirements_raw = body.get("jobRequirements", body.get("requirements", ""))
+
+    if len(resume_text) < 30:
+        raise HTTPException(status_code=400, detail="简历内容过短，至少需要30字")
+    if not job_title:
+        raise HTTPException(status_code=400, detail="请提供目标岗位名称")
+
+    # Build requirements string
+    if isinstance(job_requirements_raw, list):
+        job_requirements = "；".join(str(r) for r in job_requirements_raw)
+    else:
+        job_requirements = str(job_requirements_raw or "")
+
+    if not job_requirements:
+        job_requirements = f"具备{job_title}相关经验与技能"
+
+    model_id = body.get("modelId")
+    model_name = body.get("modelName")
+    provider_id = body.get("providerId")
+
+    try:
+        raw = await evaluate_candidate_ai(
+            resume_text,
+            job_title,
+            job_description=job_description or f"负责{job_title}相关工作",
+            job_requirements=job_requirements,
+            model_id=model_id,
+            model_name=model_name,
+            provider_id=provider_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.exception("AI evaluate failed")
+        raise HTTPException(status_code=502, detail=f"AI 评估失败: {exc}") from exc
+
+    def _clamp(v: Any, fallback: int = 50) -> int:
+        n = int(v) if v is not None else fallback
+        return max(0, min(100, n))
+
+    radar = raw.get("radar") or {}
+    exp_match = raw.get("experienceMatch") or {}
+
+    result = {
+        "score": _clamp(raw.get("score"), 50),
+        "matchLevel": str(raw.get("matchLevel", "良好匹配")),
+        "radar": {
+            "technical": _clamp(radar.get("technical"), 50),
+            "experience": _clamp(radar.get("experience"), 50),
+            "collaboration": _clamp(radar.get("collaboration"), 50),
+            "education": _clamp(radar.get("education"), 50),
+            "softSkills": _clamp(radar.get("softSkills"), 50),
+        },
+        "experienceMatch": {
+            "relevance": _clamp(exp_match.get("relevance"), 50),
+            "alignment": _clamp(exp_match.get("alignment"), 50),
+        },
+        "skillGaps": (raw.get("skillGaps") if isinstance(raw.get("skillGaps"), list) else [])[:5],
+        "highlights": (raw.get("highlights") if isinstance(raw.get("highlights"), list) else [])[:5],
+        "recommendation": str(raw.get("recommendation", "")),
+    }
+    return result
+
+
+# ══════════════════════════════════════════════════════════════════════
 # Seed data (auth required — destructive potential)
 # ══════════════════════════════════════════════════════════════════════
 
@@ -349,7 +485,7 @@ _SEED_DATA = [
 
 @router.post("/seed")
 def seed_ai_data(
-    user: dict = Depends(get_current_admin),
+    user: dict = Depends(get_current_admin_header_or_cookie),
 ) -> dict:
     """预置常见 AI 供应商和模型。
 

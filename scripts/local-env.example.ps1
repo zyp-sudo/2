@@ -20,3 +20,26 @@ $env:MATCH_AI_API_KEY = "paste-your-api-key-here"
 $env:MATCH_AI_BASE_URL = "https://api.deepseek.com"
 $env:MATCH_AI_MODEL = "deepseek-chat"
 $env:MATCH_AI_TIMEOUT_SECONDS = "30"
+
+# ---- Email / SMTP (local development) ------------------------------------
+# Use capture mode for local dev — verification codes appear in admin panel only.
+$env:SMTP_ENABLED = "false"
+$env:SMTP_HOST = ""
+$env:SMTP_PORT = "587"
+$env:SMTP_SECURITY = "starttls"
+$env:SMTP_USERNAME = ""
+$env:SMTP_AUTH_SECRET = ""
+$env:SMTP_FROM_EMAIL = "noreply@talentmatch.local"
+$env:SMTP_FROM_NAME = "TalentMatch"
+$env:SMTP_REPLY_TO = ""
+$env:SMTP_TIMEOUT_SECONDS = "10"
+$env:EMAIL_DELIVERY_MODE = "capture"
+
+# Auth encryption — dev defaults work locally, production MUST override
+$env:AUTH_ENCRYPTION_KEY = ""
+$env:EMAIL_CODE_PEPPER = ""
+
+# Verification code TTL settings
+$env:EMAIL_CODE_TTL_SECONDS = "600"
+$env:EMAIL_CODE_RESEND_SECONDS = "60"
+$env:EMAIL_CODE_MAX_ATTEMPTS = "5"

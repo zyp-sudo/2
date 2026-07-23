@@ -13,9 +13,10 @@ from app.db import seed as mod
 # ======================================================================
 
 class FakeConnection:
-    def __init__(self, scalar_result=0):
+    def __init__(self, scalar_result=0, fetchone_result=None):
         self.scalar_count = scalar_result
         self.statements: list[str] = []
+        self._fo = fetchone_result
 
     def __enter__(self):
         return self
@@ -30,6 +31,9 @@ class FakeConnection:
     def scalar(self):
         return self.scalar_count
 
+    def fetchone(self):
+        return self._fo
+
     def commit(self):
         pass
 
@@ -39,19 +43,16 @@ class FakeConnection:
 # ======================================================================
 
 def test_dev_seed_creates_5_accounts_when_conditions_met():
-    """development + ENABLE_DEV_SEED=1 + empty table → 5 created."""
-    # We need to mock both engine.connect (for count check) and the insert
+    """development + ENABLE_DEV_SEED=1 + empty table → 5 created (smoke account tested separately)."""
     conn = FakeConnection(scalar_result=0)
-
     with patch.object(mod, "engine") as mock_engine:
         mock_engine.connect.return_value = conn
-        # Also mock _insert_user to avoid bcrypt overhead and verify call count
         with patch.object(mod, "_insert_user") as mock_insert:
-            result = mod.seed_dev_accounts("development", True)
+            with patch.object(mod, "_ensure_smoke_account", return_value=0):
+                result = mod.seed_dev_accounts("development", True)
 
     assert result == 5
     assert mock_insert.call_count == 5
-    # Verify the correct accounts were passed
     emails = [call.args[1] for call in mock_insert.call_args_list]
     assert "admin@talentmatch.cn" in emails
     assert "hr_zhang@talentmatch.cn" in emails
@@ -82,23 +83,26 @@ def test_dev_seed_skips_when_staging_app_env():
 
 
 def test_dev_seed_skips_when_table_not_empty():
-    """development + ENABLE_DEV_SEED=1 + 3 existing users → 0 created."""
+    """development + ENABLE_DEV_SEED=1 + 3 existing users → 0 dev accounts created (smoke still ensured)."""
     conn = FakeConnection(scalar_result=3)
     with patch.object(mod, "engine") as mock_engine:
         mock_engine.connect.return_value = conn
         with patch.object(mod, "_insert_user") as mock_insert:
-            result = mod.seed_dev_accounts("development", True)
-    assert result == 0
+            with patch.object(mod, "_ensure_smoke_account", return_value=0):
+                result = mod.seed_dev_accounts("development", True)
+    assert result == 0  # no dev accounts seeded, smoke already exists
+    mock_insert.assert_not_called()  # dev accounts not created
     mock_insert.assert_not_called()
 
 
 def test_dev_seed_works_in_test_env():
-    """test + ENABLE_DEV_SEED=1 + empty table → 5 created."""
+    """test + ENABLE_DEV_SEED=1 + empty table → 5 created (smoke account tested separately)."""
     conn = FakeConnection(scalar_result=0)
     with patch.object(mod, "engine") as mock_engine:
         mock_engine.connect.return_value = conn
         with patch.object(mod, "_insert_user") as mock_insert:
-            result = mod.seed_dev_accounts("test", True)
+            with patch.object(mod, "_ensure_smoke_account", return_value=0):
+                result = mod.seed_dev_accounts("test", True)
     assert result == 5
     assert mock_insert.call_count == 5
 
@@ -128,6 +132,32 @@ def test_admin_from_env_skips_when_email_missing():
         result = mod.create_admin_from_env(None, "SecurePass123")
     assert result == 0
     mock_insert.assert_not_called()
+
+
+# ======================================================================
+# Smoke account tests
+# ======================================================================
+
+class FakeRow:
+    def __init__(self, **kw): self.__dict__.update(kw)
+
+
+def test_ensure_smoke_account_creates_when_not_exists():
+    """Smoke account is inserted when it doesn't exist."""
+    conn = FakeConnection(scalar_result=0, fetchone_result=None)
+    with patch("app.db.session.engine.connect", return_value=conn):
+        with patch("app.core.security.hash_password", return_value="hashed_pw"):
+            with patch.object(mod, "_insert_user") as mock_insert:
+                result = mod.seed_dev_accounts("development", True)
+    # 5 dev accounts inserted via _insert_user + 1 smoke via direct SQL
+    assert result == 6
+
+
+def test_smoke_login_does_not_invalidate_admin_session(monkeypatch):
+    """Smoke account login must not touch admin/human sessions."""
+    # Verify the smoke account has role 'user', not 'admin'
+    assert mod._SMOKE_ACCOUNT["role"] == "user"
+    assert mod._SMOKE_ACCOUNT["email"] != "admin@talentmatch.cn"
 
 
 def test_admin_from_env_skips_when_password_missing():

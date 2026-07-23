@@ -225,3 +225,162 @@ def ensure_demo_jobs_schema() -> None:
             logger.info("Seeded 10 demo homepage jobs")
         else:
             logger.info("Demo homepage jobs already present (%d rows)", count)
+
+
+# ======================================================================
+# Email settings — singleton config table
+# ======================================================================
+
+_EMAIL_SETTINGS_DDL = """
+CREATE TABLE IF NOT EXISTS email_settings (
+    id INT PRIMARY KEY DEFAULT 1 COMMENT 'Singleton row id (always 1)',
+    enabled BOOLEAN NOT NULL DEFAULT FALSE COMMENT 'SMTP 是否启用',
+    smtp_host VARCHAR(255) NOT NULL DEFAULT '' COMMENT 'SMTP 服务器地址',
+    smtp_port INT NOT NULL DEFAULT 587 COMMENT 'SMTP 端口',
+    smtp_security VARCHAR(20) NOT NULL DEFAULT 'starttls' COMMENT 'ssl | starttls',
+    smtp_username VARCHAR(255) NOT NULL DEFAULT '' COMMENT 'SMTP 登录用户名',
+    smtp_auth_secret_encrypted TEXT NULL COMMENT 'Fernet 加密后的邮箱授权码',
+    from_email VARCHAR(255) NOT NULL DEFAULT '' COMMENT '发件邮箱地址',
+    from_name VARCHAR(120) NOT NULL DEFAULT 'TalentMatch' COMMENT '发件人显示名称',
+    reply_to VARCHAR(255) NOT NULL DEFAULT '' COMMENT '回复地址',
+    timeout_seconds INT NOT NULL DEFAULT 10 COMMENT 'SMTP 连接超时（秒）',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    updated_by VARCHAR(120) NULL COMMENT '最近修改人',
+    CONSTRAINT chk_email_settings_id CHECK (id = 1)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='邮件服务配置（单例表）';
+"""
+
+# ======================================================================
+# Auth email verification codes
+# ======================================================================
+
+_AUTH_EMAIL_CODES_DDL = """
+CREATE TABLE IF NOT EXISTS auth_email_codes (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '记录ID',
+    email VARCHAR(255) NOT NULL COMMENT '目标邮箱（标准化后）',
+    purpose VARCHAR(32) NOT NULL COMMENT '用途: register | password_reset',
+    code_hash VARCHAR(128) NOT NULL COMMENT 'HMAC-SHA256 验证码摘要',
+    code_ciphertext TEXT NULL COMMENT 'Fernet 加密的验证码密文（管理员可解密查看）',
+    status VARCHAR(32) NOT NULL DEFAULT 'pending'
+        COMMENT '状态: pending | sent | consumed | expired | superseded | send_failed',
+    attempt_count INT NOT NULL DEFAULT 0 COMMENT '已校验尝试次数',
+    max_attempts INT NOT NULL DEFAULT 5 COMMENT '最大允许校验次数',
+    requested_ip_hash VARCHAR(128) NULL COMMENT '请求IP的HMAC哈希',
+    expires_at DATETIME NOT NULL COMMENT '过期时间',
+    sent_at DATETIME NULL COMMENT '实际发送时间',
+    consumed_at DATETIME NULL COMMENT '消费时间',
+    last_attempt_at DATETIME NULL COMMENT '最近一次校验尝试时间',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    INDEX idx_aec_email_purpose (email, purpose),
+    INDEX idx_aec_status (status),
+    INDEX idx_aec_expires_at (expires_at),
+    INDEX idx_aec_requested_ip_hash (requested_ip_hash),
+    INDEX idx_aec_email_purpose_status (email, purpose, status),
+    INDEX idx_aec_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='邮箱验证码表';
+"""
+
+# Add email_verified_at column to users (MySQL 5.7 does not support ADD COLUMN IF NOT EXISTS)
+_AUTH_USERS_EMAIL_VERIFIED_DDL = """
+ALTER TABLE users ADD COLUMN
+    email_verified_at DATETIME NULL COMMENT '邮箱验证时间'
+"""
+
+# Add delivery_mode column to email_settings
+_AUTH_EMAIL_SETTINGS_DELIVERY_MODE_DDL = """
+ALTER TABLE email_settings ADD COLUMN
+    delivery_mode VARCHAR(20) NOT NULL DEFAULT 'smtp' COMMENT 'smtp | capture'
+"""
+
+
+def ensure_auth_email_schema() -> None:
+    """Create email_settings and auth_email_codes tables; add email_verified_at
+    column to users table if missing.  Idempotent — safe to call on every startup."""
+    with engine.connect() as conn:
+        # 1 — Email settings singleton table
+        conn.execute(text(_EMAIL_SETTINGS_DDL))
+        conn.commit()
+
+        # 1b — Add delivery_mode column if missing (migration from older schema)
+        try:
+            existing_settings = {
+                r[0]
+                for r in conn.execute(
+                    text(
+                        "SELECT COLUMN_NAME FROM information_schema.columns "
+                        "WHERE table_schema = DATABASE() AND table_name = 'email_settings'"
+                    )
+                ).fetchall()
+            }
+            if "delivery_mode" not in existing_settings:
+                conn.execute(text(_AUTH_EMAIL_SETTINGS_DELIVERY_MODE_DDL))
+                conn.commit()
+                logger.info("Added column email_settings.delivery_mode")
+        except Exception:
+            logger.exception("Failed to add delivery_mode column (may already exist)")
+
+        # Ensure the singleton row exists (INSERT IGNORE)
+        conn.execute(
+            text(
+                "INSERT IGNORE INTO email_settings (id, enabled) VALUES (1, FALSE)"
+            )
+        )
+        conn.commit()
+
+        # 2 — Auth email codes table
+        conn.execute(text(_AUTH_EMAIL_CODES_DDL))
+        conn.commit()
+
+        # 3 — email_verified_at column on users
+        try:
+            existing_users = {
+                r[0]
+                for r in conn.execute(
+                    text(
+                        "SELECT COLUMN_NAME FROM information_schema.columns "
+                        "WHERE table_schema = DATABASE() AND table_name = 'users'"
+                    )
+                ).fetchall()
+            }
+            if "email_verified_at" not in existing_users:
+                conn.execute(text(_AUTH_USERS_EMAIL_VERIFIED_DDL))
+                conn.commit()
+                logger.info("Added column users.email_verified_at")
+        except Exception:
+            logger.exception("Failed to add email_verified_at column (may already exist)")
+
+    logger.info("Auth email schema migration complete")
+
+
+# ======================================================================
+# Security audit log table
+# ======================================================================
+
+_SECURITY_AUDIT_LOG_DDL = """
+CREATE TABLE IF NOT EXISTS security_audit_log (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '审计记录ID',
+    admin_id BIGINT NULL COMMENT '操作管理员ID',
+    admin_name VARCHAR(120) NULL COMMENT '操作管理员姓名',
+    action VARCHAR(64) NOT NULL COMMENT '动作类型',
+    target_type VARCHAR(64) NULL COMMENT '目标类型',
+    target_id BIGINT NULL COMMENT '目标ID',
+    target_masked VARCHAR(255) NULL COMMENT '目标脱敏标识',
+    result VARCHAR(32) NOT NULL DEFAULT 'success' COMMENT '结果: success | failure',
+    detail TEXT NULL COMMENT '审计详情（不含secret/code）',
+    ip_address_hash VARCHAR(128) NULL COMMENT '操作IP哈希',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '操作时间',
+    INDEX idx_sal_action (action),
+    INDEX idx_sal_admin_id (admin_id),
+    INDEX idx_sal_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='安全审计日志';
+"""
+
+
+def ensure_security_audit_schema() -> None:
+    """Create security_audit_log table if missing."""
+    with engine.connect() as conn:
+        conn.execute(text(_SECURITY_AUDIT_LOG_DDL))
+        conn.commit()
+    logger.info("Security audit schema migration complete")

@@ -17,6 +17,16 @@ class MySQLJobRepository:
         with self.engine.connect() as connection:
             return connection.execute(text("SELECT 1")).scalar_one() == 1
 
+    def count(self, table: str) -> int:
+        """Return row count for a table.  Table name is validated against a
+        safe list to prevent SQL injection."""
+        allowed = {"job_postings", "job_skill_evidence", "kg_nodes", "kg_edges",
+                   "skill_trends", "users", "demo_homepage_jobs"}
+        if table not in allowed:
+            raise ValueError(f"table not allowed: {table}")
+        with self.engine.connect() as connection:
+            return connection.execute(text(f"SELECT COUNT(*) FROM {table}")).scalar_one()
+
     def jobs(self, role_limit: int = 100) -> list[dict[str, Any]]:
         statement = text(
             """
@@ -153,6 +163,16 @@ class Neo4jGraphRepository:
     def ping(self) -> bool:
         self.driver.verify_connectivity()
         return True
+
+    def count_nodes(self) -> int:
+        with self.session() as session:
+            record = session.run("MATCH (n) RETURN count(n) AS cnt").single()
+            return record["cnt"] if record else 0
+
+    def count_edges(self) -> int:
+        with self.session() as session:
+            record = session.run("MATCH ()-[r]->() RETURN count(r) AS cnt").single()
+            return record["cnt"] if record else 0
 
     @contextmanager
     def session(self) -> Iterator[Any]:

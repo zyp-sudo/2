@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>管理后台登录 — {{ app_name }}</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0d0d14;
+      --card: rgba(28, 28, 38, .88);
+      --border: rgba(202, 190, 255, .2);
+      --text: #e8e5ee;
+      --muted: #9b96aa;
+      --accent: #cabeff;
+      --danger: #ff8994;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      padding: 24px; color: var(--text);
+      font-family: Inter, "Microsoft YaHei", system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 18% 18%, rgba(124, 92, 255, .18), transparent 34%),
+        radial-gradient(circle at 82% 72%, rgba(52, 211, 153, .08), transparent 30%),
+        var(--bg);
+    }
+    .login-card {
+      width: min(430px, 100%); padding: 34px;
+      border: 1px solid var(--border); border-radius: 18px;
+      background: var(--card); box-shadow: 0 24px 80px rgba(0,0,0,.4);
+      backdrop-filter: blur(18px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
+    .brand-mark {
+      width: 42px; height: 42px; display: grid; place-items: center;
+      border-radius: 12px; color: #17131f; font-weight: 800;
+      background: linear-gradient(135deg, var(--accent), #8ee7df);
+    }
+    h1 { margin: 0; font-size: 21px; }
+    .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    label { display: block; margin: 16px 0 7px; color: var(--muted); font-size: 13px; }
+    input {
+      width: 100%; padding: 12px 13px; border: 1px solid var(--border);
+      border-radius: 9px; background: rgba(8,8,14,.65); color: var(--text);
+      font: inherit; outline: none;
+    }
+    input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(202,190,255,.1); }
+    button {
+      width: 100%; margin-top: 22px; padding: 12px; border: 0;
+      border-radius: 9px; cursor: pointer; font: inherit; font-weight: 700;
+      color: #17131f; background: linear-gradient(135deg, var(--accent), #a9e3df);
+    }
+    button:disabled { cursor: wait; opacity: .65; }
+    .message {
+      display: none; margin-top: 16px; padding: 10px 12px; border-radius: 8px;
+      color: var(--danger); background: rgba(240,98,110,.1);
+      border: 1px solid rgba(240,98,110,.25); font-size: 13px;
+    }
+    .hint { margin-top: 22px; color: var(--muted); font-size: 12px; text-align: center; }
+    .hint a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <main class="login-card">
+    <div class="brand">
+      <div class="brand-mark">TM</div>
+      <div>
+        <h1>管理后台登录</h1>
+        <p class="subtitle">{{ app_name }}</p>
+      </div>
+    </div>
+
+    <form id="admin-login-form">
+      <label for="email">管理员邮箱</label>
+      <input id="email" name="email" type="email" autocomplete="username" required autofocus/>
+
+      <label for="password">密码</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required/>
+
+      <button id="submit-button" type="submit">登录管理后台</button>
+      <div class="message" id="message" role="alert"></div>
+    </form>
+
+    <p class="hint"><a href="/">返回系统首页</a></p>
+  </main>
+
+  <script>
+    const nextUrl = {{ next_url | tojson }};
+    const reason = {{ reason | tojson }};
+    const form = document.getElementById('admin-login-form');
+    const button = document.getElementById('submit-button');
+    const message = document.getElementById('message');
+
+    function showError(text) {
+      message.textContent = text;
+      message.style.display = 'block';
+    }
+
+    if (reason === 'forbidden') {
+      showError('当前账号不是管理员，请使用管理员账号登录。');
+    } else if (reason === 'required') {
+      showError('请先登录管理后台。');
+    } else if (reason === 'expired') {
+      showError('登录已过期，请重新登录。');
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      message.style.display = 'none';
+      button.disabled = true;
+      button.textContent = '登录中…';
+      try {
+        const response = await fetch('/api/auth/login', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: document.getElementById('email').value.trim(),
+            password: document.getElementById('password').value,
+          }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data.detail || data.error || `登录失败（HTTP ${response.status}）`);
+        }
+        if (!data.user || data.user.role !== 'admin') {
+          await fetch('/api/auth/logout', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: data.token ? { Authorization: `Bearer ${data.token}` } : {},
+          }).catch(() => {});
+          throw new Error('该账号没有管理员权限。');
+        }
+        window.location.replace(nextUrl);
+      } catch (error) {
+        showError(error.message || '登录失败，请稍后重试。');
+      } finally {
+        button.disabled = false;
+        button.textContent = '登录管理后台';
+      }
+    });
+  </script>
+</body>
+</html>

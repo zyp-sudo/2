@@ -1,7 +1,9 @@
 package com.xh202621;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -10,6 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 public class KnowledgeService {
     private static final Map<String, String> CORE_CHINESE_ROLES = Map.ofEntries(
@@ -36,24 +39,30 @@ public class KnowledgeService {
     private final List<Map<String, String>> resumeRows;
     private final Map<String, List<String>> aliasesBySkill;
 
-    // Cached CSV data — loaded once on startup, never re-read
-    private final List<Map<String, String>> kgNodes;
-    private final List<Map<String, String>> kgEdges;
-    private final List<Map<String, String>> skillTrends;
-    private final List<Map<String, String>> roleAliases;
-    private final List<Map<String, String>> graphVersions;
-    private final List<Map<String, String>> unifiedJobs;
-    private final List<Map<String, String>> unifiedJobSkills;
-    private final List<Map<String, String>> qualityReport;
-    private final List<Map<String, String>> sourceRegistry;
-    private final List<Map<String, String>> collectedJobs;
-    private final List<Map<String, String>> collectedSources;
+    // Cached CSV data — reloadable via refresh()
+    private volatile List<Map<String, String>> kgNodes;
+    private volatile List<Map<String, String>> kgEdges;
+    private volatile List<Map<String, String>> skillTrends;
+    private volatile List<Map<String, String>> roleAliases;
+    private volatile List<Map<String, String>> graphVersions;
+    private volatile List<Map<String, String>> unifiedJobs;
+    private volatile List<Map<String, String>> unifiedJobSkills;
+    private volatile List<Map<String, String>> qualityReport;
+    private volatile List<Map<String, String>> sourceRegistry;
+    private volatile List<Map<String, String>> collectedJobs;
+    private volatile List<Map<String, String>> collectedSources;
+
+    // File-modification tracking for auto-reload
+    private volatile FileTime lastTrendMtime = FileTime.fromMillis(0);
+    private volatile FileTime lastAliasMtime = FileTime.fromMillis(0);
+    private volatile String cachedDatasetVersion = "";
+    private final ReentrantReadWriteLock reloadLock = new ReentrantReadWriteLock();
 
     // Pre-computed derived data
-    private final List<Map<String, Object>> cachedJobList;
-    private final Map<String, Object> cachedGraph;
-    private final Map<String, Object> cachedSamples;
-    private final Map<String, Object> cachedEtlSummary;
+    private volatile List<Map<String, Object>> cachedJobList;
+    private volatile Map<String, Object> cachedGraph;
+    private volatile Map<String, Object> cachedSamples;
+    private volatile Map<String, Object> cachedEtlSummary;
 
     public KnowledgeService() {
         this(Path.of("data"));
@@ -69,7 +78,17 @@ public class KnowledgeService {
         this.resumeRows = CsvTable.read(dataDir.resolve("resume_samples.csv"));
         this.aliasesBySkill = loadAliases();
 
-        // Pre-load all CSV files that were previously read on every request
+        // Pre-load all KG/ETL CSV files
+        loadKgCsvs();
+
+        // Pre-compute expensive derived data once
+        this.cachedJobList = buildJobList();
+        this.cachedGraph = buildGraph();
+        this.cachedSamples = buildSamples();
+        this.cachedEtlSummary = buildEtlSummary();
+    }
+
+    private void loadKgCsvs() {
         this.kgNodes = CsvTable.read(dataDir.resolve("kg/nodes.csv"));
         this.kgEdges = CsvTable.read(dataDir.resolve("kg/edges.csv"));
         this.skillTrends = CsvTable.read(dataDir.resolve("kg/skill_trends.csv"));
@@ -82,11 +101,98 @@ public class KnowledgeService {
         this.collectedJobs = CsvTable.read(dataDir.resolve("collected_jobs.csv"));
         this.collectedSources = CsvTable.read(dataDir.resolve("collected_sources.csv"));
 
-        // Pre-compute expensive derived data once
-        this.cachedJobList = buildJobList();
-        this.cachedGraph = buildGraph();
-        this.cachedSamples = buildSamples();
-        this.cachedEtlSummary = buildEtlSummary();
+        // Track file modification times for auto-reload
+        Path trendPath = dataDir.resolve("kg/skill_trends.csv");
+        Path aliasPath = dataDir.resolve("kg/role_aliases.csv");
+        Path manifestPath = dataDir.resolve("kg/kg_manifest.json");
+        try {
+            this.lastTrendMtime = Files.getLastModifiedTime(trendPath);
+            this.lastAliasMtime = Files.getLastModifiedTime(aliasPath);
+            if (Files.exists(manifestPath)) {
+                String raw = Files.readString(manifestPath);
+                this.cachedDatasetVersion = extractJsonString(raw, "input_hash");
+                if (cachedDatasetVersion.isEmpty()) {
+                    this.cachedDatasetVersion = extractJsonString(raw, "generated_at");
+                }
+            }
+        } catch (IOException ignored) {
+            // Keep defaults — reload will still work on explicit refresh
+        }
+    }
+
+    /** Reload KG CSV data if files have been modified since last load. */
+    public void reloadIfStale() {
+        Path trendPath = dataDir.resolve("kg/skill_trends.csv");
+        Path aliasPath = dataDir.resolve("kg/role_aliases.csv");
+        try {
+            FileTime trendMtime = Files.getLastModifiedTime(trendPath);
+            FileTime aliasMtime = Files.getLastModifiedTime(aliasPath);
+            if (trendMtime.compareTo(lastTrendMtime) > 0 || aliasMtime.compareTo(lastAliasMtime) > 0) {
+                reloadLock.writeLock().lock();
+                try {
+                    loadKgCsvs();
+                    this.cachedEtlSummary = buildEtlSummary();
+                } finally {
+                    reloadLock.writeLock().unlock();
+                }
+            }
+        } catch (IOException ignored) {
+            // Keep existing data
+        }
+    }
+
+    /** Force a full reload of KG CSV data (for refresh=1 requests). */
+    public Map<String, Object> refresh() {
+        reloadLock.writeLock().lock();
+        try {
+            loadKgCsvs();
+            this.cachedEtlSummary = buildEtlSummary();
+        } finally {
+            reloadLock.writeLock().unlock();
+        }
+        return Map.of("refreshed", true, "datasetVersion", cachedDatasetVersion);
+    }
+
+    public String datasetVersion() {
+        reloadIfStale();
+        return cachedDatasetVersion;
+    }
+
+    /** Data-generation timestamp from kg_manifest.json. */
+    public String kgGeneratedAt() {
+        reloadIfStale();
+        Path manifestPath = dataDir.resolve("kg/kg_manifest.json");
+        try {
+            if (Files.exists(manifestPath)) {
+                String raw = Files.readString(manifestPath);
+                return extractJsonString(raw, "generated_at");
+            }
+        } catch (IOException ignored) { }
+        return "";
+    }
+
+    // ── Skill selection thresholds ──────────────────────────────────────
+    /** Minimum distinct evidence jobs for a skill to appear in trends. */
+    private static final int MIN_EVIDENCE_JOBS = 2;
+
+    /** Minimum distinct months a skill must appear in to be included. */
+    private static final int MIN_SKILL_MONTHS = 2;
+
+    /** Maximum skills to return per role. */
+    private static final int MAX_SKILLS_PER_ROLE = 20;
+
+    private static String extractJsonString(String json, String key) {
+        // Minimal JSON string extractor — avoids pulling in a full JSON library
+        String search = "\"" + key + "\"";
+        int idx = json.indexOf(search);
+        if (idx < 0) return "";
+        int colon = json.indexOf(":", idx + search.length());
+        if (colon < 0) return "";
+        int start = json.indexOf("\"", colon + 1);
+        if (start < 0) return "";
+        int end = json.indexOf("\"", start + 1);
+        if (end < 0) return "";
+        return json.substring(start + 1, end);
     }
 
     public List<Map<String, Object>> jobs() {
@@ -159,43 +265,128 @@ public class KnowledgeService {
     }
 
     public Map<String, Object> evolution(String jobId) {
+        reloadIfStale();
+        final String dataGeneratedAt = kgGeneratedAt();
+        final String servedAt = java.time.OffsetDateTime.now(java.time.ZoneOffset.ofHours(8))
+                .format(java.time.format.DateTimeFormatter.ISO_OFFSET_DATE_TIME);
+
         if (!skillTrends.isEmpty()) {
-            String roleId = jobId;
-            if (roleId == null || roleId.isBlank()) {
-                roleId = "java-backend-engineer";
+            // Validate: null/blank defaults to first available core role
+            String effectiveRoleId = (jobId == null || jobId.isBlank())
+                    ? "java-backend-engineer" : jobId;
+
+            // ── Resolve canonical role: trust role_id in trend data first ──
+            // canonicalRoleIdForRequest checks if the requested ID appears as a
+            // role_id in skillTrends; if found, it returns the canonical form.
+            String canonicalId = resolveCanonicalRoleId(effectiveRoleId);
+
+            // ── Check if this is a recognized core role ──
+            boolean isCoreRole = isCoreChineseRoleId(canonicalId);
+
+            if (!isCoreRole) {
+                // Not a recognized tech role — return empty with explanation
+                return map(
+                        "jobId", canonicalId,
+                        "title", "非技术岗位 · 无趋势数据",
+                        "summary", "该岗位未匹配到技术规范岗位，无法提供技能趋势。",
+                        "maxDemand", 0,
+                        "seriesCount", 0,
+                        "rawSeriesCount", 0,
+                        "mergedAliasCount", 0,
+                        "roleCount", trendRoleCount(),
+                        "roleOptions", trendRoleOptions(null),
+                        "series", List.of(),
+                        "generatedAt", dataGeneratedAt,
+                    "servedAt", servedAt,
+                        "datasetVersion", cachedDatasetVersion,
+                        "dataSource", "kg/skill_trends.csv",
+                        "isEmpty", true,
+                        "emptyReason", "该岗位ID (" + canonicalId + ") 不在技术规范岗位中，技能趋势只对技术岗位提供数据。"
+                );
             }
-            String requestedRoleId = canonicalRoleIdForRequest(roleId);
-            if (!isCoreChineseRoleId(requestedRoleId)) {
-                requestedRoleId = defaultChineseRoleId();
-            }
-            final String selectedRequestRoleId = requestedRoleId;
+
+            // ── Select rows by canonical role_id (primary key: role_id field) ──
+            final String selectedRoleId = canonicalId;
             List<Map<String, String>> selectedRows = new ArrayList<>(skillTrends.stream()
-                    .filter(row -> selectedRequestRoleId.equals(canonicalRoleIdForTrend(row)))
+                    .filter(row -> selectedRoleId.equals(row.get("role_id")))
                     .toList());
+
             if (selectedRows.isEmpty()) {
-                roleId = defaultChineseRoleId();
-                final String fallbackRoleId = roleId;
-                selectedRows = new ArrayList<>(skillTrends.stream()
-                        .filter(row -> fallbackRoleId.equals(canonicalRoleIdForTrend(row)))
-                        .toList());
-            } else {
-                roleId = requestedRoleId;
+                // Legitimate tech role with no trend data yet
+                return map(
+                        "jobId", selectedRoleId,
+                        "title", canonicalRoleLabel(selectedRoleId) + " 能力演化",
+                        "summary", "该岗位当前无技能趋势数据。",
+                        "maxDemand", 0,
+                        "seriesCount", 0,
+                        "rawSeriesCount", 0,
+                        "mergedAliasCount", 0,
+                        "roleCount", trendRoleCount(),
+                        "roleOptions", trendRoleOptions(selectedRoleId),
+                        "series", List.of(),
+                        "generatedAt", dataGeneratedAt,
+                    "servedAt", servedAt,
+                        "datasetVersion", cachedDatasetVersion,
+                        "dataSource", "kg/skill_trends.csv",
+                        "isEmpty", true,
+                        "emptyReason", "技术岗位 " + canonicalRoleLabel(selectedRoleId) + " 暂无趋势记录。"
+                );
             }
-            final String selectedRoleId = roleId;
+
+            // ── Merge and sort ──
             List<Map<String, Object>> mergedRows = mergeTrendRows(selectedRows);
             mergedRows.sort((a, b) -> {
                 int byPeriod = String.valueOf(b.getOrDefault("period", "")).compareTo(String.valueOf(a.getOrDefault("period", "")));
-                if (byPeriod != 0) {
-                    return byPeriod;
-                }
+                if (byPeriod != 0) return byPeriod;
                 return Integer.compare(asInt(b.get("demand")), asInt(a.get("demand")));
             });
+
+            // ── Select skills by evidence quality, not raw demand ──
+            // Each skill must: ① appear in ≥2 distinct jobs (evidence),
+            // ② span ≥2 distinct months, ③ rank by (evidence × months)
+            Map<String, Integer> skillTotalEvidence = new LinkedHashMap<>();
+            Map<String, Integer> skillTotalDemand = new LinkedHashMap<>();
+            Map<String, Set<String>> skillMonths = new LinkedHashMap<>();
+            for (Map<String, Object> row : mergedRows) {
+                String skill = String.valueOf(row.getOrDefault("skill", ""));
+                String period = String.valueOf(row.getOrDefault("period", ""));
+                int ev = asInt(row.getOrDefault("evidenceCount", row.get("evidence_count")));
+                skillTotalEvidence.merge(skill, ev, Integer::sum);
+                skillTotalDemand.merge(skill, asInt(row.get("demand")), Integer::sum);
+                skillMonths.computeIfAbsent(skill, k -> new LinkedHashSet<>()).add(period);
+            }
+            // Composite: evidence * sqrt(months) — evidence counts more than months
+            record SkillScore(String skill, int evidence, int months, int demand) {}
+            List<SkillScore> scored = new ArrayList<>();
+            for (String skill : skillTotalEvidence.keySet()) {
+                int ev = skillTotalEvidence.getOrDefault(skill, 0);
+                int mths = skillMonths.getOrDefault(skill, Set.of()).size();
+                int dm = skillTotalDemand.getOrDefault(skill, 0);
+                // Gate: at least MIN_EVIDENCE_JOBS evidence AND MIN_SKILL_MONTHS months
+                if (ev >= MIN_EVIDENCE_JOBS && mths >= MIN_SKILL_MONTHS) {
+                    scored.add(new SkillScore(skill, ev, mths, dm));
+                }
+            }
+            scored.sort((a, b) -> {
+                // Primary: evidence count; secondary: months; tiebreak: demand
+                int cmp = Integer.compare(b.evidence(), a.evidence());
+                if (cmp != 0) return cmp;
+                cmp = Integer.compare(b.months(), a.months());
+                if (cmp != 0) return cmp;
+                return Integer.compare(b.demand(), a.demand());
+            });
+            Set<String> topSkills = scored.stream()
+                    .limit(MAX_SKILLS_PER_ROLE)
+                    .map(SkillScore::skill)
+                    .collect(LinkedHashSet::new, LinkedHashSet::add, LinkedHashSet::addAll);
+
             final int maxDemand = mergedRows.stream()
                     .mapToInt(row -> asInt(row.get("demand")))
                     .max()
                     .orElse(0);
+
             List<Map<String, Object>> autoSeries = mergedRows.stream()
-                    .limit(300)
+                    .filter(row -> topSkills.contains(String.valueOf(row.getOrDefault("skill", ""))))
                     .map(row -> {
                         int demand = asInt(row.get("demand"));
                         int heatIndex = maxDemand == 0 ? 0 : Math.max(4, Math.round(demand * 100f / maxDemand));
@@ -205,25 +396,33 @@ public class KnowledgeService {
                             "dimension", row.get("dimension"),
                             "demand", demand,
                             "sourceCount", asInt(row.get("sourceCount")),
+                            "evidenceCount", asInt(row.getOrDefault("evidenceCount", row.get("evidence_count"))),
                             "heatIndex", heatIndex
                         );
                     })
                     .toList();
+
             String title = canonicalRoleLabel(selectedRoleId);
             return map(
                     "jobId", selectedRoleId,
                     "title", title + " 能力演化",
-                    "summary", "已按中文规范岗位合并同义来源；需求为合并后的原始证据次数，热度按当前岗位组最大需求归一。",
+                    "summary", "按规范岗位聚合技能需求趋势；需求为合并后的原始证据次数，热度按当前岗位组最大需求归一。",
                     "maxDemand", maxDemand,
-                    "seriesCount", mergedRows.size(),
+                    "seriesCount", autoSeries.size(),
                     "rawSeriesCount", selectedRows.size(),
                     "mergedAliasCount", uniqueRoleCount(selectedRows),
                     "roleCount", trendRoleCount(),
                     "roleOptions", trendRoleOptions(selectedRoleId),
-                    "series", autoSeries
+                    "series", autoSeries,
+                    "generatedAt", dataGeneratedAt,
+                    "servedAt", servedAt,
+                    "datasetVersion", cachedDatasetVersion,
+                    "dataSource", "kg/skill_trends.csv",
+                    "isEmpty", false
             );
         }
 
+        // Fallback: evolution.csv legacy data — no silent role substitution
         List<Map<String, Object>> series = new ArrayList<>();
         for (Map<String, String> row : evolutionRows) {
             if (row.get("jobId").equals(jobId)) {
@@ -234,13 +433,10 @@ public class KnowledgeService {
                 ));
             }
         }
-        if (series.isEmpty() && !jobRows.isEmpty()) {
-            return evolution(jobRows.get(0).get("id"));
-        }
         return map(
                 "jobId", jobId,
                 "title", jobName(jobId) + "能力演化",
-                "summary", "基于 data/evolution.csv 的时间序列样本 当前用于展示岗位技能需求变化趋势。",
+                "summary", "基于 data/evolution.csv 的时间序列样本。",
                 "roleOptions", jobRows.stream()
                         .map(row -> map(
                                 "roleId", row.get("id"),
@@ -249,15 +445,49 @@ public class KnowledgeService {
                                 "selected", row.get("id").equals(jobId)
                         ))
                         .toList(),
-                "series", series
+                "series", series,
+                "generatedAt", kgGeneratedAt(),
+                "datasetVersion", "",
+                "dataSource", "data/evolution.csv",
+                "isEmpty", series.isEmpty()
         );
+    }
+
+    /**
+     * Resolve a canonical role ID.  Trusts the role_id field in trend rows
+     * first (it was set by build_knowledge_graph.py using the shared taxonomy).
+     * Only falls back to alias lookup when the trend row's role_id is a legacy
+     * non-canonical ID.
+     */
+    private String resolveCanonicalRoleId(String requestedId) {
+        if (requestedId == null || requestedId.isBlank()) {
+            return "java-backend-engineer";
+        }
+        // Direct hit: the requested ID is already a known core role
+        if (isCoreChineseRoleId(requestedId)) {
+            return requestedId;
+        }
+        // Check if it appears as a role_id in trends (trust the data)
+        for (Map<String, String> row : skillTrends) {
+            if (requestedId.equals(row.get("role_id"))) {
+                return requestedId;
+            }
+        }
+        // Legacy lookup: try alias mapping
+        for (Map<String, String> row : roleAliases) {
+            if (requestedId.equals(row.get("canonical_role_id"))) {
+                return requestedId;
+            }
+        }
+        // Not found — return as-is; caller will handle the error
+        return requestedId;
     }
 
     private int trendRoleCount() {
         Set<String> roleIds = new LinkedHashSet<>();
         for (Map<String, String> row : skillTrends) {
-            String roleId = canonicalRoleIdForTrend(row);
-            if (isCoreChineseRoleId(roleId)) {
+            String roleId = row.get("role_id");
+            if (roleId != null && isCoreChineseRoleId(roleId)) {
                 roleIds.add(roleId);
             }
         }
@@ -268,8 +498,8 @@ public class KnowledgeService {
         Map<String, Integer> counts = new LinkedHashMap<>();
         Map<String, String> labels = new LinkedHashMap<>();
         for (Map<String, String> row : skillTrends) {
-            String roleId = canonicalRoleIdForTrend(row);
-            if (!isCoreChineseRoleId(roleId)) {
+            String roleId = row.get("role_id");
+            if (roleId == null || !isCoreChineseRoleId(roleId)) {
                 continue;
             }
             counts.merge(roleId, 1, Integer::sum);
@@ -305,10 +535,12 @@ public class KnowledgeService {
                     "skill", skill,
                     "dimension", dimension,
                     "demand", 0,
-                    "sourceCount", 0
+                    "sourceCount", 0,
+                    "evidenceCount", 0
             ));
             item.put("demand", asInt(item.get("demand")) + number(row.get("demand"), 0));
             item.put("sourceCount", asInt(item.get("sourceCount")) + number(row.get("source_count"), 0));
+            item.put("evidenceCount", asInt(item.get("evidenceCount")) + number(row.get("evidence_count"), 0));
         }
         return new ArrayList<>(merged.values());
     }

@@ -245,6 +245,41 @@ def get_current_admin_cookie(
     return user
 
 
+def get_current_admin_header_or_cookie(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(security_scheme),
+) -> dict:
+    """FastAPI dependency — admin auth via Bearer header OR cookie.
+
+    Used by ``/api/admin/*`` endpoints so both API clients (Bearer) and
+    browser-based admin pages (Cookie, including SSE EventSource which
+    cannot attach custom headers) work.
+
+    Tries the Authorization header first (API calls), then falls back
+    to the cookie (browser navigation / inline fetches).
+    """
+    token: str | None = None
+
+    if credentials is not None:
+        token = credentials.credentials
+    if token is None:
+        token = request.cookies.get(AUTH_COOKIE_NAME)
+
+    if token is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="请先登录",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    user = _decode_and_verify(token)
+    if user.get("role") != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="需要管理员权限",
+        )
+    return user
+
+
 def get_optional_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(
         HTTPBearer(auto_error=False)

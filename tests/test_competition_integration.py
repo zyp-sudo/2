@@ -109,7 +109,11 @@ def isolated_data():
 @pytest.fixture(scope="module")
 def client(isolated_data):
     from app.main import app
-    return TestClient(app)
+    from app.core.security import get_current_user
+
+    app.dependency_overrides[get_current_user] = lambda: {"user_id": 1, "role": "user"}
+    yield TestClient(app)
+    app.dependency_overrides.pop(get_current_user, None)
 
 
 # =============================================================================

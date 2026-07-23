@@ -23,7 +23,7 @@ mkdir -p backend/runtime-out
 javac -encoding UTF-8 -d backend/runtime-out backend/src/com/xh202621/*.java
 BACKEND_PORT=8081 java -cp backend/runtime-out com.xh202621.App &
 JAVA_PID=$!
-python -m uvicorn app.main:app --host 0.0.0.0 --port 8080 &
+APP_ENV="${APP_ENV:-development}" python -m uvicorn app.main:app --host 0.0.0.0 --port 8080 &
 API_PID=$!
 
 if [[ ! -d talentmatch-frontend/node_modules ]]; then

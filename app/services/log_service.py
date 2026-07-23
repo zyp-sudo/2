@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import os
 import re
+import time
 from collections import Counter
 from typing import AsyncGenerator
 
@@ -237,16 +238,34 @@ async def stream_logs(
         yield f"data: {json.dumps(entry, ensure_ascii=False)}\n\n"
 
     # -- tail: watch for new lines --------------------------------------------
-    if not os.path.isfile(_LOG_FILE):
+    # Re-open the file on every poll instead of holding a descriptor forever.
+    # This works reliably on Windows after EOF and follows RotatingFileHandler
+    # when app.log is replaced underneath a connected browser.
+    try:
+        initial_stat = os.stat(_LOG_FILE)
+    except FileNotFoundError:
         return
 
-    with open(_LOG_FILE, "r", encoding="utf-8", errors="replace") as fh:
-        fh.seek(0, os.SEEK_END)  # start at the end
-        while True:
-            line = fh.readline()
-            if line:
-                entry = _parse_line(line)
-                if entry is not None:
+    file_identity = (initial_stat.st_dev, initial_stat.st_ino)
+    position = initial_stat.st_size
+    last_heartbeat = time.monotonic()
+
+    while True:
+        try:
+            current_stat = os.stat(_LOG_FILE)
+            current_identity = (current_stat.st_dev, current_stat.st_ino)
+            if current_identity != file_identity or current_stat.st_size < position:
+                # Rotation or truncation: consume the new file from its start.
+                file_identity = current_identity
+                position = 0
+
+            with open(_LOG_FILE, "r", encoding="utf-8", errors="replace") as fh:
+                fh.seek(position)
+                while line := fh.readline():
+                    position = fh.tell()
+                    entry = _parse_line(line)
+                    if entry is None:
+                        continue
                     if not _match_level(entry, levels):
                         continue
                     if not _match_module(entry, module):
@@ -255,6 +274,13 @@ async def stream_logs(
                         continue
                     import json
                     yield f"data: {json.dumps(entry, ensure_ascii=False)}\n\n"
-            else:
-                # No new data — wait and retry
-                await asyncio.sleep(0.5)
+        except FileNotFoundError:
+            # A rotating handler can briefly remove the active file.
+            position = 0
+            file_identity = (-1, -1)
+
+        now = time.monotonic()
+        if now - last_heartbeat >= 15:
+            yield ": heartbeat\n\n"
+            last_heartbeat = now
+        await asyncio.sleep(0.5)

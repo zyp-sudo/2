@@ -87,8 +87,10 @@ def isolated_data_dir():
 def client(isolated_data_dir):
     """FastAPI TestClient with only competition_core routes, backed by temp data."""
     from app.api.routes.competition_core import router as competition_router
+    from app.core.security import get_current_user
 
     app = FastAPI()
+    app.dependency_overrides[get_current_user] = lambda: {"user_id": 1, "role": "user"}
     app.include_router(competition_router)
     return TestClient(app)
 

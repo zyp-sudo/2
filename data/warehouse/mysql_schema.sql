@@ -100,6 +100,7 @@ CREATE TABLE IF NOT EXISTS skill_trends (
   dimension VARCHAR(255),
   demand INT,
   source_count INT,
+  evidence_count INT,
   PRIMARY KEY (period, role_id, skill),
   INDEX idx_trend_skill (skill),
   INDEX idx_trend_role (role_id)

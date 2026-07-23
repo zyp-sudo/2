@@ -112,8 +112,10 @@ def test_strip_for_preview_falls_back_to_empty():
 # Client fixture
 # ======================================================================
 
-def _client(es=None):
+def _client(es=None, *, authenticated=True):
     app.dependency_overrides[get_es] = lambda: es or FakeES()
+    if authenticated:
+        app.dependency_overrides[get_current_user] = lambda: {"user_id": 1, "role": "user"}
     return TestClient(app)
 
 
@@ -171,7 +173,7 @@ def test_search_jobs_preview_503_when_es_fails():
 
 
 def test_search_jobs_full_requires_auth():
-    client = _client()
+    client = _client(authenticated=False)
     resp = client.get("/api/search/jobs/full?keyword=Python")
     assert resp.status_code == 403 or resp.status_code == 401  # HTTPBearer returns 401/403 when no credentials
 

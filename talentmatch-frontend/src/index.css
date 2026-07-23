@@ -968,6 +968,74 @@ textarea:focus, input:focus, select:focus {
 .login-account-chip code { font-size: 11px; color: #938ea1; flex: 1; }
 .login-account-chip .chip-pw { font-size: 11px; color: #82e2da; font-family: "JetBrains Mono", monospace; }
 
+/* Success banner */
+.login-success {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px; margin-bottom: 18px;
+  border-radius: 8px; border: 1px solid rgba(92,219,139,.25);
+  background: rgba(92,219,139,.08);
+  color: #5cdb8b; font-size: 13px;
+}
+
+/* Verification code input row */
+.login-code-row {
+  display: flex; gap: 8px;
+}
+.login-code-input {
+  flex: 1; min-width: 0;
+}
+.login-code-btn {
+  flex-shrink: 0; padding: 0 16px;
+  border-radius: 10px; border: 1px solid rgba(128,99,255,.3);
+  background: rgba(128,99,255,.1);
+  color: #cbbcff; font-size: 13px; font-weight: 600;
+  cursor: pointer; white-space: nowrap;
+  transition: background .15s, border-color .15s;
+}
+.login-code-btn:hover:not(:disabled) {
+  background: rgba(128,99,255,.2);
+  border-color: rgba(128,99,255,.5);
+}
+.login-code-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* Mode switch links */
+.login-mode-switches {
+  display: flex; justify-content: space-between; gap: 12px;
+  margin-top: 4px;
+}
+.login-link {
+  border: none; background: transparent; color: #6b5ba0;
+  font-size: 12px; cursor: pointer; padding: 4px 0;
+  transition: color .15s;
+}
+.login-link:hover { color: #cbbcff; }
+
+/* Modal scroll for mobile */
+@media (max-height: 700px) {
+  .login-modal {
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: 24px 24px 20px;
+  }
+}
+
+@media (max-width: 420px) {
+  .login-modal {
+    width: 100%; max-width: 100vw;
+    margin: 0 8px;
+    padding: 28px 20px 22px;
+    border-radius: 14px;
+  }
+  .login-code-row {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .login-code-btn {
+    padding: 8px 12px;
+    text-align: center;
+  }
+}
+
 /* ═══════════════════════════════════════════════════════════════════
    Preview Overlay — "登录后查看完整数据"
    ═══════════════════════════════════════════════════════════════════ */

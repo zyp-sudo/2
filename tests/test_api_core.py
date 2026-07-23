@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 from app.api.deps import get_es, get_graph_repository, get_job_repository
+from app.core.security import get_current_user
 from app.main import app
 
 
@@ -78,11 +79,19 @@ def _client(es=None, mysql=None, graph=None):
     app.dependency_overrides[get_es] = lambda: es or FakeES()
     app.dependency_overrides[get_job_repository] = lambda: mysql or FakeMySQL()
     app.dependency_overrides[get_graph_repository] = lambda: graph or FakeGraph()
+    app.dependency_overrides[get_current_user] = lambda: {"user_id": 1, "role": "user"}
     return TestClient(app)
 
 
 def teardown_function():
     app.dependency_overrides.clear()
+
+
+def test_favicon_is_public_and_empty():
+    response = TestClient(app).get("/favicon.ico")
+
+    assert response.status_code == 204
+    assert response.content == b""
 
 
 def test_fastapi_search_analysis_storage_happy_paths(monkeypatch):

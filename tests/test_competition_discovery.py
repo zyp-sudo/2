@@ -389,8 +389,10 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
     from fastapi import FastAPI
     from app.api.routes.competition_core import router
+    from app.core.security import get_current_user
 
     app = FastAPI()
+    app.dependency_overrides[get_current_user] = lambda: {"user_id": 1, "role": "user"}
     app.include_router(router)
 
     from fastapi.testclient import TestClient

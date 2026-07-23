@@ -86,3 +86,44 @@ class TalentVectorStore:
         client = self._client()
         collections = client.list_collections()
         return {"status": "connected", "uri": self.uri, "collection": self.collection, "collectionReady": self.collection in collections}
+
+    def count(self) -> int:
+        """Return the number of entities in the talent vector collection.
+
+        Returns:
+            0 if the collection does not exist or is empty.
+
+        Raises:
+            RuntimeError on connection failures, auth errors, or API
+            incompatibilities — never silently returns 0 for errors.
+        """
+        client = self._client()
+        if not client.has_collection(self.collection):
+            return 0
+        # get_collection_stats is the canonical MilvusClient API.
+        # Raises pymilvus.exceptions.MilvusException on connection/auth/API errors.
+        try:
+            stats = client.get_collection_stats(self.collection)
+            return int(stats.get("row_count", 0))
+        except Exception:
+            # Fallback: query with limit 0 to get row count
+            try:
+                result = client.query(
+                    collection_name=self.collection,
+                    filter="candidate_id != ''",
+                    output_fields=["candidate_id"],
+                    limit=1,
+                )
+                # If we got results, count via a full query
+                all_rows = client.query(
+                    collection_name=self.collection,
+                    filter="candidate_id != ''",
+                    output_fields=["candidate_id"],
+                    limit=10000,
+                )
+                return len(all_rows)
+            except Exception as exc:
+                raise RuntimeError(
+                    f"Milvus count failed for collection '{self.collection}': "
+                    f"{type(exc).__name__}: {exc}"
+                ) from exc

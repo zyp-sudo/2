@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.api.routes.company_agent import _get_provider
+from app.core.security import get_current_user
 from app.schemas.company_agent import (
     CompanyAgentEvaluateRequest,
     CompanyAgentEvaluateResponse,
@@ -191,7 +192,9 @@ class MockInvalidJsonProvider(CompanyAgentProvider):
 
 @pytest.fixture
 def client():
-    return TestClient(app)
+    app.dependency_overrides[get_current_user] = lambda: {"user_id": 1, "role": "user"}
+    yield TestClient(app)
+    app.dependency_overrides.pop(get_current_user, None)
 
 
 @pytest.fixture
