@@ -9,6 +9,65 @@ except ImportError:  # Direct execution from the scripts directory.
     from bilingual_matching import normalize_for_match, skill_hits
 
 
+# ── Unified keyword matching ─────────────────────────────────────────────────
+# Short English tokens that MUST use word-boundary matching to avoid
+# false positives: "go" inside "good"/"goal"/"ongoing", "ai" inside "main",
+# "ui" inside "equipment", "qa" inside "Iraq", "bi" inside "mobile", etc.
+SHORT_ENGLISH_TOKENS = frozenset({
+    "go", "ai", "ui", "ux", "qa", "bi", "rag", "c", "r", "cpp", "c++", "c#",
+})
+
+
+def _is_cjk(text: str) -> bool:
+    """True if the text contains any CJK (Chinese/Japanese/Korean) character."""
+    return any("一" <= ch <= "鿿" or "぀" <= ch <= "ヿ" or
+               "가" <= ch <= "힯" for ch in text)
+
+
+def keyword_match(keyword: str, text: str) -> bool:
+    """Match a single keyword against text with appropriate boundary rules.
+
+    - Chinese/CJK keywords: substring match (Chinese has natural word boundaries).
+    - Pure Latin-script keywords: word-boundary match via
+      ``(?<![a-z0-9])...(?![a-z0-9])`` so short tokens like ``go``, ``ai``,
+      ``ui`` do not fire inside unrelated words.
+    - Special tokens ``c++``, ``cpp``, ``c#`` get the same boundary treatment.
+
+    Returns True if the keyword is found in *text*.
+    """
+    if not keyword or not keyword.strip():
+        return False
+    kw = keyword.lower().strip()
+    text_lower = text.lower()
+
+    if _is_cjk(kw):
+        # Chinese or mixed keyword – substring match is safe
+        return kw in text_lower
+
+    # Pure Latin/numeric keyword – use word-boundary match
+    return bool(re.search(
+        rf"(?<![a-z0-9]){re.escape(kw)}(?![a-z0-9])",
+        text_lower,
+    ))
+
+
+def any_keyword_match(keywords, text: str) -> bool:
+    """Return True if *any* keyword in *keywords* matches *text*."""
+    return any(keyword_match(kw, text) for kw in keywords)
+
+
+def keyword_match_with_source(keywords, text: str, source_label: str = ""):
+    """Return ``(matched_keyword, source_label)`` or ``(None, "")``.
+
+    The *source_label* identifies which field (title, category, responsibility,
+    requirement) produced the match for auditability.
+    """
+    for kw in keywords:
+        if keyword_match(kw, text):
+            return (kw, source_label)
+    return (None, "")
+
+
 SKILL_ALIASES = {
     "Java": ["java", "jvm", "spring", "spring boot", "spring cloud"],
     "Python": ["python", "django", "flask", "fastapi"],
@@ -198,23 +257,97 @@ def extract_skills(text):
     return [item["skill"] for item in extract_skill_evidence(text)]
 
 
-def classify_job(title, category, responsibility, requirement, skills):
-    text = " ".join([title, category, responsibility, requirement, " ".join(skills)]).lower()
-    for category_id, keywords in CATEGORY_RULES:
-        if any(keyword.lower() in text for keyword in keywords):
-            return category_id
+def classify_job(title, category, responsibility, requirement, skills, *,
+                  return_evidence=False):
+    """Classify a job into a high-level category using word-boundary matching.
+
+    Returns ``category_id`` (str) by default.
+    When *return_evidence* is True, returns ``(category_id, match_source)``
+    where *match_source* is a dict with ``matched_keyword``, ``source_field``,
+    and ``rule_index`` for auditability.
+    """
+    # Order fields by signal strength: title > category > requirement > responsibility
+    fields = [
+        ("title", normalize_text(title)),
+        ("category", normalize_text(category)),
+        ("requirement", normalize_text(requirement)),
+        ("responsibility", normalize_text(responsibility)),
+    ]
+    for rule_idx, (category_id, keywords) in enumerate(CATEGORY_RULES):
+        for field_name, field_text in fields:
+            matched_kw, _ = keyword_match_with_source(keywords, field_text, field_name)
+            if matched_kw:
+                if return_evidence:
+                    return (category_id, {
+                        "rule_index": rule_idx,
+                        "matched_keyword": matched_kw,
+                        "source_field": field_name,
+                    })
+                return category_id
+    if return_evidence:
+        return ("other", {"rule_index": -1, "matched_keyword": "", "source_field": ""})
     return "other"
 
 
-def infer_role(title, category, normalized_category, skills):
-    text = " ".join([title, category, normalized_category, " ".join(skills)]).lower()
-    for role_id, role_name, keywords in ROLE_RULES:
-        if any(keyword.lower() in text for keyword in keywords):
-            return role_id, role_name
+def infer_role(title, category, normalized_category, skills, *,
+                return_evidence=False):
+    """Infer the canonical role from job title and category.
+
+    Title is the strongest signal; category and normalized_category provide
+    weak supporting evidence.  Skills are deliberately excluded from the
+    role-inference text to prevent a single generic skill (e.g. "SQL") from
+    pulling a non-technical job into a technical role.
+
+    Returns ``(role_id, role_name)`` by default.
+    When *return_evidence* is True, returns ``(role_id, role_name, evidence)``.
+    """
+    # ── Stage 1: title-only match (strongest signal) ──
+    title_text = normalize_text(title).lower()
+    for rule_idx, (role_id, role_name, keywords) in enumerate(ROLE_RULES):
+        matched_kw, _ = keyword_match_with_source(keywords, title_text, "title")
+        if matched_kw:
+            if return_evidence:
+                return (role_id, role_name, {
+                    "rule_index": rule_idx,
+                    "matched_keyword": matched_kw,
+                    "source_field": "title",
+                    "confidence": "high",
+                })
+            return (role_id, role_name)
+
+    # ── Stage 2: title + category (weaker signal for ambiguous titles) ──
+    context_text = " ".join([
+        title_text,
+        normalize_text(category).lower(),
+        normalize_text(normalized_category).lower(),
+    ])
+    for rule_idx, (role_id, role_name, keywords) in enumerate(ROLE_RULES):
+        matched_kw, _ = keyword_match_with_source(keywords, context_text, "context")
+        if matched_kw:
+            if return_evidence:
+                return (role_id, role_name, {
+                    "rule_index": rule_idx,
+                    "matched_keyword": matched_kw,
+                    "source_field": "title+category",
+                    "confidence": "medium",
+                })
+            return (role_id, role_name)
+
+    # ── Stage 3: fallback – clean title as role name ──
     cleaned = re.sub(r"[（(].*?[）)]", "", normalize_text(title))
-    cleaned = re.sub(r"(高级|资深|专家|实习|校招|社招|初级|中级|senior|staff|principal)", "", cleaned, flags=re.I)
+    cleaned = re.sub(
+        r"(高级|资深|专家|实习|校招|社招|初级|中级|senior|staff|principal)",
+        "", cleaned, flags=re.I,
+    )
     cleaned = normalize_text(cleaned) or normalized_category or "其他岗位"
-    return f"role-{slug(cleaned)}", cleaned
+    if return_evidence:
+        return (f"role-{slug(cleaned)}", cleaned, {
+            "rule_index": -1,
+            "matched_keyword": "",
+            "source_field": "fallback",
+            "confidence": "low",
+        })
+    return (f"role-{slug(cleaned)}", cleaned)
 
 
 def capability_dimensions(skills):
@@ -339,3 +472,192 @@ def score_application(job, applicant, outcome_label=""):
         "success_probability": round(probability, 4),
         "scoring_basis": "rule_based_skill_dimension_experience_education_quality",
     }
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Regression tests
+# ═══════════════════════════════════════════════════════════════════════════════
+
+TECH_CATEGORIES = frozenset({
+    "ai_algorithm", "data_engineering", "frontend_client",
+    "cloud_infra", "security", "testing_quality", "backend_engineering",
+})
+
+TECH_ROLE_IDS = frozenset({
+    "java-backend-engineer", "backend-engineer", "frontend-engineer",
+    "mobile-engineer", "game-client-engineer", "ai-algorithm-engineer",
+    "data-engineer", "cloud-sre-engineer", "security-engineer",
+    "testing-engineer",
+})
+
+STRONG_NEGATIVES = [
+    # (title, category, responsibility, requirement, description)
+    ("口腔医生", "医疗健康", "负责口腔诊疗", "持有口腔执业医师资格证",
+     "口腔医生不得归入技术岗位"),
+    ("护士", "医疗护理", "负责病房护理工作", "持有护士执业证书",
+     "护士不得归入技术岗位"),
+    ("小学教师", "教育培训", "负责小学数学教学", "持有教师资格证",
+     "小学教师不得归入技术岗位"),
+    ("普工", "生产制造", "负责生产线操作", "初中学历以上",
+     "普工不得归入技术岗位"),
+    ("电工", "建筑维修", "负责电气设备维护", "持有电工证",
+     "电工不得归入技术岗位"),
+    ("厨师", "餐饮服务", "负责中餐烹饪", "持有厨师证",
+     "厨师不得归入技术岗位"),
+    ("会计", "财务会计", "负责公司账务处理", "持有会计从业资格证",
+     "会计不得归入技术岗位"),
+    ("销售代表", "销售", "负责区域客户开发与维护", "大专以上学历",
+     "销售代表不得归入技术岗位"),
+    ("客服专员", "客户服务", "负责客户咨询与投诉处理", "普通话标准",
+     "客服不得归入技术岗位"),
+    ("保安", "安保服务", "负责园区安全巡逻", "身体健康",
+     "保安不得归入技术岗位"),
+]
+
+# English sentences containing short tokens that must NOT trigger tech roles
+SHORT_TOKEN_NEGATIVES = [
+    ("Good communication and goal-oriented dentist", "",
+     "包含 'good' 和 'goal' 的英文句子不得触发 Go/后端"),
+    ("Sales representative responsible for ongoing growth", "",
+     "包含 'ongoing' 和 'growth' 的英文句子不得触发 Go/后端"),
+    ("The main objective is to maintain equipment reliability", "",
+     "包含 'main' 和 'equipment' 的句子不得触发 AI/UI"),
+    ("We need someone with ambition to build BI reports", "",
+     "包含 'ambition' 的句子不得仅因 'bi' 触发 BI"),
+]
+
+STRONG_POSITIVES = [
+    # (title, category, expected_category, expected_role_id, description)
+    ("Go 后端工程师", "技术研发", "backend_engineering",
+     "backend-engineer", "Go 后端工程师应归入后端"),
+    ("Golang Developer", "Engineering", "backend_engineering",
+     "backend-engineer", "Golang Developer 应归入后端"),
+    ("Java 后端工程师", "技术研发", "backend_engineering",
+     "java-backend-engineer", "Java 后端工程师应归入 Java 后端"),
+    ("前端 React 工程师", "技术研发", "frontend_client",
+     "frontend-engineer", "前端 React 工程师应归入前端"),
+    ("算法工程师", "技术研发", "ai_algorithm",
+     "ai-algorithm-engineer", "算法工程师应归入 AI 算法"),
+    ("数据工程师", "技术研发", "data_engineering",
+     "data-engineer", "数据工程师应归入数据工程"),
+    ("AI Research Scientist", "Engineering", "ai_algorithm",
+     "ai-algorithm-engineer", "AI 科学家应归入 AI 算法"),
+    ("Senior QA Engineer", "Engineering", "testing_quality",
+     "testing-engineer", "QA 工程师应归入测试"),
+    ("BI 数据分析师", "数据", "data_engineering",
+     "data-engineer", "BI 分析师应归入数据工程"),
+    ("RAG 应用开发工程师", "技术研发", "ai_algorithm",
+     "ai-algorithm-engineer", "RAG 工程师应归入 AI 算法"),
+]
+
+
+def run_tests():
+    """Run all taxonomy regression tests.
+
+    Returns ``(passed, failed, details)``.
+    """
+    passed = 0
+    failed = 0
+    details = []
+
+    def check(condition, label):
+        nonlocal passed, failed
+        if condition:
+            passed += 1
+        else:
+            failed += 1
+            details.append(f"  FAIL: {label}")
+
+    # ── Keyword-level: short tokens do NOT match inside words ──
+    check(not keyword_match("go", "good communication"),
+          "keyword_match('go', 'good communication') → False")
+    check(not keyword_match("go", "ongoing growth"),
+          "keyword_match('go', 'ongoing growth') → False")
+    check(not keyword_match("go", "goal oriented"),
+          "keyword_match('go', 'goal oriented') → False")
+    check(keyword_match("go", "go backend developer"),
+          "keyword_match('go', 'go backend developer') → True")
+    check(keyword_match("go", "精通Go语言开发"),
+          "keyword_match('go', '精通Go语言开发') → True")
+    check(not keyword_match("ai", "the main issue"),
+          "keyword_match('ai', 'the main issue') → False")
+    check(not keyword_match("ai", "email notification"),
+          "keyword_match('ai', 'email notification') → False")
+    check(keyword_match("ai", "ai algorithm engineer"),
+          "keyword_match('ai', 'ai algorithm engineer') → True")
+    check(not keyword_match("ui", "equipment maintenance"),
+          "keyword_match('ui', 'equipment maintenance') → False")
+    check(keyword_match("ui", "ui designer"),
+          "keyword_match('ui', 'ui designer') → True")
+    check(not keyword_match("qa", "Iraq withdrawal"),
+          "keyword_match('qa', 'Iraq withdrawal') → False")
+    check(keyword_match("qa", "qa engineer"),
+          "keyword_match('qa', 'qa engineer') → True")
+    check(not keyword_match("bi", "mobile application"),
+          "keyword_match('bi', 'mobile application') → False")
+    check(keyword_match("bi", "bi analyst"),
+          "keyword_match('bi', 'bi analyst') → True")
+    check(not keyword_match("rag", "courageous decision"),
+          "keyword_match('rag', 'courageous decision') → False")
+    check(keyword_match("rag", "rag pipeline"),
+          "keyword_match('rag', 'rag pipeline') → True")
+
+    # ── classify_job: strong negatives ──
+    for title, cat, resp, req, desc in STRONG_NEGATIVES:
+        result, evidence = classify_job(title, cat, resp, req, [], return_evidence=True)
+        check(result not in TECH_CATEGORIES,
+              f"classify_job('{title}')={result} ∉ TECH (matched: {evidence.get('matched_keyword','')} in {evidence.get('source_field','')}) – {desc}")
+
+    # ── classify_job: short-token English negatives ──
+    for text, _, desc in SHORT_TOKEN_NEGATIVES:
+        result, evidence = classify_job(text, "", text, "", [], return_evidence=True)
+        check(result not in TECH_CATEGORIES,
+              f"classify_job('{text[:40]}...')={result} ∉ TECH – {desc}")
+
+    # ── classify_job: strong positives ──
+    for title, cat, expected_cat, _, desc in STRONG_POSITIVES:
+        result, _ = classify_job(title, cat, "", "", [], return_evidence=True)
+        check(result == expected_cat,
+              f"classify_job('{title}')={result} == {expected_cat} – {desc}")
+
+    # ── infer_role: strong negatives ──
+    for title, cat, resp, req, desc in STRONG_NEGATIVES:
+        role_id, role_name, evidence = infer_role(
+            title, cat, "", [], return_evidence=True)
+        check(role_id not in TECH_ROLE_IDS,
+              f"infer_role('{title}')={role_id} ∉ TECH_ROLES – {desc}")
+
+    # ── infer_role: short-token English negatives ──
+    for text, _, desc in SHORT_TOKEN_NEGATIVES:
+        role_id, role_name, evidence = infer_role(
+            text, "", "", [], return_evidence=True)
+        check(role_id not in TECH_ROLE_IDS,
+              f"infer_role('{text[:40]}...')={role_id} ∉ TECH_ROLES – {desc}")
+
+    # ── infer_role: strong positives ──
+    for title, cat, _, expected_role, desc in STRONG_POSITIVES:
+        role_id, role_name, _ = infer_role(
+            title, cat, "", [], return_evidence=True)
+        check(role_id == expected_role,
+              f"infer_role('{title}')={role_id} == {expected_role} – {desc}")
+
+    return passed, failed, details
+
+
+if __name__ == "__main__":
+    import sys
+    if "--test" in sys.argv:
+        p, f, d = run_tests()
+        print(f"\n{'='*60}")
+        print(f"Taxonomy Tests: {p} passed, {f} failed")
+        if d:
+            print("\n".join(d))
+        print(f"{'='*60}\n")
+        sys.exit(0 if f == 0 else 1)
+    else:
+        # Quick smoke check on import
+        print("job_taxonomy.py loaded successfully")
+        print(f"  classify_job('Go 后端工程师', ...) = {classify_job('Go 后端工程师', '技术', '', '', [])}")
+        print(f"  classify_job('口腔医生', ...) = {classify_job('口腔医生', '医疗', '', '', [])}")
+        print(f"  classify_job('Good communication', ...) = {classify_job('Good communication', '', 'Good communication', '', [])}")
+        print("  Run with --test for full regression suite.")

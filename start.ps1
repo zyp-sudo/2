@@ -104,8 +104,37 @@ function Write-JobFailure {
   if ($output) { $output | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkRed } }
 }
 
+function Test-HealthyDockerContainer {
+  param([Parameter(Mandatory = $true)][string]$Name)
+
+  $state = docker inspect `
+    --format '{{.State.Status}}|{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' `
+    $Name 2>$null
+  if ($LASTEXITCODE -ne 0 -or -not $state) { return $false }
+
+  $parts = "$state".Trim().Split("|")
+  return $parts.Count -eq 2 -and
+    $parts[0] -eq "running" -and
+    $parts[1] -in @("healthy", "none")
+}
+
 if ($env:SKIP_STORAGE_INIT -ne "true") {
-  & (Join-Path $ProjectRoot "scripts\init-storage.ps1")
+  $storageContainers = @(
+    $(if ($env:MYSQL_CONTAINER_NAME) { $env:MYSQL_CONTAINER_NAME } else { "xh-job-mysql" }),
+    $(if ($env:NEO4J_CONTAINER_NAME) { $env:NEO4J_CONTAINER_NAME } else { "xh-job-neo4j" }),
+    $(if ($env:ES_CONTAINER_NAME) { $env:ES_CONTAINER_NAME } else { "xh-job-elasticsearch" }),
+    $(if ($env:MILVUS_ETCD_CONTAINER_NAME) { $env:MILVUS_ETCD_CONTAINER_NAME } else { "xh-milvus-etcd" }),
+    $(if ($env:MILVUS_MINIO_CONTAINER_NAME) { $env:MILVUS_MINIO_CONTAINER_NAME } else { "xh-milvus-minio" }),
+    $(if ($env:MILVUS_CONTAINER_NAME) { $env:MILVUS_CONTAINER_NAME } else { "xh-milvus" })
+  )
+  $reuseRunningStorage = ($storageContainers |
+    Where-Object { -not (Test-HealthyDockerContainer -Name $_) }).Count -eq 0
+
+  if ($reuseRunningStorage) {
+    Write-Host "==> Reusing healthy storage containers (Compose ownership may differ)..." -ForegroundColor Cyan
+  }
+
+  & (Join-Path $ProjectRoot "scripts\init-storage.ps1") -SkipComposeUp:$reuseRunningStorage
   if (-not $?) { throw "Storage initialization failed." }
 }
 

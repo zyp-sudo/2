@@ -1,3 +1,7 @@
+param(
+  [switch]$SkipComposeUp
+)
+
 $ErrorActionPreference = "Stop"
 $ProjectRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 Set-Location $ProjectRoot
@@ -8,9 +12,13 @@ function Assert-NativeSuccess([string]$Step) {
   }
 }
 
-Write-Host "==> Starting MySQL, Neo4j, Elasticsearch and Milvus..." -ForegroundColor Cyan
-docker compose up -d mysql neo4j elasticsearch milvus-etcd milvus-minio milvus
-Assert-NativeSuccess "docker compose up"
+if ($SkipComposeUp) {
+  Write-Host "==> Using existing MySQL, Neo4j, Elasticsearch and Milvus containers..." -ForegroundColor Cyan
+} else {
+  Write-Host "==> Starting MySQL, Neo4j, Elasticsearch and Milvus..." -ForegroundColor Cyan
+  docker compose up -d mysql neo4j elasticsearch milvus-etcd milvus-minio milvus
+  Assert-NativeSuccess "docker compose up"
+}
 
 Write-Host "==> Waiting for databases..." -ForegroundColor Cyan
 $MySQLContainer = if ($env:MYSQL_CONTAINER_NAME) { $env:MYSQL_CONTAINER_NAME } else { "xh-job-mysql" }

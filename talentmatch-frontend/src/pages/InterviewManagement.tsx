@@ -6,6 +6,7 @@ import InterviewList from "../components/interviews/InterviewList";
 import InterviewEditor from "../components/interviews/InterviewEditor";
 import InterviewDetail from "../components/interviews/InterviewDetail";
 import InterviewFiltersBar from "../components/interviews/InterviewFilters";
+import { authFetch } from "../auth";
 import { Plus, RefreshCw, CalendarDays, Clock3, CheckCircle2, XCircle, Pin, AlertCircle, Star, LayoutList, Kanban, Columns3 } from "lucide-react";
 
 interface Props {
@@ -42,9 +43,9 @@ export default function InterviewManagement({ isLoggedIn, onNavigate }: Props) {
     setLoading(true);
     try {
       const [ivRes, tagRes, hrRes] = await Promise.all([
-        fetch("/api/hr/interviews?pageSize=200").then((r) => r.json()),
-        fetch("/api/hr/interview-tags").then((r) => r.json()),
-        fetch("/api/hr/state").then((r) => r.json()),
+        authFetch("/api/hr/interviews?pageSize=200").then((r) => r.json()),
+        authFetch("/api/hr/interview-tags").then((r) => r.json()),
+        authFetch("/api/hr/state").then((r) => r.json()),
       ]);
       setInterviews(ivRes.items || []);
       setTags(tagRes.items || []);
@@ -138,7 +139,7 @@ export default function InterviewManagement({ isLoggedIn, onNavigate }: Props) {
       const isEdit = Boolean(editingInterview);
       const url = isEdit ? `/api/hr/interviews/${editingInterview!.id}` : "/api/hr/interviews";
       const method = isEdit ? "PATCH" : "POST";
-      const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+      const res = await authFetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.error || "保存失败");
@@ -157,7 +158,7 @@ export default function InterviewManagement({ isLoggedIn, onNavigate }: Props) {
 
   const handleDelete = async (id: string) => {
     try {
-      const res = await fetch(`/api/hr/interviews/${id}`, { method: "DELETE" });
+      const res = await authFetch(`/api/hr/interviews/${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error("删除失败");
       notify("面试已删除");
       setSelectedInterview(null);
@@ -169,7 +170,7 @@ export default function InterviewManagement({ isLoggedIn, onNavigate }: Props) {
 
   const handleStatusChange = async (id: string, status: string) => {
     try {
-      await fetch(`/api/hr/interviews/${id}`, {
+      await authFetch(`/api/hr/interviews/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status }),
@@ -188,7 +189,7 @@ export default function InterviewManagement({ isLoggedIn, onNavigate }: Props) {
     const iv = interviews.find((x) => x.id === id);
     if (!iv) return;
     try {
-      await fetch(`/api/hr/interviews/${id}`, {
+      await authFetch(`/api/hr/interviews/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isPinned: !iv.isPinned }),
@@ -202,7 +203,7 @@ export default function InterviewManagement({ isLoggedIn, onNavigate }: Props) {
   const handleToggleFavorite = async (candidateId: string) => {
     const isFav = favorites.includes(candidateId);
     try {
-      await fetch(`/api/hr/favorites/${candidateId}`, { method: isFav ? "DELETE" : "PUT" });
+      await authFetch(`/api/hr/favorites/${candidateId}`, { method: isFav ? "DELETE" : "PUT" });
       setFavorites((prev) => isFav ? prev.filter((id) => id !== candidateId) : [candidateId, ...prev]);
       notify(isFav ? "已取消关注" : "已添加关注");
     } catch {
@@ -211,7 +212,7 @@ export default function InterviewManagement({ isLoggedIn, onNavigate }: Props) {
   };
 
   const handleTagCreate = async (name: string, color: string): Promise<InterviewTag> => {
-    const res = await fetch("/api/hr/interview-tags", {
+    const res = await authFetch("/api/hr/interview-tags", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, color }),

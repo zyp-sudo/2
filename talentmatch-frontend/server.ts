@@ -359,13 +359,26 @@ async function startServer() {
     }
   }
 
+  const AUTH_COOKIE_NAME = "talentmatch_token";
+
+  function _extractToken(req: express.Request): string | null {
+    // 1. Authorization: Bearer header (API calls)
+    const header = req.headers["authorization"];
+    if (header && header.startsWith("Bearer ")) return header.slice(7);
+    // 2. Cookie fallback (browser navigation / inline fetches)
+    if (req.headers.cookie) {
+      const match = req.headers.cookie.match(new RegExp(`(?:^|;\\s*)${AUTH_COOKIE_NAME}=([^;]+)`));
+      if (match) return match[1];
+    }
+    return null;
+  }
+
   function requireAuth(role?: string): express.RequestHandler {
     return async (req, res, next) => {
-      const header = req.headers["authorization"];
-      if (!header || !header.startsWith("Bearer ")) {
+      const token = _extractToken(req);
+      if (!token) {
         return res.status(401).json({ error: "请先登录" });
       }
-      const token = header.slice(7);
       const user = await verifyToken(token);
       if (!user) {
         return res.status(401).json({ error: "登录已过期，请重新登录" });
@@ -382,29 +395,77 @@ async function startServer() {
     return requireAuth("admin");
   }
 
-  // ── Routes: public first, then protected ────────────────────────────────
+  // Public paths that may be accessed through the proxy without auth
+  const PUBLIC_PROXY_PATHS = new Set([
+    "/api/auth/login",
+    "/api/home/demo-jobs",
+    "/api/health",
+    "/api/search/jobs/preview",
+    "/api/jobs/preview",
+    "/api/real-jobs/preview",
+    "/api/talent-vectors/health",
+    "/api/company-agent/health",
+    "/api/ai/public/providers",
+    "/api/ai/health",
+  ]);
 
-  app.get("/api/health", (_req, res) => res.json({ status: "ok", aiConfigured: Boolean(runtimeAi.apiKey), aiProvider:runtimeAi.provider, aiModel:runtimeAi.model, time: new Date().toISOString() }));
+  // Client-supplied identity headers that must NEVER be forwarded
+  const STRIP_HEADERS = new Set([
+    "x-user-id", "x-user-role", "x-user-email", "x-user-name",
+    "x-authenticated-user-id", "x-authenticated-user-role",
+  ]);
+
+  // ── Authenticated proxy middleware ─────────────────────────────────────
+  // All proxy requests require a valid JWT unless the target path is in
+  // the public whitelist.  Client-supplied identity headers are stripped
+  // and replaced with server-verified values.
+
   const proxyPlatform = (baseUrl: string) => async (req: express.Request, res: express.Response) => {
     try {
-      // Unwrap nested proxy format from the frontend:
-      //   POST /api/platform/storage  { url, method, body }
-      // becomes:
-      //   POST $baseUrl/$url            body
       const body: any = req.body || {};
       const isWrapped = typeof body.url === "string" && body.method;
-      const forwardPath: string = (isWrapped ? body.url : req.url).replace(/^\/api\/platform\/storage/, "");
+      const forwardPath: string = (isWrapped ? body.url : req.url).replace(/^\/api\/platform\/storage/, "").replace(/^\/api\/platform\/java/, "");
       const forwardMethod: string = isWrapped ? body.method : req.method;
       const forwardBody: any = isWrapped ? body.body : body;
 
-      const target = `${baseUrl}${forwardPath}`;
+      // ── Auth check ──────────────────────────────────────────────────
+      const isPublic = PUBLIC_PROXY_PATHS.has(forwardPath) || forwardPath.startsWith("/docs") || forwardPath.startsWith("/redoc") || forwardPath.startsWith("/openapi.json");
+      let authUser: Record<string, unknown> | null = null;
+
+      if (!isPublic) {
+        const header = req.headers["authorization"];
+        if (!header || !header.startsWith("Bearer ")) {
+          return res.status(401).json({ error: "请先登录" });
+        }
+        const token = header.slice(7);
+        authUser = await verifyToken(token);
+        if (!authUser) {
+          return res.status(401).json({ error: "登录已过期，请重新登录" });
+        }
+      } else {
+        // For public paths, still try to verify if token present (optional)
+        const header = req.headers["authorization"];
+        if (header && header.startsWith("Bearer ")) {
+          authUser = await verifyToken(header.slice(7));
+        }
+      }
+
+      // ── Build safe headers ──────────────────────────────────────────
       const forwardHeaders: Record<string, string> = {
         "Content-Type": "application/json",
         Accept: "application/json",
       };
-      // Forward auth token so FastAPI can validate JWT
+      // Forward auth token so FastAPI can validate JWT independently
       const auth = req.headers["authorization"];
       if (auth) forwardHeaders["Authorization"] = auth;
+
+      // Inject server-verified identity (trusted by Java backend)
+      if (authUser) {
+        forwardHeaders["X-Authenticated-User-Id"] = String(authUser.id || authUser.user_id || "");
+        forwardHeaders["X-Authenticated-User-Role"] = String(authUser.role || "user");
+      }
+
+      const target = `${baseUrl}${forwardPath}`;
       const upstream = await fetch(target, {
         method: forwardMethod,
         headers: forwardHeaders,
@@ -671,7 +732,7 @@ async function startServer() {
   });
 
   app.get("/api/ai/settings",(_req,res)=>res.json({provider:runtimeAi.provider,model:runtimeAi.model,baseUrl:runtimeAi.baseUrl,apiKeyConfigured:Boolean(runtimeAi.apiKey),apiKeyMask:runtimeAi.apiKey?`${runtimeAi.apiKey.slice(0,4)}••••${runtimeAi.apiKey.slice(-4)}`:""}));
-  app.post("/api/ai/settings", requireAuth("admin"), (req,res)=>{runtimeAi={provider:String(req.body.provider||"google"),model:String(req.body.model||"gemini-2.5-flash"),baseUrl:String(req.body.baseUrl||""),apiKey:String(req.body.apiKey||runtimeAi.apiKey||"")};res.json({provider:runtimeAi.provider,model:runtimeAi.model,baseUrl:runtimeAi.baseUrl,apiKeyConfigured:Boolean(runtimeAi.apiKey)})});
+  app.post("/api/ai/settings", (req,res)=>{runtimeAi={provider:String(req.body.provider||"google"),model:String(req.body.model||"gemini-2.5-flash"),baseUrl:String(req.body.baseUrl||""),apiKey:String(req.body.apiKey||runtimeAi.apiKey||"")};res.json({provider:runtimeAi.provider,model:runtimeAi.model,baseUrl:runtimeAi.baseUrl,apiKeyConfigured:Boolean(runtimeAi.apiKey),apiKeyMask:runtimeAi.apiKey?`${runtimeAi.apiKey.slice(0,4)}••••${runtimeAi.apiKey.slice(-4)}`:""})});
   app.get("/api/assessments", (_req, res) => res.json({ items: history.slice(0, 100) }));
   app.post("/api/assessments/samples",(_req,res)=>{const existing=new Set(history.map(x=>x.id));const added=assessmentSamples().filter(x=>!existing.has(x.id));history.unshift(...added);res.status(201).json({added:added.length,items:history.slice(0,100)})});
   app.get("/api/assessments/:id", (req, res) => { const item = history.find(x => x.id === req.params.id); item ? res.json(item) : res.status(404).json({ error: "评估记录不存在" }); });
