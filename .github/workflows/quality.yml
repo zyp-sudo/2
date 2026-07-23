@@ -34,7 +34,7 @@ jobs:
           $files = @(
             "start.ps1",
             "scripts/start-backend.ps1",
-            "scripts/start-frontend.ps1",
+            "scripts/start-talentmatch.ps1",
             "scripts/init-storage.ps1",
             "scripts/verify-cleanroom.ps1"
           )

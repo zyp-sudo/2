@@ -8,7 +8,8 @@ import CandidateCard, { type CardData } from "./components/CandidateCard";
 import LoginModal from "./components/LoginModal";
 import CompanyAgentPanel from "./components/CompanyAgentPanel";
 import type { AssessmentViewModel } from "./types";
-import { isLoggedIn, getSavedUser, logout, type AuthUser } from "./auth";
+import { isLoggedIn, getSavedUser, logout, authFetch, type AuthUser } from "./auth";
+import AuthGuard from "./components/AuthGuard";
 
 type Job = { id:string; name:string; description?:string };
 type Assessment = AssessmentViewModel;
@@ -37,7 +38,7 @@ function Radar({values}:{values:number[]}){
 
 export default function App(){
   const [jobOptions,setJobOptions]=useState(jobs);
-  const getInitialPage=():PageKey|"matching"=>{const stored=sessionStorage.getItem("talentmatch-activePage");if(stored==="competition"){sessionStorage.setItem("talentmatch-activePage","jobs");return"jobs"}if(stored==="graph"){sessionStorage.setItem("talentmatch-activePage","matching");sessionStorage.setItem("talentmatch-matchingTab","graph");return"matching"}const valid=["overview","jobs","matching","capability","unified","interviews","favorites","evolution"];if(stored&&valid.includes(stored))return stored as PageKey|"matching";return "overview";};
+  const getInitialPage=():PageKey|"matching"=>{const stored=sessionStorage.getItem("talentmatch-activePage");if(stored==="competition"){sessionStorage.setItem("talentmatch-activePage","jobs");return"jobs"}if(stored==="graph"){sessionStorage.setItem("talentmatch-activePage","matching");sessionStorage.setItem("talentmatch-matchingTab","graph");return"matching"}const valid=["overview","jobs","matching","capability","unified","interviews","favorites","evolution"];if(stored&&valid.includes(stored)){const isProtected=stored!=="overview";if(isProtected&&!isLoggedIn()){sessionStorage.removeItem("talentmatch-activePage");return"overview"}return stored as PageKey|"matching"}return "overview";};
   const [activePage,setActivePage]=useState<PageKey|"matching">(getInitialPage);
   const [matchingTab,setMatchingTab]=useState<"match"|"graph">(()=>{const stored=sessionStorage.getItem("talentmatch-matchingTab");return stored==="graph"?"graph":"match";});
   /* ── Job management sub-section ── */
@@ -62,6 +63,7 @@ export default function App(){
   /* ── Auth state ── */
   const [authUser, setAuthUser] = useState<AuthUser | null>(getSavedUser);
   const [loginModalOpen, setLoginModalOpen] = useState(false);
+  const [loginRedirectTarget, setLoginRedirectTarget] = useState<PageKey|"matching"|null>(null);
   const [notices,setNotices]=useState<Notice[]>([]);const [noticeOpen,setNoticeOpen]=useState(false);const [unread,setUnread]=useState(0);
   const [userMenuOpen,setUserMenuOpen]=useState(false);
   const userMenuRef=useRef<HTMLDivElement>(null);
@@ -74,7 +76,7 @@ export default function App(){
   const fabFileRef=useRef<HTMLInputElement>(null);
   const [fabUploading,setFabUploading]=useState(false);
   const [fabProgress,setFabProgress]=useState(0);
-  const loadNotices=(markRead=false)=>fetch("/api/notifications").then(r=>r.json()).then(data=>{setNotices(data.items||[]);setUnread(markRead?0:Number(data.unread||0))}).catch(()=>undefined);
+  const loadNotices=(markRead=false)=>authFetch("/api/notifications").then(r=>r.json()).then(data=>{setNotices(data.items||[]);setUnread(markRead?0:Number(data.unread||0))}).catch(()=>undefined);
   useEffect(()=>{fetch("/api/jobs").then(r=>r.json()).then(data=>{if(Array.isArray(data.items))setJobOptions(data.items.map((x:{id:string;title:string})=>({id:x.id,name:x.title}))) }).catch(()=>undefined);loadNotices()},[]);
 
   /* Mouse tracking removed — enterprise theme does not use glow effects */
@@ -114,12 +116,12 @@ export default function App(){
       try{const result=await worker.recognize(file);text=result.data.text.trim()}finally{await worker.terminate()}
       if(!text)throw new Error("未能从图片中识别到文字，请上传清晰的简历图片");
     }else{
-      const form=new FormData();form.append("resume",file);const response=await fetch("/api/resumes/parse",{method:"POST",body:form});const data=await response.json();if(!response.ok)throw new Error(data.error||"简历解析失败");text=data.text;
+      const form=new FormData();form.append("resume",file);const response=await authFetch("/api/resumes/parse",{method:"POST",body:form});const data=await response.json();if(!response.ok)throw new Error(data.error||"简历解析失败");text=data.text;
     }
     setResume(text);setAssessment(null);notify(`已识别 ${file.name}，共 ${text.length} 字`);
   }catch(error){setFileName("");notify(error instanceof Error?error.message:"简历识别失败")}finally{setParsing(false);setOcrProgress(0)}};
   const evaluate=async()=>{if(resume.trim().length<30){notify("请先上传简历、选择模板或输入完整候选人经历");return}setLoading(true);try{
-    if(!jobText.trim()){notify("请选择或输入目标岗位");setLoading(false);return}const response=await fetch("/api/evaluate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jobId:job.id,jobTitle:jobText.trim(),resumeText:resume,candidateName:candidate.name.trim()||"匿名候选人"})});const data=await response.json();if(!response.ok)throw new Error(data.error||"智能评估失败");
+    if(!jobText.trim()){notify("请选择或输入目标岗位");setLoading(false);return}const response=await authFetch("/api/evaluate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jobId:job.id,jobTitle:jobText.trim(),resumeText:resume,candidateName:candidate.name.trim()||"匿名候选人"})});const data=await response.json();if(!response.ok)throw new Error(data.error||"智能评估失败");
     setAssessment({score:data.score,level:data.matchLevel,industry:data.experienceMatch.relevance,title:data.experienceMatch.alignment,gaps:data.skillGaps,strengths:data.highlights,radar:[data.radar.technical,data.radar.experience,data.radar.collaboration,data.radar.education,data.radar.softSkills]});notify("智能评估已完成，结果已保存");
   }catch(error){notify(error instanceof Error?error.message:"智能评估失败")}finally{setLoading(false)}};
   const hasCandidateInput=Boolean(candidate.name||candidate.phone||candidate.email||resume||fileName||profile.skills||profile.years||profile.experience);
@@ -149,7 +151,7 @@ export default function App(){
     if(!jobText.trim()){notify("请先在左侧选择目标岗位");return}
     updateCard(id,{evaluating:true});
     try{
-      const response=await fetch("/api/evaluate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jobId:job.id,jobTitle:jobText.trim(),resumeText:card.resumeText,candidateName:card.name.trim()||"匿名候选人"})});
+      const response=await authFetch("/api/evaluate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jobId:job.id,jobTitle:jobText.trim(),resumeText:card.resumeText,candidateName:card.name.trim()||"匿名候选人"})});
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||"智能评估失败");
       const result:Assessment={
@@ -188,7 +190,7 @@ export default function App(){
       }else{
         setFabProgress(10);
         const form=new FormData();form.append("resume",file);
-        const response=await fetch("/api/resumes/parse",{method:"POST",body:form});
+        const response=await authFetch("/api/resumes/parse",{method:"POST",body:form});
         const data=await response.json();
         if(!response.ok)throw new Error(data.error||"简历解析失败");
         text=data.text;
@@ -197,7 +199,7 @@ export default function App(){
       if(text.length<20)throw new Error("解析出的文本内容过短，请确认简历文件内容完整");
       setFabProgress(60);
       // Extract structured fields via AI
-      const extractResponse=await fetch("/api/resumes/extract",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({resumeText:text})});
+      const extractResponse=await authFetch("/api/resumes/extract",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({resumeText:text})});
       const extracted=await extractResponse.json();
       if(!extractResponse.ok)throw new Error(extracted.error||"简历信息提取失败");
       setFabProgress(90);
@@ -235,10 +237,10 @@ export default function App(){
   return <div className="app-shell">
     <header>
       <div className="brand"><div className="brand-logo"><div className="brand-logo__icon"><svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="30" r="15" fill="#1E3A8A"/><path d="M20 80C20 80 35 60 50 60C65 60 80 80 80 80" stroke="#1E3A8A" strokeWidth="12" strokeLinecap="round"/><path d="M50 60V90" stroke="#1E3A8A" strokeWidth="12" strokeLinecap="round"/></svg></div><div className="brand-logo__text"><strong>TalentMatch</strong><span>智能人才评估系统</span></div></div></div>
-      <nav>{nav.map(item=>{if(item.key==="jobs")return <div key="jobs" className="nav-dropdown" ref={jobsMenuRef} onMouseEnter={openJobsMenu} onMouseLeave={scheduleCloseJobsMenu} onFocusCapture={openJobsMenu}><button ref={jobsMenuBtnRef} className={isJobActive?"active":""} aria-haspopup="menu" aria-expanded={jobsMenuOpen} onClick={openJobsMenu}>{item.label}<ChevronDown size={13} className="nav-dropdown__chevron"/></button>{jobsMenuOpen&&<div className="nav-dropdown__menu" role="menu" onMouseEnter={openJobsMenu} onMouseLeave={scheduleCloseJobsMenu}>{jobSections.map(s=><button key={s.key} role="menuitem" className={activeJobSection===s.key?"nav-dropdown__menuitem--active":""} onClick={()=>navigateJobSection(s.key)} aria-label={s.label}>{s.label}{activeJobSection===s.key&&<Check size={13} className="nav-dropdown__check"/>}</button>)}</div>}</div>;return <button className={activePage===item.key?"active":""} key={item.key} onClick={()=>{if(!authUser&&item.key!=="overview"){setLoginModalOpen(true);notify("请先登录后查看")}else{handleNavigate(item.key)}}}>{item.label}</button>})}</nav>
+      <nav>{nav.map(item=>{if(item.key==="jobs")return <div key="jobs" className="nav-dropdown" ref={jobsMenuRef} onMouseEnter={openJobsMenu} onMouseLeave={scheduleCloseJobsMenu} onFocusCapture={openJobsMenu}><button ref={jobsMenuBtnRef} className={isJobActive?"active":""} aria-haspopup="menu" aria-expanded={jobsMenuOpen} onClick={openJobsMenu}>{item.label}<ChevronDown size={13} className="nav-dropdown__chevron"/></button>{jobsMenuOpen&&<div className="nav-dropdown__menu" role="menu" onMouseEnter={openJobsMenu} onMouseLeave={scheduleCloseJobsMenu}>{jobSections.map(s=><button key={s.key} role="menuitem" className={activeJobSection===s.key?"nav-dropdown__menuitem--active":""} onClick={()=>navigateJobSection(s.key)} aria-label={s.label}>{s.label}{activeJobSection===s.key&&<Check size={13} className="nav-dropdown__check"/>}</button>)}</div>}</div>;return <button className={activePage===item.key?"active":""} key={item.key} onClick={()=>{if(!authUser&&item.key!=="overview"){setLoginRedirectTarget(item.key);setLoginModalOpen(true);notify("请先登录后查看")}else{handleNavigate(item.key)}}}>{item.label}</button>})}</nav>
       <div className="header-actions"><div className="notification-wrap"><button className="notification-button" aria-label="通知" onClick={()=>{setNoticeOpen(x=>!x);loadNotices(true)}}><Bell/>{unread>0&&<i>{Math.min(unread,99)}</i>}</button>{noticeOpen&&<div className="notification-panel"><div className="notification-head"><span><b>招聘通知</b><small>面试安排与新简历</small></span><button onClick={()=>setNoticeOpen(false)}><X/></button></div><div className="notification-list">{notices.length?notices.map(item=>{const target=(item as any).target;return <button key={item.id} onClick={()=>{if(target?.page==="interviews"){if(target.interviewId)sessionStorage.setItem("talentmatch-focus-interview",target.interviewId);setActivePage("interviews");sessionStorage.setItem("talentmatch-activePage","interviews")}else if(item.type==="interview"){if(target?.interviewId)sessionStorage.setItem("talentmatch-focus-interview",target.interviewId);else if((item as any).entityId)sessionStorage.setItem("talentmatch-focus-interview",(item as any).entityId);setActivePage("interviews");sessionStorage.setItem("talentmatch-activePage","interviews")}else{sessionStorage.setItem("talentmatch-open-hr-panel","candidates");if((item as any).entityId)sessionStorage.setItem("talentmatch-focus-entity",(item as any).entityId);setActivePage("jobs");sessionStorage.setItem("talentmatch-activePage","jobs")}setNoticeOpen(false);fetch(`/api/notifications/${item.id}/read`,{method:"PATCH"}).catch(()=>undefined);loadNotices()}}>{item.type==="interview"?<CalendarDays/>:<FileText/>}<span><b>{item.title}</b><small>{item.detail}</small><time>{new Intl.DateTimeFormat("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(item.time))}</time></span></button>}):<p>暂时没有新通知</p>}</div></div>}</div>{authUser?<div className="user-menu-wrap" ref={userMenuRef}><button className="user-menu-avatar" aria-label={`用户菜单, ${authUser.name}`} aria-expanded={userMenuOpen} aria-haspopup="true" onClick={()=>setUserMenuOpen(x=>!x)}>{authUser.name[0]}</button>{userMenuOpen&&<div className="user-menu-dropdown"><div className="user-menu-dropdown__info"><span className="user-menu-dropdown__avatar">{authUser.name[0]}</span><div><b>{authUser.name}</b><small>{authUser.email||""}</small></div></div><div className="user-menu-dropdown__divider"/><button className="user-menu-dropdown__logout" onClick={async()=>{setUserMenuOpen(false);await logout();setAuthUser(null);notify("已退出登录")}}><LogOut size={15}/>退出登录</button></div>}</div>:<button className="header-login-btn spring-hover" onClick={()=>setLoginModalOpen(true)}>登录</button>}</div>
     </header>
-    {activePage==="interviews"?<InterviewManagement isLoggedIn={!!authUser} onNavigate={handleNavigate} onFocusInterviewId={()=>sessionStorage.getItem("talentmatch-focus-interview")||undefined}/>:activePage!=="matching"?<PlatformPage key={`${activePage}-${activeJobSection}`} page={activePage} onNavigate={handleNavigate} isLoggedIn={!!authUser} preferredCandidateName={graphCandidateName} activeJobSection={activeJobSection} onJobSectionChange={navigateJobSection} onOpenGraph={name=>{setGraphCandidateName(name);setActivePage("matching");setMatchingTab("graph");sessionStorage.setItem("talentmatch-activePage","matching");sessionStorage.setItem("talentmatch-matchingTab","graph")}}/>:<>
+    {activePage==="overview"?<PlatformPage key="overview" page="overview" onNavigate={handleNavigate} isLoggedIn={!!authUser} activeJobSection={activeJobSection} onJobSectionChange={navigateJobSection} onOpenGraph={name=>{setGraphCandidateName(name);setActivePage("matching");setMatchingTab("graph");sessionStorage.setItem("talentmatch-activePage","matching");sessionStorage.setItem("talentmatch-matchingTab","graph")}}/>:activePage==="interviews"?<AuthGuard required="user" onLoginRequired={()=>{setLoginRedirectTarget("interviews");setLoginModalOpen(true)}}><InterviewManagement isLoggedIn={!!authUser} onNavigate={handleNavigate} onFocusInterviewId={()=>sessionStorage.getItem("talentmatch-focus-interview")||undefined}/></AuthGuard>:activePage==="matching"?<AuthGuard required="user" onLoginRequired={()=>{setLoginRedirectTarget("matching");setLoginModalOpen(true)}}><>
       <div className="sub-nav">
         <button className={matchingTab==="match"?"active":""} onClick={()=>{setMatchingTab("match");sessionStorage.setItem("talentmatch-matchingTab","match")}}>智能匹配</button>
         <button className={matchingTab==="graph"?"active":""} onClick={()=>{setMatchingTab("graph");sessionStorage.setItem("talentmatch-matchingTab","graph")}}>人才能力图谱</button>
@@ -400,7 +402,7 @@ export default function App(){
       )}
     </div>
   </>:<TalentGraphPage onCompare={()=>setActivePage("compare")} preferredCandidateName={graphCandidateName} embedded={true} onBackToMatching={()=>{setMatchingTab("match");sessionStorage.setItem("talentmatch-matchingTab","match")}}/>}
-</>}
+	</></AuthGuard>:<AuthGuard required="user" onLoginRequired={()=>{setLoginRedirectTarget(activePage as PageKey|"matching");setLoginModalOpen(true)}}><PlatformPage key={`${activePage}-${activeJobSection}`} page={activePage} onNavigate={handleNavigate} isLoggedIn={!!authUser} preferredCandidateName={graphCandidateName} activeJobSection={activeJobSection} onJobSectionChange={navigateJobSection} onOpenGraph={name=>{setGraphCandidateName(name);setActivePage("matching");setMatchingTab("graph");sessionStorage.setItem("talentmatch-activePage","matching");sessionStorage.setItem("talentmatch-matchingTab","graph")}}/></AuthGuard>}
     {candidateOpen&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setCandidateOpen(false)}}><div className="dialog"><div className="dialog-head"><div><span>CANDIDATE PROFILE</span><h3>候选人档案</h3></div><button onClick={()=>setCandidateOpen(false)}><X/></button></div><label className="field"><span>姓名</span><input value={candidate.name} onChange={e=>setCandidate({...candidate,name:e.target.value})} placeholder="未填写将显示匿名候选人"/></label><label className="field"><span>手机</span><input value={candidate.phone} onChange={e=>setCandidate({...candidate,phone:e.target.value})} placeholder="选填"/></label><label className="field"><span>邮箱</span><input value={candidate.email} onChange={e=>setCandidate({...candidate,email:e.target.value})} placeholder="选填"/></label><label className="field"><span>核心技能</span><input value={profile.skills} onChange={e=>setProfile({...profile,skills:e.target.value})} placeholder="如 Java、Python、产品设计" /></label><label className="field"><span>工作年限</span><input value={profile.years} onChange={e=>setProfile({...profile,years:e.target.value})} placeholder="相关工作年限" /></label><label className="field"><span>学历</span><select value={profile.education} onChange={e=>setProfile({...profile,education:e.target.value})}><option>高中及以下</option><option>专科</option><option>本科</option><option>硕士</option><option>博士</option></select></label><label className="field"><span>项目/工作经历</span><textarea value={profile.experience} onChange={e=>setProfile({...profile,experience:e.target.value})} placeholder="项目、实习或工作经历摘要" /></label><button className="primary" onClick={async()=>{const response=await fetch("/api/hr/candidates",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...candidate,skills:profile.skills,experienceYears:Number(profile.years||0),education:profile.education,profileText:resume})});const saved=await response.json().catch(()=>null);setCandidateOpen(false);notify(saved?.vectorCapture?.status==="stored"?"候选人已保存并写入人才向量库":candidate.name?`已保存候选人：${candidate.name}`:"已保存为匿名候选人")}}>保存候选人</button></div></div>}
     {toast&&<div className="toast"><span>{toast}</span><button onClick={()=>setToast("")}><X/></button></div>}
 
@@ -410,7 +412,7 @@ export default function App(){
     <LoginModal
       open={loginModalOpen}
       onClose={() => setLoginModalOpen(false)}
-      onLoginSuccess={(user) => { setAuthUser(user); notify(`欢迎回来，${user.name}`); }}
+      onLoginSuccess={(user) => { setAuthUser(user); notify(`欢迎回来，${user.name}`); if(loginRedirectTarget){handleNavigate(loginRedirectTarget);setLoginRedirectTarget(null)} }}
     />
   </div>;
 }

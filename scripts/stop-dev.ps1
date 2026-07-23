@@ -1,4 +1,4 @@
-$ports = @(8080, 8081, 3000, 8501)
+$ports = @(8080, 8081, 3000)
 $pids = @()
 
 try {
@@ -6,8 +6,6 @@ try {
     Where-Object {
       $_.CommandLine -like '*com.xh202621.App*' -or
       $_.CommandLine -like '*uvicorn app.main:app*' -or
-      $_.CommandLine -like '*_archived-frontends/frontend/app.py*' -or
-      $_.CommandLine -like '*frontend\app.py*' -or
       $_.CommandLine -like '*talentmatch*server.ts*' -or
       $_.CommandLine -like '*talentmatch*server.cjs*'
     }

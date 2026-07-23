@@ -109,16 +109,22 @@ export async function logout(): Promise<void> {
 /**
  * Fetch with automatic Authorization header injection.
  * If the server returns 401, the token is cleared (session expired / kicked out).
+ *
+ * Content-Type is set to ``application/json`` by default, but skipped when
+ * the body is a ``FormData`` instance (multipart file uploads).
  */
 export async function authFetch(
   url: string,
   options: RequestInit = {},
 ): Promise<Response> {
   const token = getToken();
+  const isFormData = options.body instanceof FormData;
   const headers: Record<string, string> = {
-    "Content-Type": "application/json",
     ...(options.headers as Record<string, string> || {}),
   };
+  if (!isFormData && !headers["Content-Type"]) {
+    headers["Content-Type"] = "application/json";
+  }
   if (token) {
     headers["Authorization"] = `Bearer ${token}`;
   }

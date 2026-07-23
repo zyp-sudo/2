@@ -39,7 +39,10 @@ def health(
 
 
 @router.get("/jobs")
-def jobs(mysql: Annotated[MySQLJobRepository, Depends(get_job_repository)]) -> dict:
+def jobs(
+    mysql: Annotated[MySQLJobRepository, Depends(get_job_repository)],
+    user: dict = Depends(get_current_user),
+) -> dict:
     try:
         return {"jobs": mysql.jobs(), "storage": "mysql"}
     except Exception as exc:
@@ -49,6 +52,7 @@ def jobs(mysql: Annotated[MySQLJobRepository, Depends(get_job_repository)]) -> d
 @router.get("/real-jobs")
 def real_jobs(
     mysql: Annotated[MySQLJobRepository, Depends(get_job_repository)],
+    user: dict = Depends(get_current_user),
     limit: int = Query(default=100, ge=0, le=1000),
 ) -> dict:
     try:
@@ -61,6 +65,7 @@ def real_jobs(
 def graph(
     neo4j: Annotated[Neo4jGraphRepository, Depends(get_graph_repository)],
     settings: Annotated[Settings, Depends(get_settings)],
+    user: dict = Depends(get_current_user),
 ) -> dict:
     try:
         return neo4j.graph(settings.graph_node_limit)
@@ -71,6 +76,7 @@ def graph(
 @router.get("/kg-summary")
 def graph_summary(
     neo4j: Annotated[Neo4jGraphRepository, Depends(get_graph_repository)],
+    user: dict = Depends(get_current_user),
 ) -> dict:
     try:
         return neo4j.summary()

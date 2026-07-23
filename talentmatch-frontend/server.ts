@@ -338,6 +338,52 @@ async function startServer() {
   const port = Number(process.env.PORT || 3000);
   app.use(express.json({ limit: "2mb" }));
 
+  const STORAGE_API = process.env.STORAGE_API_URL || "http://127.0.0.1:8080";
+  const JAVA_API = process.env.JAVA_API_URL || "http://127.0.0.1:8081";
+
+  // ── JWT auth middleware ─────────────────────────────────────────────────
+  // Verifies tokens by forwarding to FastAPI GET /api/auth/me.
+  // NO caching — every request is verified so logout / role-change / disable
+  // take effect immediately.
+
+  async function verifyToken(token: string): Promise<Record<string, unknown> | null> {
+    try {
+      const resp = await fetch(`${STORAGE_API}/api/auth/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(3000),
+      });
+      if (!resp.ok) return null;
+      return await resp.json() as Record<string, unknown>;
+    } catch {
+      return null; // FastAPI unreachable → reject (fail closed)
+    }
+  }
+
+  function requireAuth(role?: string): express.RequestHandler {
+    return async (req, res, next) => {
+      const header = req.headers["authorization"];
+      if (!header || !header.startsWith("Bearer ")) {
+        return res.status(401).json({ error: "请先登录" });
+      }
+      const token = header.slice(7);
+      const user = await verifyToken(token);
+      if (!user) {
+        return res.status(401).json({ error: "登录已过期，请重新登录" });
+      }
+      if (role && user.role !== role) {
+        return res.status(403).json({ error: "需要管理员权限" });
+      }
+      (req as any).authUser = user;
+      next();
+    };
+  }
+
+  function requireAdmin(): express.RequestHandler {
+    return requireAuth("admin");
+  }
+
+  // ── Routes: public first, then protected ────────────────────────────────
+
   app.get("/api/health", (_req, res) => res.json({ status: "ok", aiConfigured: Boolean(runtimeAi.apiKey), aiProvider:runtimeAi.provider, aiModel:runtimeAi.model, time: new Date().toISOString() }));
   const proxyPlatform = (baseUrl: string) => async (req: express.Request, res: express.Response) => {
     try {
@@ -370,15 +416,31 @@ async function startServer() {
       res.status(503).json({ error: "平台数据服务暂未启动", upstream: baseUrl });
     }
   };
-  app.use("/api/platform/java", proxyPlatform(process.env.JAVA_API_URL || "http://127.0.0.1:8081"));
-  app.use("/api/platform/storage", proxyPlatform(process.env.STORAGE_API_URL || "http://127.0.0.1:8080"));
+  app.use("/api/platform/java", proxyPlatform(JAVA_API));
+  app.use("/api/platform/storage", proxyPlatform(STORAGE_API));
   app.get("/api/jobs", (_req, res) => res.json({ items: jobs }));
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // Protected routes below — all require a valid JWT
+  // ═══════════════════════════════════════════════════════════════════════
+  app.use("/api/hr", requireAuth());
+  app.use("/api/notifications", requireAuth());
+  app.use("/api/assessments", requireAuth());
+  app.use("/api/graph", requireAuth());
+  app.use("/api/trends", requireAuth());
+  app.use("/api/resumes", requireAuth());
+  app.use("/api/evaluate", requireAuth());
+  app.use("/api/vector", requireAuth());
+  // Admin-only routes
+  app.use("/api/crawler", requireAdmin());
+  app.use("/api/ai/settings", requireAdmin());
+
   app.get("/api/hr/state", async (_req,res)=>res.json(await readHrState()));
   app.get("/api/hr/favorites",async(_req,res)=>{const state=await readHrState();const items=state.favorites.map(id=>state.candidates.find(candidate=>candidate.id===id)).filter(Boolean).map(candidate=>({...candidate,latestAssessment:history.find(item=>(item.candidateName||"匿名候选人")===(candidate?.name||"匿名候选人"))||null}));res.json({items})});
   app.put("/api/hr/favorites/:candidateId",async(req,res,next)=>{try{const state=await readHrState();const candidate=state.candidates.find(item=>item.id===req.params.candidateId);if(!candidate)return res.status(404).json({error:"候选人不存在"});if(!state.favorites.includes(candidate.id))state.favorites.unshift(candidate.id);await lockedWrite(()=>writeHrState(state));res.json({favorite:true,candidateId:candidate.id})}catch(error){next(error)}});
   app.delete("/api/hr/favorites/:candidateId",async(req,res,next)=>{try{const state=await readHrState();state.favorites=state.favorites.filter(id=>id!==req.params.candidateId);await lockedWrite(()=>writeHrState(state));res.json({favorite:false,candidateId:req.params.candidateId})}catch(error){next(error)}});
   app.post("/api/hr/candidates", async (req,res,next)=>{try{const state=await readHrState();const item={id:crypto.randomUUID(),name:String(req.body.name||"匿名候选人").trim()||"匿名候选人",email:String(req.body.email||""),phone:String(req.body.phone||""),stage:String(req.body.stage||"待评估"),skills:Array.isArray(req.body.skills)?req.body.skills:String(req.body.skills||"").split(/[,，、]/).filter(Boolean),experienceYears:Number(req.body.experienceYears||0),education:String(req.body.education||"未填写"),projectScore:Number(req.body.projectScore||0),collaborationScore:Number(req.body.collaborationScore||0),profileText:String(req.body.profileText||req.body.resumeText||""),createdAt:new Date().toISOString()};state.candidates.unshift(item);await lockedWrite(()=>writeHrState(state));const vectorCapture=await captureTalentVector(item);res.status(201).json({...item,vectorCapture})}catch(e){next(e)}});
-  app.get("/api/vector/health",async(_req,res)=>{try{const response=await fetch(`${process.env.STORAGE_API_URL||"http://127.0.0.1:8080"}/api/talent-vectors/health`,{signal:AbortSignal.timeout(1800)});res.status(response.status).send(await response.text())}catch{res.status(503).json({status:"unavailable",detail:"Milvus 向量服务未启动"})}});
+  app.get("/api/vector/health",async(_req,res)=>{try{const response=await fetch(`${STORAGE_API}/api/talent-vectors/health`,{signal:AbortSignal.timeout(1800)});res.status(response.status).send(await response.text())}catch{res.status(503).json({status:"unavailable",detail:"Milvus 向量服务未启动"})}});
   // ── Interviews CRUD ──────────────────────────────────────────────────────
   const VALID_STATUSES=["pending","scheduled","in_progress","completed","cancelled"];
   app.get("/api/hr/interviews",async(req,res,next)=>{try{
@@ -609,7 +671,7 @@ async function startServer() {
   });
 
   app.get("/api/ai/settings",(_req,res)=>res.json({provider:runtimeAi.provider,model:runtimeAi.model,baseUrl:runtimeAi.baseUrl,apiKeyConfigured:Boolean(runtimeAi.apiKey),apiKeyMask:runtimeAi.apiKey?`${runtimeAi.apiKey.slice(0,4)}••••${runtimeAi.apiKey.slice(-4)}`:""}));
-  app.post("/api/ai/settings",(req,res)=>{runtimeAi={provider:String(req.body.provider||"google"),model:String(req.body.model||"gemini-2.5-flash"),baseUrl:String(req.body.baseUrl||""),apiKey:String(req.body.apiKey||runtimeAi.apiKey||"")};res.json({provider:runtimeAi.provider,model:runtimeAi.model,baseUrl:runtimeAi.baseUrl,apiKeyConfigured:Boolean(runtimeAi.apiKey)})});
+  app.post("/api/ai/settings", requireAuth("admin"), (req,res)=>{runtimeAi={provider:String(req.body.provider||"google"),model:String(req.body.model||"gemini-2.5-flash"),baseUrl:String(req.body.baseUrl||""),apiKey:String(req.body.apiKey||runtimeAi.apiKey||"")};res.json({provider:runtimeAi.provider,model:runtimeAi.model,baseUrl:runtimeAi.baseUrl,apiKeyConfigured:Boolean(runtimeAi.apiKey)})});
   app.get("/api/assessments", (_req, res) => res.json({ items: history.slice(0, 100) }));
   app.post("/api/assessments/samples",(_req,res)=>{const existing=new Set(history.map(x=>x.id));const added=assessmentSamples().filter(x=>!existing.has(x.id));history.unshift(...added);res.status(201).json({added:added.length,items:history.slice(0,100)})});
   app.get("/api/assessments/:id", (req, res) => { const item = history.find(x => x.id === req.params.id); item ? res.json(item) : res.status(404).json({ error: "评估记录不存在" }); });
@@ -618,7 +680,7 @@ async function startServer() {
   app.get("/api/trends",async(req,res,next)=>{
     const jobId=String(req.query.jobId||"java-backend-engineer");const refresh=req.query.refresh==="1";const cached=latestTrend.get(jobId) as {payload_json:string;fetched_at:string}|undefined;
     if(cached&&!refresh)return res.json({...JSON.parse(cached.payload_json),cachedAt:cached.fetched_at,cacheStatus:"cached"});
-    try{const javaBase=process.env.JAVA_API_URL||"http://127.0.0.1:8081";const [trendResponse,insightResponse]=await Promise.all([fetch(`${javaBase}/api/evolution?jobId=${encodeURIComponent(jobId)}`),fetch(`${javaBase}/api/ai-insight?topic=evolution`).catch(()=>null)]);if(!trendResponse.ok)throw new Error(`趋势服务请求失败：HTTP ${trendResponse.status}`);const evolution=await trendResponse.json();const insight=insightResponse?.ok?await insightResponse.json():null;const fetchedAt=new Date().toISOString();const payload={evolution,insight};saveTrend.run(jobId,fetchedAt,JSON.stringify(payload));database.exec("DELETE FROM trend_snapshots WHERE id NOT IN (SELECT id FROM trend_snapshots ORDER BY id DESC LIMIT 100)");return res.json({...payload,cachedAt:fetchedAt,cacheStatus:"refreshed"})}
+    try{const javaBase=JAVA_API;const [trendResponse,insightResponse]=await Promise.all([fetch(`${javaBase}/api/evolution?jobId=${encodeURIComponent(jobId)}`),fetch(`${javaBase}/api/ai-insight?topic=evolution`).catch(()=>null)]);if(!trendResponse.ok)throw new Error(`趋势服务请求失败：HTTP ${trendResponse.status}`);const evolution=await trendResponse.json();const insight=insightResponse?.ok?await insightResponse.json():null;const fetchedAt=new Date().toISOString();const payload={evolution,insight};saveTrend.run(jobId,fetchedAt,JSON.stringify(payload));database.exec("DELETE FROM trend_snapshots WHERE id NOT IN (SELECT id FROM trend_snapshots ORDER BY id DESC LIMIT 100)");return res.json({...payload,cachedAt:fetchedAt,cacheStatus:"refreshed"})}
     catch(error){try{const evolution=await localEvolution(jobId);const fetchedAt=new Date().toISOString();const payload={evolution,insight:null};saveTrend.run(jobId,fetchedAt,JSON.stringify(payload));database.exec("DELETE FROM trend_snapshots WHERE id NOT IN (SELECT id FROM trend_snapshots ORDER BY id DESC LIMIT 100)");return res.json({...payload,cachedAt:fetchedAt,cacheStatus:"local-source"})}catch{if(cached)return res.json({...JSON.parse(cached.payload_json),cachedAt:cached.fetched_at,cacheStatus:"stale"});next(error)}}
   });
 

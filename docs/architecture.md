@@ -19,7 +19,7 @@
 | 图谱可视化 | AntV G6 / ECharts Graph | G6 支持力导向布局、节点聚类和交互探索；ECharts Graph 用于轻量展示 |
 | RAG 框架 | LangChain + ChromaDB + DeepSeek API | LangChain 编排 DeepSeek 调用链，ChromaDB 做向量存储，实现检索增强生成 |
 | 后端框架 | FastAPI / Flask | FastAPI 提供高性能 API 和 OpenAPI 文档；Flask 可作为轻量替代 |
-| 前端 | React 19 + TypeScript + Vite | 当前唯一正式交付前端（`talentmatch-frontend/`）；旧 Python Web（`_archived-frontends/frontend/app.py`）、`_archived-frontends/frontend-react/` 和 `_archived-frontends/frontend-vue/` 已归档 |
+| 前端 | React 19 + TypeScript + Vite | 当前唯一正式交付前端（`talentmatch-frontend/`） |
 | 数据分析 | Pandas + NetworkX | Pandas 做清洗统计，NetworkX 做中心性、社区发现、路径分析等图算法 |
 | 简历解析 | PaddleOCR / Tesseract + PDF/Word 本地解析 + 自定义 NER | 本地 OCR 处理图片和扫描版 PDF，PDF/Word 本地解析处理文本型简历，自定义 NER 抽取结构化字段 |
 

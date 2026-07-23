@@ -172,48 +172,7 @@ def test_logout_requires_auth():
     assert resp.status_code in (401, 403)
 
 
-# ======================================================================
-# POST /api/auth/seed
-# ======================================================================
-
-def test_seed_creates_new_accounts(monkeypatch):
-    # No existing accounts → all 5 are new
-    conn = FakeConnection(fetchone_result=None, scalar_result=None)
-    monkeypatch.setattr("app.api.routes.auth.engine.connect", lambda: conn)
+def test_seed_endpoint_no_longer_exists():
+    """POST /api/auth/seed must not exist — 401 (proxy catch-all), 404, 405, or 503."""
     resp = TestClient(app).post("/api/auth/seed")
-    assert resp.status_code == 200
-    data = resp.json()
-    assert "种子账户已就绪" in data["message"]
-    assert len(data["accounts"]) == 5
-
-
-def test_seed_updates_existing_accounts(monkeypatch):
-    # All accounts exist
-    side_effect = [FakeRow(id=i + 1) for i in range(5)]
-
-    class MultiConn:
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *_):
-            return None
-
-        def __init__(self):
-            self.call_count = 0
-
-        def execute(self, statement, params=None):
-            return self
-
-        def fetchone(self):
-            result = side_effect[min(self.call_count, 4)]
-            self.call_count += 1
-            return result
-
-        def commit(self):
-            pass
-
-    monkeypatch.setattr("app.api.routes.auth.engine.connect", lambda: MultiConn())
-    resp = TestClient(app).post("/api/auth/seed")
-    assert resp.status_code == 200
-    # No assertion on exact counts since MockConnection pattern differs
-    assert "accounts" in resp.json()
+    assert resp.status_code in (401, 404, 405, 503)

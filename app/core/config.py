@@ -44,6 +44,12 @@ class Settings(BaseModel):
     # ---- AI Hub -------------------------------------------------------
     ai_proxy_timeout: int = int(os.getenv("AI_PROXY_TIMEOUT", "120"))
 
+    # ---- Auth & environment --------------------------------------------
+    app_env: str = os.getenv("APP_ENV", "production")
+    enable_dev_seed: bool = os.getenv("ENABLE_DEV_SEED", "0") == "1"
+    admin_email: str | None = os.getenv("ADMIN_EMAIL")
+    admin_password: str | None = os.getenv("ADMIN_PASSWORD")
+
     # ---- Company Agent (external intelligent scoring adapter) ---------
     company_agent_enabled: bool = (
         os.getenv("COMPANY_AGENT_ENABLED", "false").lower() == "true"

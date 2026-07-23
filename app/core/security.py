@@ -16,7 +16,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 from sqlalchemy import text
@@ -38,7 +38,11 @@ ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 24 hours
 security_scheme = HTTPBearer(
     scheme_name="Bearer",
     description="登录成功后把 Token 粘贴到这里即可访问需认证的接口",
+    auto_error=False,  # allow cookie fallback
 )
+
+AUTH_COOKIE_NAME = "talentmatch_token"
+AUTH_COOKIE_MAX_AGE = ACCESS_TOKEN_EXPIRE_MINUTES * 60  # seconds
 
 
 # ====================================================================
@@ -101,30 +105,17 @@ def _verify_db_session(user_id: int, session_id: str) -> bool:
     return row.session_id == session_id
 
 
-def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security_scheme),
-) -> dict:
-    """FastAPI dependency — validates JWT **and** DB session, returns user payload.
+def _decode_and_verify(token: str) -> dict:
+    """Core JWT decode + DB session verification.  Returns ``{user_id, role}``.
 
-    Raises 401 if:
-    - Token is missing / malformed / expired
-    - Account was deactivated
-    - Another login overwrote the session (互斥登入)
-
-    Usage::
-
-        @router.get("/api/data/full")
-        def full_data(user: dict = Depends(get_current_user)):
-            ...
+    Raises HTTPException(401) on any failure.
     """
-    token = credentials.credentials
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="请先登录",
         headers={"WWW-Authenticate": "Bearer"},
     )
 
-    # 1 — Decode JWT
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         user_id_str: str | None = payload.get("sub")
@@ -142,11 +133,10 @@ def get_current_user(
     except ValueError:
         raise credentials_exception from None
 
-    # 2 — Verify session is still active in DB (single-session enforcement)
     if not _verify_db_session(user_id, session_id):
         logger.info(
-            "Session rejected for user %s — session was invalidated "
-            "(另一个设备登录了同一账号)", user_id,
+            "Session rejected for user %s — session was invalidated",
+            user_id,
         )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -155,6 +145,67 @@ def get_current_user(
         )
 
     return {"user_id": user_id, "role": role}
+
+
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(security_scheme),
+) -> dict:
+    """FastAPI dependency — validates JWT from ``Authorization: Bearer`` header.
+
+    Raises 401 if no token or invalid.
+    """
+    if credentials is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="请先登录",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return _decode_and_verify(credentials.credentials)
+
+
+def get_current_user_cookie(
+    request: Request,
+) -> dict:
+    """FastAPI dependency — validates JWT from ``talentmatch_token`` cookie.
+
+    Used by admin HTML page routes so browser navigation works without
+    a manually-attached Bearer header.
+
+    Raises 401 if no cookie or invalid token.
+    """
+    token = request.cookies.get(AUTH_COOKIE_NAME)
+    if token is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="请先登录",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return _decode_and_verify(token)
+
+
+def get_current_user_header_or_cookie(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(security_scheme),
+) -> dict:
+    """FastAPI dependency — validates JWT from Bearer header OR cookie.
+
+    Tries the Authorization header first (for API calls), then falls back
+    to the cookie (for browser navigation).
+    """
+    token: str | None = None
+
+    if credentials is not None:
+        token = credentials.credentials
+    if token is None:
+        token = request.cookies.get(AUTH_COOKIE_NAME)
+
+    if token is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="请先登录",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return _decode_and_verify(token)
 
 
 def get_current_admin(
@@ -169,16 +220,37 @@ def get_current_admin(
     return user
 
 
+def get_current_admin_cookie(
+    request: Request,
+) -> dict:
+    """Admin auth via cookie — used by admin HTML page routes.
+
+    Reads the JWT from the ``talentmatch_token`` cookie and verifies the
+    admin role.  This lets browser navigation to ``/admin`` work without
+    a manually-attached Bearer header.
+    """
+    token = request.cookies.get(AUTH_COOKIE_NAME)
+    if token is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="请先登录",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    user = _decode_and_verify(token)
+    if user.get("role") != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="需要管理员权限",
+        )
+    return user
+
+
 def get_optional_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(
         HTTPBearer(auto_error=False)
     ),
 ) -> dict | None:
-    """Return the user payload if a valid token is present, else None.
-
-    Use this for endpoints that work for both guests and logged-in users
-    (e.g. preview that shows more data when logged in).
-    """
+    """Return the user payload if a valid token is present, else None."""
     if credentials is None:
         return None
     try:

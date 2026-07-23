@@ -12,6 +12,7 @@ import logging
 
 from fastapi import APIRouter, Depends, Request
 
+from app.core.security import get_current_user
 from app.schemas.company_agent import (
     CompanyAgentEvaluateRequest,
     CompanyAgentEvaluateResponse,
@@ -67,6 +68,7 @@ async def evaluate(
     payload: CompanyAgentEvaluateRequest,
     request: Request,
     provider: CompanyAgentProvider = Depends(_get_provider),
+    user: dict = Depends(get_current_user),
 ) -> CompanyAgentEvaluateResponse:
     """Ask the company agent for an enhanced score.
 

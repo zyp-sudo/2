@@ -250,18 +250,6 @@ export default function InterviewManagement({ isLoggedIn, onNavigate }: Props) {
 
   const candidateForInterview = (iv: Interview) => candidates.find((c) => c.id === iv.candidateId) || null;
 
-  if (!isLoggedIn) {
-    return (
-      <main className="platform-main">
-        <div className="iv-empty-state">
-          <div className="iv-empty-state__icon"><CalendarDays /></div>
-          <h2>面试管理</h2>
-          <p>请先登录后查看和管理面试安排。</p>
-        </div>
-      </main>
-    );
-  }
-
   return (
     <main className="platform-main iv-management">
       {/* ── Page header ── */}

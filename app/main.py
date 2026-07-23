@@ -14,6 +14,7 @@ import logging
 from contextlib import asynccontextmanager
 
 import os
+import time
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -45,12 +46,11 @@ async def lifespan(app: FastAPI):
     """Startup / shutdown hooks."""
     settings: Settings = get_settings()
 
-    # ---- Auto-migrate auth schema & seed test accounts ----
-    try:
-        from app.db.migrations import ensure_auth_schema
-        ensure_auth_schema()
-    except Exception:
-        logger.warning("Auth migration skipped — DB may not be ready", exc_info=True)
+    # ---- DB migration with retry + backoff ----
+    _run_db_migration_with_retry(settings)
+
+    # ---- Dev / admin account seeding ----
+    _seed_accounts(settings)
 
     logger.info("Starting  %s  v1.0.0", settings.app_name_en)
     logger.info("Java proxy → %s", settings.java_backend_url)
@@ -76,6 +76,54 @@ async def lifespan(app: FastAPI):
     logger.info("Shutting down  %s", settings.app_name_en)
 
 
+def _run_db_migration_with_retry(settings: Settings) -> None:
+    """Run ``ensure_auth_schema`` with up to 5 retries and exponential backoff.
+
+    On terminal failure the error is logged but the process continues —
+    auth-dependent endpoints will return 503 until the DB recovers.
+    """
+    from app.db.migrations import ensure_auth_schema
+
+    max_attempts = 5
+    delay = 1.0  # start at 1 second
+
+    for attempt in range(1, max_attempts + 1):
+        try:
+            ensure_auth_schema()
+            logger.info("Auth schema migration completed (attempt %d)", attempt)
+            return
+        except Exception as exc:
+            logger.warning(
+                "Auth schema migration attempt %d/%d failed: %s",
+                attempt, max_attempts, exc,
+            )
+            if attempt < max_attempts:
+                time.sleep(delay)
+                delay *= 2  # 1s → 2s → 4s → 8s → 16s
+            else:
+                logger.error(
+                    "Auth schema migration FAILED after %d attempts — "
+                    "the API will start but login will not work until the "
+                    "database becomes reachable",
+                    max_attempts,
+                )
+
+
+def _seed_accounts(settings: Settings) -> None:
+    """Create dev accounts and/or production admin from environment config.
+
+    This runs inside the migration retry block to ensure the table exists first.
+    Exceptions are caught so a seed failure never prevents startup.
+    """
+    try:
+        from app.db.seed import seed_dev_accounts, create_admin_from_env
+
+        seed_dev_accounts(settings.app_env, settings.enable_dev_seed)
+        create_admin_from_env(settings.admin_email, settings.admin_password)
+    except Exception:
+        logger.warning("Account seeding skipped — DB may not be ready", exc_info=True)
+
+
 # ---------------------------------------------------------------------------
 # Application factory
 # ---------------------------------------------------------------------------
@@ -83,20 +131,21 @@ async def lifespan(app: FastAPI):
 def create_app() -> FastAPI:
     settings = get_settings()
 
+    # In production, disable OpenAPI docs to avoid exposing API structure.
+    is_dev = settings.app_env in ("development", "test")
     app = FastAPI(
         title=settings.app_name_en,
         description=(
             "Dual-engine job–talent matching API powered by MySQL, Neo4j, "
             "Elasticsearch, and Milvus vector search. "
-            "Frontend UI → http://localhost:3000  |  "
-            "Auth → POST /api/auth/seed (create 5 test accounts)"
+            "Frontend UI → http://localhost:3000"
         ),
         version="1.0.0",
         lifespan=lifespan,
-        docs_url="/docs",
-        redoc_url="/redoc",
-        openapi_url="/openapi.json",
-        swagger_ui_parameters={"persistAuthorization": True},
+        docs_url="/docs" if is_dev else None,
+        redoc_url="/redoc" if is_dev else None,
+        openapi_url="/openapi.json" if is_dev else None,
+        swagger_ui_parameters={"persistAuthorization": True} if is_dev else None,
     )
 
     # ------------------------------------------------------------------
@@ -104,13 +153,26 @@ def create_app() -> FastAPI:
     # ------------------------------------------------------------------
     app.add_middleware(RequestContextMiddleware)
 
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=["*"],
-        allow_methods=["*"],
-        allow_headers=["*"],
-        expose_headers=["X-Request-ID", "X-Process-Time-ms"],
-    )
+    if is_dev:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+            allow_headers=["Authorization", "Content-Type", "Accept", "X-Request-ID"],
+            expose_headers=["X-Request-ID", "X-Process-Time-ms"],
+        )
+    else:
+        # Production: only allow configured frontend origin(s)
+        allowed = os.getenv("CORS_ORIGINS", "").strip()
+        origins = [o.strip() for o in allowed.split(",") if o.strip()] if allowed else []
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=origins,
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+            allow_headers=["Authorization", "Content-Type", "Accept", "X-Request-ID"],
+            expose_headers=["X-Request-ID", "X-Process-Time-ms"],
+            allow_credentials=True,
+        )
 
     # ------------------------------------------------------------------
     # Exception handlers

@@ -20,6 +20,7 @@ def _buckets(aggs: dict, name: str) -> list[dict]:
 @router.get("/jobs", response_model=JobSearchResponse)
 def search_jobs(
     es: Annotated[ElasticsearchClient, Depends(get_es)],
+    user: dict = Depends(get_current_user),  # ← gatekeeper
     keyword: str | None = None,
     city: str | None = None,
     industry: str | None = None,

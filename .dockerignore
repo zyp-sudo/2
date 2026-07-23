@@ -8,7 +8,6 @@ dist
 logs
 tmp*
 e2e-screenshots
-_archived-frontends
 
 # Raw crawl responses and pre-generated search/vector exports are not needed
 # to build or run the application images. Keeping them out cuts the Docker

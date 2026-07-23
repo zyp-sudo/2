@@ -12,14 +12,15 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import text
 
 from app.core.security import (
+    AUTH_COOKIE_NAME,
+    AUTH_COOKIE_MAX_AGE,
     create_access_token,
     generate_session_id,
     get_current_user,
-    hash_password,
     verify_password,
 )
 from app.db.session import engine
@@ -29,28 +30,15 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 # ====================================================================
-# Seed accounts (pre-hashed at module load)
-# ====================================================================
-
-_SEED_ACCOUNTS = [
-    {"email": "admin@talentmatch.cn",   "password": "admin123",   "name": "系统管理员", "role": "admin"},
-    {"email": "hr_zhang@talentmatch.cn", "password": "hr123456",  "name": "张HR",       "role": "user"},
-    {"email": "hr_li@talentmatch.cn",    "password": "hr123456",  "name": "李HR",       "role": "user"},
-    {"email": "iv_wang@talentmatch.cn",  "password": "iv123456",  "name": "王面试官",    "role": "user"},
-    {"email": "iv_chen@talentmatch.cn",  "password": "iv123456",  "name": "陈面试官",    "role": "user"},
-]
-
-
-# ====================================================================
 # POST /api/auth/login
 # ====================================================================
 
 @router.post("/login")
-def login(body: dict) -> dict:
+def login(body: dict, response: Response) -> dict:
     """Authenticate with email + password.
 
-    Returns a JWT token. Calling this **invalidates any previous session**
-    for the same account (互斥登入).
+    Returns a JWT token and sets an HttpOnly cookie for browser navigation.
+    Calling this **invalidates any previous session** for the same account (互斥登入).
     """
     email = (body.get("email") or "").strip().lower()
     password = body.get("password") or ""
@@ -102,6 +90,18 @@ def login(body: dict) -> dict:
         conn.commit()
 
     logger.info("User %s (%s) logged in, new session issued", row.id, email)
+
+    # Set HttpOnly cookie so browser navigation to admin pages works
+    response.set_cookie(
+        key=AUTH_COOKIE_NAME,
+        value=token,
+        max_age=AUTH_COOKIE_MAX_AGE,
+        httponly=True,
+        secure=False,  # True in production with HTTPS
+        samesite="strict",
+        path="/",
+    )
+
     return {
         "token": token,
         "user": {
@@ -152,7 +152,7 @@ def me(user: dict = Depends(get_current_user)) -> dict:
 # ====================================================================
 
 @router.post("/logout")
-def logout(user: dict = Depends(get_current_user)) -> dict:
+def logout(user: dict = Depends(get_current_user), response: Response = None) -> dict:
     """Clear the current session — logs out from ALL devices for this account."""
     with engine.connect() as conn:
         conn.execute(
@@ -161,54 +161,6 @@ def logout(user: dict = Depends(get_current_user)) -> dict:
         )
         conn.commit()
     logger.info("User %s logged out, session cleared", user["user_id"])
+    if response:
+        response.delete_cookie(key=AUTH_COOKIE_NAME, path="/")
     return {"message": "已登出"}
-
-
-# ====================================================================
-# POST /api/auth/seed — one-time account seeder
-# ====================================================================
-
-@router.post("/seed")
-def seed_accounts() -> dict:
-    """Create / update the 5 built-in test accounts.
-
-    Idempotent: existing accounts are updated (password reset), new ones inserted.
-    Safe to call multiple times.
-    """
-    created, updated = 0, 0
-    with engine.connect() as conn:
-        for acct in _SEED_ACCOUNTS:
-            existing = conn.execute(
-                text("SELECT id FROM users WHERE email = :email LIMIT 1"),
-                {"email": acct["email"]},
-            ).fetchone()
-
-            hashed = hash_password(acct["password"])
-            if existing:
-                conn.execute(
-                    text(
-                        "UPDATE users SET password_hash = :pw, name = :nm, role = :rl, "
-                        "is_active = 1, session_id = NULL WHERE id = :uid"
-                    ),
-                    {"pw": hashed, "nm": acct["name"], "rl": acct["role"], "uid": existing.id},
-                )
-                updated += 1
-            else:
-                conn.execute(
-                    text(
-                        "INSERT INTO users (name, email, password_hash, role, is_active) "
-                        "VALUES (:nm, :em, :pw, :rl, 1)"
-                    ),
-                    {"nm": acct["name"], "em": acct["email"], "pw": hashed, "rl": acct["role"]},
-                )
-                created += 1
-        conn.commit()
-
-    logger.info("Seed complete: %d created, %d updated", created, updated)
-    return {
-        "message": f"种子账户已就绪（新建 {created}，更新 {updated}）",
-        "accounts": [
-            {"email": a["email"], "password": a["password"], "name": a["name"], "role": a["role"]}
-            for a in _SEED_ACCOUNTS
-        ],
-    }

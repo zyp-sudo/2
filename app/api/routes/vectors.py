@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.core.config import Settings, get_settings
+from app.core.security import get_current_user
 from app.api.deps import get_graph_repository
 from app.services.milvus_talent import TalentVectorStore
 from app.services.storage_runtime import Neo4jGraphRepository
@@ -45,7 +46,11 @@ def health(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
 
 
 @router.post("/upsert")
-def upsert(profile: TalentProfile, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+def upsert(
+    profile: TalentProfile,
+    settings: Settings = Depends(get_settings),
+    user: dict = Depends(get_current_user),
+) -> dict[str, Any]:
     try:
         return store(settings).upsert(profile.model_dump())
     except Exception as exc:
@@ -53,7 +58,11 @@ def upsert(profile: TalentProfile, settings: Settings = Depends(get_settings)) -
 
 
 @router.post("/search")
-def search(request: VectorSearch, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+def search(
+    request: VectorSearch,
+    settings: Settings = Depends(get_settings),
+    user: dict = Depends(get_current_user),
+) -> dict[str, Any]:
     try:
         return {"items": store(settings).search(request.query, request.limit), "query": request.query}
     except Exception as exc:
@@ -65,6 +74,7 @@ def hybrid_search(
     request: VectorSearch,
     graph: Annotated[Neo4jGraphRepository, Depends(get_graph_repository)],
     settings: Settings = Depends(get_settings),
+    user: dict = Depends(get_current_user),
 ) -> dict[str, Any]:
     """Combine semantic talent recall with a one-hop Neo4j evidence subgraph."""
     try:

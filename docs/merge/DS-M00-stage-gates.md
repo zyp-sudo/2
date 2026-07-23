@@ -426,7 +426,7 @@
 - [ ] 所有 DS-M00 基线数据可复现（SHA-256 一致）
 - [ ] E 引用已从 F 代码中移除（如有临时引用）
 - [ ] Git 历史干净，merge commit 可审计
-- [ ] README 和 PROJECT_README 已更新
+- [ ] 根目录 README 与相关专题文档已更新
 
 ---
 

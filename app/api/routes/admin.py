@@ -22,6 +22,7 @@ from fastapi.templating import Jinja2Templates
 
 from app.api.deps import get_es, get_graph_repository, get_job_repository
 from app.core.config import Settings, get_settings
+from app.core.security import get_current_admin, get_current_admin_cookie
 from app.services.es_client import ElasticsearchClient
 from app.services.log_service import log_stats, read_logs, stream_logs
 from app.services.milvus_talent import TalentVectorStore
@@ -43,8 +44,15 @@ _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
 # Routers
 # ---------------------------------------------------------------------------
 
-api_router = APIRouter(prefix="/api/admin", tags=["admin-api"])
-page_router = APIRouter(include_in_schema=False)
+api_router = APIRouter(
+    prefix="/api/admin",
+    tags=["admin-api"],
+    dependencies=[Depends(get_current_admin)],  # all admin API endpoints require admin role
+)
+page_router = APIRouter(
+    include_in_schema=False,
+    dependencies=[Depends(get_current_admin_cookie)],  # admin HTML pages use cookie auth
+)
 
 # ===========================================================================
 # API — Logs
@@ -53,6 +61,7 @@ page_router = APIRouter(include_in_schema=False)
 
 @api_router.get("/logs")
 def api_logs(
+    user: dict = Depends(get_current_admin),
     level: str | None = None,
     module: str | None = None,
     search: str | None = None,
@@ -78,6 +87,7 @@ def api_logs(
 
 @api_router.get("/logs/stats")
 def api_log_stats(
+    user: dict = Depends(get_current_admin),
     level: str | None = None,
     module: str | None = None,
     start_time: str | None = None,

@@ -3,6 +3,9 @@
 This router MUST be included last so it never shadows concrete
 ``/api/*``, ``/docs``, or ``/`` routes.  It is excluded from the
 OpenAPI schema to keep generated docs clean.
+
+All proxy requests require a valid JWT. Client-supplied identity headers
+are stripped and replaced with server-verified values.
 """
 
 from __future__ import annotations
@@ -11,10 +14,11 @@ import logging
 import urllib.error
 import urllib.request
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse, Response
 
 from app.core.config import get_settings
+from app.core.security import get_current_user
 
 logger = logging.getLogger(__name__)
 
@@ -30,13 +34,34 @@ _NEVER_PROXY: frozenset[str] = frozenset({
     "openapi.json",
 })
 
+# Client-supplied identity headers that must be stripped before forwarding.
+# The server attaches its own verified values instead.
+_IDENTITY_HEADERS: frozenset[str] = frozenset({
+    "x-user-id",
+    "x-user-role",
+    "x-user-email",
+    "x-user-name",
+    "x-authenticated-user",
+    "x-forwarded-user",
+    "x-auth-identity",
+    "authorization",   # don't leak the JWT to Java
+})
+
 
 @router.api_route(
     "/{path:path}",
     methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
 )
-async def proxy_legacy_java(path: str, request: Request) -> Response:
-    """Forward unmatched requests to the Java analytical backend."""
+async def proxy_legacy_java(
+    path: str,
+    request: Request,
+    user: dict = Depends(get_current_user),  # ← gatekeeper
+) -> Response:
+    """Forward unmatched requests to the Java analytical backend.
+
+    Requires a valid JWT.  The verified user identity is forwarded via
+    trusted headers while all client-supplied identity headers are removed.
+    """
     if path in _NEVER_PROXY:
         return JSONResponse(
             status_code=404,
@@ -49,12 +74,18 @@ async def proxy_legacy_java(path: str, request: Request) -> Response:
         target_url += f"?{request.url.query}"
 
     body = await request.body()
+
+    # Build headers — copy benign ones, strip identity headers
     headers: dict[str, str] = {}
     content_type = request.headers.get("content-type")
     if content_type:
         headers["Content-Type"] = content_type
 
-    logger.debug("Proxy → %s %s", request.method, target_url)
+    # Forward the user identity we verified, NOT what the client sent
+    headers["X-Authenticated-User-Id"] = str(user["user_id"])
+    headers["X-Authenticated-User-Role"] = user.get("role", "user")
+
+    logger.debug("Proxy → %s %s  (user=%s role=%s)", request.method, target_url, user["user_id"], user.get("role"))
 
     try:
         proxy_req = urllib.request.Request(

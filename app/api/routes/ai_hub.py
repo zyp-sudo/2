@@ -19,7 +19,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy import text
 
-from app.core.security import get_current_user
+from app.core.security import get_current_admin, get_current_user
 from app.db.session import engine
 from app.schemas.ai import (
     ChatCompletionRequest,
@@ -35,12 +35,13 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/ai", tags=["ai-hub"])
 
 # ══════════════════════════════════════════════════════════════════════
-# Providers (no auth — matches /api/admin/* pattern)
+# Providers — admin CRUD (requires admin role)
 # ══════════════════════════════════════════════════════════════════════
 
 
 @router.get("/providers")
 def list_providers(
+    user: dict = Depends(get_current_admin),
     is_active: bool | None = Query(None, description="按启用状态筛选"),
     provider_type: str | None = Query(None, description="按类型筛选"),
     search: str | None = Query(None, description="搜索名称或备注"),
@@ -58,7 +59,10 @@ def list_providers(
 
 
 @router.get("/providers/{provider_id}")
-def get_provider(provider_id: int) -> dict:
+def get_provider(
+    provider_id: int,
+    user: dict = Depends(get_current_admin),
+) -> dict:
     """获取单个供应商详情。"""
     provider = hub.get_provider(provider_id)
     if provider is None:
@@ -67,7 +71,10 @@ def get_provider(provider_id: int) -> dict:
 
 
 @router.post("/providers", status_code=201)
-def create_provider(body: ProviderCreate) -> dict:
+def create_provider(
+    body: ProviderCreate,
+    user: dict = Depends(get_current_admin),
+) -> dict:
     """新增 AI 供应商。"""
     try:
         return hub.create_provider(body.model_dump(exclude_none=True))
@@ -76,7 +83,11 @@ def create_provider(body: ProviderCreate) -> dict:
 
 
 @router.put("/providers/{provider_id}")
-def update_provider(provider_id: int, body: ProviderUpdate) -> dict:
+def update_provider(
+    provider_id: int,
+    body: ProviderUpdate,
+    user: dict = Depends(get_current_admin),
+) -> dict:
     """更新 AI 供应商。"""
     result = hub.update_provider(provider_id, body.model_dump(exclude_none=True))
     if result is None:
@@ -85,7 +96,10 @@ def update_provider(provider_id: int, body: ProviderUpdate) -> dict:
 
 
 @router.delete("/providers/{provider_id}")
-def delete_provider(provider_id: int) -> dict:
+def delete_provider(
+    provider_id: int,
+    user: dict = Depends(get_current_admin),
+) -> dict:
     """删除 AI 供应商及其所有模型。"""
     ok = hub.delete_provider(provider_id)
     if not ok:
@@ -94,25 +108,29 @@ def delete_provider(provider_id: int) -> dict:
 
 
 @router.post("/providers/{provider_id}/test")
-def test_provider_connection(provider_id: int) -> dict:
+def test_provider_connection(
+    provider_id: int,
+    user: dict = Depends(get_current_admin),
+) -> dict:
     """测试供应商连接。"""
     return hub.test_provider_connection(provider_id)
 
 
 # ══════════════════════════════════════════════════════════════════════
-# Models (no auth — matches /api/admin/* pattern)
+# Models — admin CRUD (requires admin role)
 # ══════════════════════════════════════════════════════════════════════
 
 
 @router.get("/models")
 def list_models(
+    user: dict = Depends(get_current_admin),
     provider_id: int | None = Query(None, description="按供应商筛选"),
     model_type: str | None = Query(None, description="按模型类型筛选"),
     is_active: bool | None = Query(None, description="按启用状态筛选"),
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=200),
 ) -> dict:
-    """列出所有模型。"""
+    """列出所有模型（需要管理员权限）。"""
     return hub.get_models(
         provider_id=provider_id,
         model_type=model_type,
@@ -128,8 +146,9 @@ def list_provider_models(
     is_active: bool | None = Query(None),
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=200),
+    user: dict = Depends(get_current_admin),
 ) -> dict:
-    """列出某供应商下的模型。"""
+    """列出某供应商下的模型（需要管理员权限）。"""
     return hub.get_models(
         provider_id=provider_id,
         is_active=is_active,
@@ -139,8 +158,11 @@ def list_provider_models(
 
 
 @router.get("/models/{model_id}")
-def get_model(model_id: int) -> dict:
-    """获取单个模型详情。"""
+def get_model(
+    model_id: int,
+    user: dict = Depends(get_current_admin),
+) -> dict:
+    """获取单个模型详情（需要管理员权限）。"""
     model = hub.get_model(model_id)
     if model is None:
         raise HTTPException(status_code=404, detail="模型不存在")
@@ -148,8 +170,12 @@ def get_model(model_id: int) -> dict:
 
 
 @router.post("/providers/{provider_id}/models", status_code=201)
-def create_model(provider_id: int, body: ModelCreate) -> dict:
-    """为供应商新增模型。"""
+def create_model(
+    provider_id: int,
+    body: ModelCreate,
+    user: dict = Depends(get_current_admin),
+) -> dict:
+    """为供应商新增模型（需要管理员权限）。"""
     provider = hub.get_provider(provider_id)
     if provider is None:
         raise HTTPException(status_code=404, detail="供应商不存在")
@@ -160,8 +186,12 @@ def create_model(provider_id: int, body: ModelCreate) -> dict:
 
 
 @router.put("/models/{model_id}")
-def update_model(model_id: int, body: ModelUpdate) -> dict:
-    """更新模型。"""
+def update_model(
+    model_id: int,
+    body: ModelUpdate,
+    user: dict = Depends(get_current_admin),
+) -> dict:
+    """更新模型（需要管理员权限）。"""
     result = hub.update_model(model_id, body.model_dump(exclude_none=True))
     if result is None:
         raise HTTPException(status_code=404, detail="模型不存在")
@@ -169,8 +199,11 @@ def update_model(model_id: int, body: ModelUpdate) -> dict:
 
 
 @router.delete("/models/{model_id}")
-def delete_model(model_id: int) -> dict:
-    """删除模型。"""
+def delete_model(
+    model_id: int,
+    user: dict = Depends(get_current_admin),
+) -> dict:
+    """删除模型（需要管理员权限）。"""
     ok = hub.delete_model(model_id)
     if not ok:
         raise HTTPException(status_code=404, detail="模型不存在或已删除")
@@ -315,7 +348,9 @@ _SEED_DATA = [
 
 
 @router.post("/seed")
-def seed_ai_data() -> dict:
+def seed_ai_data(
+    user: dict = Depends(get_current_admin),
+) -> dict:
     """预置常见 AI 供应商和模型。
 
     幂等操作：已存在的供应商和模型不会被重复创建。

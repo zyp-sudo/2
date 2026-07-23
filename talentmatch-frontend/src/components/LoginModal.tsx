@@ -113,7 +113,8 @@ export default function LoginModal({ open, onClose, onLoginSuccess }: LoginModal
           </button>
         </form>
 
-        {/* Test accounts hint */}
+        {/* Test accounts hint — only in dev mode */}
+        {import.meta.env.DEV && (
         <div className="login-accounts-hint">
           <button
             className="login-accounts-toggle"
@@ -143,6 +144,7 @@ export default function LoginModal({ open, onClose, onLoginSuccess }: LoginModal
             </div>
           )}
         </div>
+        )}
       </div>
     </div>
   );

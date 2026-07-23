@@ -299,6 +299,41 @@ Copy-Item talentmatch-frontend\.env.example talentmatch-frontend\.env.local
 | `AI_PROVIDER` | `google`、`deepseek` 或 `openai` |
 | `AI_BASE_URL` | OpenAI 兼容服务地址 |
 
+### 8.1 本地开发账号
+
+本地开发时，在 `scripts/local-env.ps1` 中设置：
+
+```powershell
+$env:APP_ENV = "development"
+$env:ENABLE_DEV_SEED = "1"
+```
+
+首次启动时系统会自动创建 5 个**仅限本地开发**的测试账号：
+
+| 邮箱 | 密码 | 姓名 | 角色 |
+| --- | --- | --- | --- |
+| `admin@talentmatch.cn` | `admin123` | 系统管理员 | admin |
+| `hr_zhang@talentmatch.cn` | `hr123456` | 张HR | user |
+| `hr_li@talentmatch.cn` | `hr123456` | 李HR | user |
+| `iv_wang@talentmatch.cn` | `iv123456` | 王面试官 | user |
+| `iv_chen@talentmatch.cn` | `iv123456` | 陈面试官 | user |
+
+> ⚠️ **这些账号仅用于本地开发，密码公开可见。绝对不要在生产环境启用 `ENABLE_DEV_SEED`。**
+
+如果未开启 `ENABLE_DEV_SEED=1`，users 表为空时所有登录请求均返回 `401 邮箱或密码错误`。
+
+### 8.2 生产环境首个管理员
+
+生产部署时，通过环境变量创建第一个管理员账号：
+
+```bash
+export APP_ENV=production
+export ADMIN_EMAIL=admin@your-company.com
+export ADMIN_PASSWORD=YourStrongPasswordHere
+```
+
+系统仅在 `users` 表完全为空时（首次部署）根据这两个环境变量创建一个 `admin` 角色账号。已有用户时不会重复创建或覆盖。
+
 不要把真实密码、Token、简历或候选人隐私数据提交到 Git。
 
 ## 9. 验证安装
@@ -365,19 +400,18 @@ python scripts\bootstrap_storage.py --sync
 ```text
 app/                    FastAPI 应用、API、数据访问与管理后台
 backend/                Java 分析服务
-talentmatch-frontend/            正式 React/TypeScript 前端与 Express 网关
-_archived-frontends/            历史前端、视觉原型与静态演示（请勿作为正式入口）
+talentmatch-frontend/    正式 React/TypeScript 前端与 Express 网关
 scripts/                初始化、同步、采集、ETL、测试和启动脚本
 data/                   示例数据、ETL 结果与数据库导入文件
 tests/                  Python 自动化测试
-docs/                   架构、数据治理和项目设计文档
+docs/                   项目文档索引、设计说明与验收报告
 docker-compose.yml      本地基础设施容器编排
 requirements.txt        Python 运行依赖
 requirements-dev.txt    Python 测试依赖
 start.ps1               Windows 一键启动脚本
 ```
 
-旧版入口说明已归档到 `docs/legacy-readme.md`。
+采集、ETL 与知识图谱脚本的详细用法见 [`docs/data-pipeline.md`](docs/data-pipeline.md)。
 
 ## 12. 团队协作
 
@@ -404,4 +438,4 @@ npm run build
 - 本地 SQLite 数据库、日志和临时候选人数据
 - 新生成的大体积爬虫原始响应
 
-更多设计说明请查看 `docs/` 与 `PROJECT_README.md`。
+更多设计说明请查看 [`docs/index.md`](docs/index.md)。

@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.api.deps import get_es
+from app.core.security import get_current_user
 from app.schemas.search import JobTrendResponse, SkillAnalysisResponse
 from app.services.es_client import ElasticsearchClient
 
@@ -19,6 +20,7 @@ def _bucket_items(aggs: dict, name: str) -> list[dict]:
 @router.get("/skills", response_model=SkillAnalysisResponse)
 def analyze_skills(
     es: Annotated[ElasticsearchClient, Depends(get_es)],
+    user: dict = Depends(get_current_user),
     size: int = Query(default=30, ge=1, le=200),
 ) -> dict:
     try:
@@ -39,7 +41,10 @@ def analyze_skills(
 
 
 @router.get("/jobs/trend", response_model=JobTrendResponse)
-def analyze_job_trend(es: Annotated[ElasticsearchClient, Depends(get_es)]) -> dict:
+def analyze_job_trend(
+    es: Annotated[ElasticsearchClient, Depends(get_es)],
+    user: dict = Depends(get_current_user),
+) -> dict:
     try:
         result = es.job_trend_analysis()
     except Exception as exc:

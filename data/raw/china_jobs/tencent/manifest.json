@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-07-20T14:33:38+08:00",
+  "fetchedAt": "2026-07-23T09:13:21+08:00",
   "source": "Tencent Careers",
   "keywords": [
     "Java",
@@ -116,8 +116,8 @@
     }
   ],
   "detailStats": {
-    "fetched": 14,
-    "cached": 236,
+    "fetched": 84,
+    "cached": 166,
     "errors": 0
   },
   "records": 250,

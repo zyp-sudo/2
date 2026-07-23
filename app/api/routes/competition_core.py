@@ -15,8 +15,9 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app.core.security import get_current_user
 from app.schemas.competition import (
     CreateDiscoveryRequest,
     DiffSkillItem,
@@ -45,6 +46,7 @@ router = APIRouter(prefix="/api/competition", tags=["competition-core"])
 
 @router.get("/discoveries", response_model=DiscoveryListResponse)
 def list_discoveries(
+    user: dict = Depends(get_current_user),
     status: str | None = Query(None, pattern=r"^(pending|approved|rejected)$"),
 ) -> dict:
     """返回新岗位候选列表，可按审核状态过滤。"""
@@ -68,7 +70,10 @@ def list_discoveries(
     response_model=DiscoveryItem,
     status_code=201,
 )
-def create_discovery(body: CreateDiscoveryRequest) -> dict:
+def create_discovery(
+    body: CreateDiscoveryRequest,
+    user: dict = Depends(get_current_user),
+) -> dict:
     """手动创建新岗位发现记录。
 
     Pydantic field_validator 确保 name 非空非空白、responsibilities 至少一条。
@@ -105,7 +110,11 @@ def create_discovery(body: CreateDiscoveryRequest) -> dict:
     response_model=ReviewRecord,
     status_code=201,
 )
-def review_discovery(discovery_id: str, body: ReviewRequest) -> dict:
+def review_discovery(
+    discovery_id: str,
+    body: ReviewRequest,
+    user: dict = Depends(get_current_user),
+) -> dict:
     """人工审核新岗位发现。
 
     支持 approved / rejected / pending 三种状态。
@@ -136,7 +145,10 @@ def review_discovery(discovery_id: str, body: ReviewRequest) -> dict:
     "/discoveries/{discovery_id}/reviews",
     response_model=list[ReviewRecord],
 )
-def list_discovery_reviews(discovery_id: str) -> list[dict]:
+def list_discovery_reviews(
+    discovery_id: str,
+    user: dict = Depends(get_current_user),
+) -> list[dict]:
     """查询某条发现记录的全部审核历史。"""
     if svc.get_discovery(discovery_id) is None:
         raise HTTPException(status_code=404, detail=f"发现记录不存在: {discovery_id}")
@@ -149,7 +161,10 @@ def list_discovery_reviews(discovery_id: str) -> list[dict]:
 
 
 @router.get("/roles/{role_id}/versions", response_model=RoleVersionsResponse)
-def get_role_versions(role_id: str) -> dict:
+def get_role_versions(
+    role_id: str,
+    user: dict = Depends(get_current_user),
+) -> dict:
     """返回岗位的全部历史版本、时间、来源和技能集合。"""
     result = svc.get_role_versions(role_id)
     if result is None:
@@ -165,6 +180,7 @@ def get_role_versions(role_id: str) -> dict:
 @router.get("/roles/{role_id}/diff", response_model=RoleDiffResponse)
 def diff_role_versions(
     role_id: str,
+    user: dict = Depends(get_current_user),
     from_version: str = Query(..., min_length=1, description="基准版本标识"),
     to_version: str = Query(..., min_length=1, description="对比版本标识"),
 ) -> dict:
@@ -203,6 +219,7 @@ def diff_role_versions(
 
 @router.get("/panorama", response_model=PanoramaResponse)
 def get_panorama(
+    user: dict = Depends(get_current_user),
     stack: str | None = Query(
         None,
         description="技术栈过滤 (backend / frontend / data / ai)",

@@ -10,6 +10,7 @@ dist/
 *.tsbuildinfo
 .coverage
 htmlcov/
+e2e-screenshots/
 data/sync/
 scripts/local-env.ps1
 .env
@@ -55,6 +56,7 @@ data/etl/unified_jobs.csv
 # Pytest temporary directories — may have restricted permissions on Windows.
 /.pytest-tmp*/
 /pytest-temp-*/
+/tmp*.html
 
 # Keep shareable environment templates, never real credentials.
 .env.*

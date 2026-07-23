@@ -22,6 +22,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import ValidationError
 
 from app.core.config import Settings, get_settings
+from app.core.security import get_current_user
 from app.schemas.competition_rag import EvidenceGenerateRequest, EvidenceGenerateResponse
 from app.services.competition_rag import CompetitionRAGService, get_competition_rag_service
 
@@ -74,6 +75,7 @@ def _get_service(
 @router.post("/generate", response_model=EvidenceGenerateResponse)
 def evidence_generate(
     body: EvidenceGenerateRequest,
+    user: dict = Depends(get_current_user),
     service: CompetitionRAGService = Depends(_get_service),
 ) -> EvidenceGenerateResponse:
     """Generate evidence‑backed answer with hallucination prevention.
@@ -103,6 +105,7 @@ def evidence_generate(
 
 @router.get("/health")
 def evidence_health(
+    user: dict = Depends(get_current_user),
     service: CompetitionRAGService = Depends(_get_service),
 ) -> dict[str, Any]:
     """Return evidence-source health summary.
@@ -145,6 +148,7 @@ def evidence_health(
 @router.get("/audit")
 def get_audit_trail(
     limit: int = Query(50, ge=1, le=500, description="返回最近 N 条审计记录"),
+    user: dict = Depends(get_current_user),
     service: CompetitionRAGService = Depends(_get_service),
 ) -> dict[str, Any]:
     """Return recent audit trail entries from rag_audit.jsonl.
