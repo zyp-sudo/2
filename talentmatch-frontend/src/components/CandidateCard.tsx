@@ -8,6 +8,8 @@ import {
 } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
+  Check,
+  ChevronDown,
   GripHorizontal,
   Loader2,
   Menu,
@@ -49,7 +51,9 @@ interface CandidateCardProps {
   onEvaluate: (id: string) => void;
   onSelect: (id: string) => void;
   isSelected: boolean;
+  highlighted?: boolean;
   onAutoFillJob?: (title: string) => Promise<JobOption | null>;
+  zoom?: number;
 }
 
 /* ================================================================
@@ -63,7 +67,9 @@ export default function CandidateCard({
   onEvaluate,
   onSelect,
   isSelected,
+  highlighted = false,
   onAutoFillJob,
+  zoom = 1,
 }: CandidateCardProps) {
   const [expanded, setExpanded] = useState(false);
   const [jobPickerOpen, setJobPickerOpen] = useState(false);
@@ -96,16 +102,29 @@ export default function CandidateCard({
     (e: ReactPointerEvent) => {
       if (!cardRef.current) return;
       e.preventDefault();
+      // Use the workspace (unscaled) as coordinate reference, not the
+      // scaled canvas parent — avoids transform-offset issues.
+      const ws = cardRef.current.closest('.match-workspace') as HTMLElement | null;
+      const wsRect = ws?.getBoundingClientRect();
+      const s = zoom || 1;
+      const wsLeft = wsRect ? wsRect.left : 0;
+      const wsTop = wsRect ? wsRect.top : 0;
+      // Mouse delta from workspace origin in VISUAL pixels
+      const dx = e.clientX - wsLeft;
+      const dy = e.clientY - wsTop;
+      // Convert visual pixels → logical (pre-scale) coordinates
+      const logicalX = dx / s;
+      const logicalY = dy / s;
       dragRef.current = {
         active: true,
-        offsetX: e.clientX - card.x,
-        offsetY: e.clientY - card.y,
+        offsetX: logicalX - card.x,
+        offsetY: logicalY - card.y,
         cardX: card.x,
         cardY: card.y,
       };
       cardRef.current.setPointerCapture(e.pointerId);
     },
-    [card.x, card.y],
+    [card.x, card.y, zoom],
   );
 
   /* ── Drag: pointermove (fires on the card due to capture) ── */
@@ -113,11 +132,20 @@ export default function CandidateCard({
     if (!dragRef.current.active) return;
     const el = cardRef.current;
     if (!el) return;
-    const newX = e.clientX - dragRef.current.offsetX;
-    const newY = e.clientY - dragRef.current.offsetY;
+    const ws = el.closest('.match-workspace') as HTMLElement | null;
+    const wsRect = ws?.getBoundingClientRect();
+    const s = zoom || 1;
+    const wsLeft = wsRect ? wsRect.left : 0;
+    const wsTop = wsRect ? wsRect.top : 0;
+    const dx = e.clientX - wsLeft;
+    const dy = e.clientY - wsTop;
+    const logicalX = dx / s;
+    const logicalY = dy / s;
+    const newX = logicalX - dragRef.current.offsetX;
+    const newY = logicalY - dragRef.current.offsetY;
     el.style.left = `${newX}px`;
     el.style.top = `${newY}px`;
-  }, []);
+  }, [zoom]);
 
   /* ── Drag: pointerup — commit position to parent ── */
   const onPointerUp = useCallback(
@@ -178,12 +206,16 @@ export default function CandidateCard({
     setTimeout(() => onDelete(card.id), 240);
   }, [card.id, onDelete]);
 
+  /* ══════════════════════════════════════════════════════════════════════
+     Candidate card — existing rendering
+     ══════════════════════════════════════════════════════════════════════ */
+
   return (
     <AnimatePresence>
       {!deleting && (
         <motion.div
           ref={cardRef}
-          className={`candidate-card ${expanded ? "candidate-card--expanded" : ""} ${isSelected ? "candidate-card--selected" : ""} ${card.evaluating ? "candidate-card--evaluating" : ""}`}
+          className={`candidate-card ${expanded ? "candidate-card--expanded" : ""} ${isSelected ? "candidate-card--selected" : ""} ${card.evaluating ? "candidate-card--evaluating" : ""} ${highlighted && card.result ? "candidate-card--highlighted" : ""}`}
           style={{ left: `${card.x}px`, top: `${card.y}px` }}
           role="region"
           aria-label={`候选人卡片：${card.name || "未命名"}`}
@@ -266,33 +298,57 @@ export default function CandidateCard({
                     <span>目标岗位</span>
                     <div className="candidate-card__job-picker" ref={jobPickerRef}>
                       <div className="candidate-card__job-row">
-                        <select
-                          value={(jobOptions.some(j => j.id === card.targetJobId) && card.targetJobId) || "_custom"}
-                          onChange={async (e) => {
-                            const val = e.target.value;
-                            if (val === "_custom") {
-                              onUpdate(card.id, { targetJobId: "_custom", targetJobTitle: "" });
-                              setCustomJobTitle("");
-                            } else if (val === "_new") {
-                              // Will be handled by custom input
-                            } else {
-                              const opt = jobOptions.find(j => j.id === val);
-                              onUpdate(card.id, { targetJobId: val, targetJobTitle: opt?.name || "" });
-                            }
-                          }}
+                        <button
+                          type="button"
+                          className="candidate-card__job-trigger"
+                          onClick={() => setJobPickerOpen(prev => !prev)}
+                          onBlur={() => setTimeout(() => setJobPickerOpen(false), 150)}
                           onPointerDown={e => e.stopPropagation()}
-                          style={{ flex: 1 }}
                         >
-                          {jobOptions.map(j => (
-                            <option key={j.id} value={j.id}>{j.name}</option>
-                          ))}
-                          <option value="_custom">自定义岗位...</option>
-                        </select>
+                          <span>
+                            {card.targetJobId === "_custom"
+                              ? (card.targetJobTitle || "自定义岗位…")
+                              : (jobOptions.find(j => j.id === card.targetJobId)?.name || "选择岗位…")}
+                          </span>
+                          <ChevronDown size={12} />
+                        </button>
+                        {jobPickerOpen && (
+                          <div className="candidate-card__job-menu">
+                            {jobOptions.map(j => (
+                              <button
+                                key={j.id}
+                                type="button"
+                                className={`candidate-card__job-menu-item${card.targetJobId === j.id ? " active" : ""}`}
+                                onPointerDown={e => e.stopPropagation()}
+                                onClick={() => {
+                                  onUpdate(card.id, { targetJobId: j.id, targetJobTitle: j.name });
+                                  setJobPickerOpen(false);
+                                }}
+                              >
+                                {j.name}
+                                {card.targetJobId === j.id && <Check size={11} />}
+                              </button>
+                            ))}
+                            <div className="candidate-card__job-menu-divider" />
+                            <button
+                              type="button"
+                              className={`candidate-card__job-menu-item${card.targetJobId === "_custom" ? " active" : ""}`}
+                              onPointerDown={e => e.stopPropagation()}
+                              onClick={() => {
+                                onUpdate(card.id, { targetJobId: "_custom", targetJobTitle: "" });
+                                setCustomJobTitle("");
+                                setJobPickerOpen(false);
+                              }}
+                            >
+                              ＋ 自定义岗位…
+                            </button>
+                          </div>
+                        )}
                       </div>
-                      {(card.targetJobId === "_custom" || !jobOptions.some(j => j.id === card.targetJobId)) && (
+                      {(card.targetJobId === "_custom" || (!jobOptions.some(j => j.id === card.targetJobId) && card.targetJobId)) && (
                         <div className="candidate-card__job-custom">
                           <input
-                            value={card.targetJobTitle || customJobTitle}
+                            value={card.targetJobId === "_custom" ? (card.targetJobTitle || customJobTitle) : card.targetJobTitle}
                             onChange={e => {
                               setCustomJobTitle(e.target.value);
                               onUpdate(card.id, { targetJobId: "_custom", targetJobTitle: e.target.value });
@@ -301,7 +357,7 @@ export default function CandidateCard({
                             onPointerDown={e => e.stopPropagation()}
                             style={{ flex: 1 }}
                           />
-                          {onAutoFillJob && card.targetJobTitle && card.targetJobTitle.length >= 2 && (
+                          {onAutoFillJob && card.targetJobId === "_custom" && card.targetJobTitle && card.targetJobTitle.length >= 2 && (
                             <button
                               className="candidate-card__autofill-btn"
                               onClick={async (e) => {

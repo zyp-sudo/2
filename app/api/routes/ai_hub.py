@@ -285,6 +285,129 @@ def ai_health() -> dict:
     return hub.ai_health()
 
 
+@router.get("/diagnostics")
+def ai_diagnostics(
+    user: dict = Depends(get_current_admin_header_or_cookie),
+) -> dict:
+    """诊断所有 AI 供应商的 API Key 状态（不泄露密钥内容）。"""
+    from app.services.ai_hub import decrypt_api_key
+    from app.db.session import engine
+    from sqlalchemy import text
+
+    providers_status = []
+    with engine.connect() as conn:
+        rows = conn.execute(
+            text("SELECT id, name, provider_type, api_key_encrypted, is_active, base_url FROM ai_providers ORDER BY sort_order, id")
+        ).fetchall()
+
+    for r in rows:
+        status = {
+            "id": r.id,
+            "name": r.name,
+            "provider_type": r.provider_type,
+            "is_active": bool(r.is_active),
+            "base_url": r.base_url or "",
+            "has_key": bool(r.api_key_encrypted),
+            "key_decryptable": False,
+            "key_format_ok": False,
+            "key_length": 0,
+        }
+        if r.api_key_encrypted:
+            try:
+                plain = decrypt_api_key(r.api_key_encrypted)
+                status["key_decryptable"] = True
+                status["key_length"] = len(plain)
+                # Check if key format looks valid for the provider type
+                ptype = r.provider_type or ""
+                if ptype in ("openai", "deepseek", "custom"):
+                    status["key_format_ok"] = plain.startswith("sk-")
+                elif ptype == "anthropic":
+                    status["key_format_ok"] = plain.startswith("sk-ant-")
+                elif ptype == "google":
+                    status["key_format_ok"] = len(plain) > 20
+                elif ptype == "ollama":
+                    status["key_format_ok"] = True  # Ollama doesn't need a key
+                else:
+                    status["key_format_ok"] = len(plain) >= 8
+            except Exception:
+                status["key_decryptable"] = False
+        providers_status.append(status)
+
+    # Overall verdict
+    usable = [p for p in providers_status if p["is_active"] and p["has_key"] and p["key_format_ok"]]
+    warnings = []
+    for p in providers_status:
+        if not p["is_active"]:
+            continue
+        if not p["has_key"]:
+            warnings.append(f'{p["name"]}: 未配置 API Key')
+        elif not p["key_decryptable"]:
+            warnings.append(f'{p["name"]}: API Key 解密失败，请重新输入')
+        elif not p["key_format_ok"]:
+            warnings.append(f'{p["name"]}: API Key 格式异常（{p["provider_type"]} 的 Key 应以特定前缀开头），请检查')
+
+    return {
+        "usable_providers": len(usable),
+        "total_providers": len(providers_status),
+        "providers": providers_status,
+        "warnings": warnings,
+        "ok": len(usable) > 0,
+    }
+
+
+@router.get("/usage/stats")
+def ai_usage_stats(
+    days: int = Query(7, ge=1, le=90, description="统计天数"),
+) -> dict:
+    """获取 AI Token 用量统计。"""
+    return hub.get_usage_stats(days=days)
+
+
+@router.get("/usage/recent")
+def ai_usage_recent(
+    limit: int = Query(20, ge=1, le=200, description="返回条数"),
+) -> dict:
+    """获取最近 AI 调用记录。"""
+    try:
+        from app.db.session import engine
+        from sqlalchemy import text
+
+        with engine.connect() as conn:
+            total = conn.execute(
+                text("SELECT COUNT(*) AS cnt FROM ai_usage_logs")
+            ).fetchone().cnt
+
+            rows = conn.execute(
+                text(
+                    "SELECT * FROM ai_usage_logs "
+                    "ORDER BY created_at DESC "
+                    "LIMIT :limit"
+                ),
+                {"limit": limit},
+            ).fetchall()
+
+            items = []
+            for r in rows:
+                items.append({
+                    "id": r.id,
+                    "provider_name": r.provider_name,
+                    "model_name": r.model_name,
+                    "prompt_tokens": r.prompt_tokens,
+                    "completion_tokens": r.completion_tokens,
+                    "total_tokens": r.total_tokens,
+                    "estimated_cost_input": float(r.estimated_cost_input) if r.estimated_cost_input else 0,
+                    "estimated_cost_output": float(r.estimated_cost_output) if r.estimated_cost_output else 0,
+                    "success": bool(r.success),
+                    "error_message": r.error_message,
+                    "created_at": str(r.created_at) if r.created_at else None,
+                })
+
+            return {"total": total, "items": items}
+    except Exception as exc:
+        logger.exception("Failed to query recent usage")
+        return {"total": 0, "items": [], "error": str(exc)}
+
+
 # ══════════════════════════════════════════════════════════════════════
 # Resume extraction + candidate evaluation (auth required)
 # ══════════════════════════════════════════════════════════════════════
@@ -418,6 +541,46 @@ async def ai_evaluate(
         "highlights": (raw.get("highlights") if isinstance(raw.get("highlights"), list) else [])[:5],
         "recommendation": str(raw.get("recommendation", "")),
     }
+    return result
+
+
+# ══════════════════════════════════════════════════════════════════════
+# Task config — which model each task uses
+# ══════════════════════════════════════════════════════════════════════
+
+
+@router.get("/task-configs")
+def get_task_configs(
+    user: dict = Depends(get_current_admin_header_or_cookie),
+) -> dict:
+    """列出所有 AI 任务类型及其模型分配。"""
+    configs = hub.get_task_configs()
+    # Also return available models for dropdown
+    models = hub.get_models(is_active=True, page_size=200)
+    return {
+        "configs": configs,
+        "available_models": [
+            {
+                "id": m["id"],
+                "provider_name": m["provider_name"],
+                "model_id": m["model_id"],
+                "display_name": m["display_name"] or m["model_id"],
+            }
+            for m in models["items"]
+        ],
+    }
+
+
+@router.put("/task-configs/{task_type}")
+def update_task_config(
+    task_type: str,
+    body: dict,
+    user: dict = Depends(get_current_admin_header_or_cookie),
+) -> dict:
+    """更新任务模型分配。body: { model_id: int|null, is_enabled: bool, task_label: str }"""
+    result = hub.update_task_config(task_type, body)
+    if result is None:
+        raise HTTPException(status_code=404, detail=f"任务类型不存在: {task_type}")
     return result
 
 

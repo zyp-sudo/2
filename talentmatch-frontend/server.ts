@@ -85,15 +85,12 @@ ${resumeText}
 }
 
 // ── Auto job matching from parsed resume fields ─────────────────────────
-function matchResumeToJobs(skills: string[], experience: string): { jobId: string; score: number }[] {
-  // Build per-job keyword maps derived from each job's id, title, and requirements.
-  // This way matching stays in sync with the jobs array automatically.
-  const results: { jobId: string; score: number }[] = [];
+function matchResumeToJobs(skills: string[], experience: string): { jobId: string; jobTitle: string; score: number }[] {
+  const results: { jobId: string; jobTitle: string; score: number }[] = [];
   const skillLower = skills.map(s => s.toLowerCase());
   const expLower = experience.toLowerCase();
 
   for (const job of jobs) {
-    // Derive keywords from job title + id + requirements
     const raw = [job.id, job.title, ...job.requirements].join(" ");
     const tokens = [...new Set(
       raw
@@ -109,7 +106,7 @@ function matchResumeToJobs(skills: string[], experience: string): { jobId: strin
       if (expLower.includes(tLower)) score += 1;
     }
     const normalized = Math.min(98, Math.round((score / (tokens.length * 3)) * 100));
-    results.push({ jobId: job.id, score: normalized });
+    results.push({ jobId: job.id, jobTitle: job.title, score: normalized });
   }
 
   return results.sort((a, b) => b.score - a.score);
@@ -309,7 +306,7 @@ async function localEvolution(jobId: string) {
     source: "data/evolution.csv",
   };
 }
-async function captureTalentVector(candidate:Record<string,any>){try{const response=await fetch(`${process.env.STORAGE_API_URL||"http://localhost:8080"}/api/talent-vectors/upsert`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(candidate),signal:AbortSignal.timeout(1800)});return response.ok?{status:"stored"}:{status:"unavailable",httpStatus:response.status}}catch{return {status:"unavailable"}}}
+async function captureTalentVector(candidate:Record<string,any>){try{const response=await fetch(`${process.env.STORAGE_API_URL||"http://127.0.0.1:8080"}/api/talent-vectors/upsert`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(candidate),signal:AbortSignal.timeout(1800)});return response.ok?{status:"stored"}:{status:"unavailable",httpStatus:response.status}}catch{return {status:"unavailable"}}}
 
 let crawlerState = { status:"idle", startedAt:"", finishedAt:"", message:"尚未执行采集", pid:0 };
 let runtimeAi = { provider:process.env.AI_PROVIDER||"google", model:process.env.GEMINI_MODEL||"gemini-2.5-flash", baseUrl:process.env.AI_BASE_URL||"", apiKey:process.env.GEMINI_API_KEY||"" };
@@ -673,8 +670,8 @@ async function startServer() {
   const port = Number(process.env.PORT || 3000);
   app.use(express.json({ limit: "2mb" }));
 
-  const STORAGE_API = process.env.STORAGE_API_URL || "http://localhost:8080";
-  const JAVA_API = process.env.JAVA_API_URL || "http://localhost:8081";
+  const STORAGE_API = process.env.STORAGE_API_URL || "http://127.0.0.1:8080";
+  const JAVA_API = process.env.JAVA_API_URL || "http://127.0.0.1:8081";
 
   // ── JWT auth middleware ─────────────────────────────────────────────────
   // Verifies tokens by forwarding to FastAPI GET /api/auth/me.
@@ -939,38 +936,40 @@ async function startServer() {
     const existing = jobs.find(j => j.title === title || j.id === title);
     if (existing) return res.json({ jobId: existing.id, title: existing.title, description: existing.description, requirements: existing.requirements });
 
-    if (!runtimeAi.apiKey) {
-      // Simple keyword-based fallback
-      return res.json({ jobId: "", title, description: `负责${title}相关工作`, requirements: [`${title}相关经验`, "良好的沟通与团队协作能力", "自驱力与学习能力"] });
-    }
-
+    // ── Proxy to FastAPI AI Hub (uses configured task: job_auto_fill) ──
     try {
-      const prompt = `你是一位有经验的招聘经理。对于岗位「${title}」，请生成：1行岗位描述、3条核心岗位要求。返回JSON：{"title":"...","description":"1句话（50字内）","requirements":["要求1","要求2","要求3"]}。所有文本使用简体中文。要求要具体（如技能、经验年限），不要泛泛而谈。`;
-      let text = "";
-      if (runtimeAi.provider !== "google") {
-        const base = (runtimeAi.baseUrl || ({ deepseek: "https://api.deepseek.com", openai: "https://api.openai.com" } as Record<string, string>)[runtimeAi.provider] || "").replace(/\/$/, "");
-        const upstream = await fetch(`${base}/v1/chat/completions`, {
-          method: "POST", headers: { Authorization: `Bearer ${runtimeAi.apiKey}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ model: runtimeAi.model, messages: [{ role: "user", content: prompt }], response_format: { type: "json_object" } }),
-          signal: AbortSignal.timeout(8000),
-        });
-        if (!upstream.ok) throw new Error(`HTTP ${upstream.status}`);
-        const aiData: any = await upstream.json();
-        text = aiData.choices?.[0]?.message?.content || "{}";
-      } else {
-        const ai = new GoogleGenAI({ apiKey: runtimeAi.apiKey });
-        const resp = await ai.models.generateContent({ model: runtimeAi.model, contents: prompt, config: { responseMimeType: "application/json" } });
-        text = resp.text || "{}";
-      }
-      const result = JSON.parse(text);
-      res.json({
-        jobId: "", title: result.title || title,
-        description: result.description || `负责${title}相关工作`,
-        requirements: Array.isArray(result.requirements) ? result.requirements.slice(0, 5).map(String) : [`${title}相关经验`, "良好的沟通与团队协作能力"],
+      const upstream = await fetch(`${STORAGE_API}/api/ai/chat/completions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          model_name: null, provider_id: null,  // let backend auto-select via task config
+          messages: [
+            { role: "system", content: "你是招聘经理。对给定岗位生成描述和要求。只返回JSON：{\"title\":\"岗位名\",\"description\":\"1句话（50字内）\",\"requirements\":[\"要求1\",\"要求2\",\"要求3\"]}。中文。要求需具体（技能、年限），不要泛泛。" },
+            { role: "user", content: `岗位名称：${title}` },
+          ],
+          temperature: 0.3, max_tokens: 512,
+        }),
+        signal: AbortSignal.timeout(15000),
       });
-    } catch {
-      res.json({ jobId: "", title, description: `负责${title}相关工作`, requirements: [`${title}相关经验`, "良好的沟通与团队协作能力", "自驱力与学习能力"] });
-    }
+      if (upstream.ok) {
+        const aiResult = await upstream.json();
+        const content = aiResult.choices?.[0]?.message?.content || "{}";
+        let parsed: any = {};
+        try { parsed = JSON.parse(content); } catch {
+          const m = content.match(/\{[^}]+\}/); if (m) try { parsed = JSON.parse(m[0]); } catch {}
+        }
+        return res.json({
+          jobId: "",
+          title: parsed.title || title,
+          description: parsed.description || `负责${title}相关工作`,
+          requirements: Array.isArray(parsed.requirements) ? parsed.requirements.slice(0, 5).map(String) : [`${title}相关经验`, "良好的沟通与团队协作能力"],
+        });
+      }
+      console.log("[auto-fill] FastAPI AI Hub returned HTTP", upstream.status);
+    } catch (e) { console.log("[auto-fill] FastAPI AI Hub unreachable:", String(e).slice(0, 80)); }
+
+    // Fallback — simple keywords
+    res.json({ jobId: "", title, description: `负责${title}相关工作`, requirements: [`${title}相关经验`, "良好的沟通与团队协作能力", "自驱力与学习能力"] });
   });
 
   // ═══════════════════════════════════════════════════════════════════════

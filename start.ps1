@@ -397,6 +397,10 @@ if(-not ($ReuseMode -and (Test-Port -P 3000))){
   Write-Host "==> Starting Frontend (http://localhost:3000)..." -ForegroundColor Cyan
   $env:PORT="3000"
   $env:SOURCE_FINGERPRINT=$FeFp
+  # Keep the Express gateway aligned with the services started above. This
+  # intentionally overrides a stale talentmatch-frontend/.env.local value.
+  $env:STORAGE_API_URL="http://127.0.0.1:8080"
+  $env:JAVA_API_URL="http://127.0.0.1:8081"
   $NodeExe=(Get-Command node -EA Stop).Source
   $TsxCli=Join-Path $FeDir "node_modules\tsx\dist\cli.mjs"
   if(-not (Test-Path -LiteralPath $TsxCli)){throw "tsx CLI not found: $TsxCli"}
@@ -464,33 +468,65 @@ if($SkipSmoke){
     else{Write-Host "    Unauth proxy→401 OK" -ForegroundColor Green}
   }
 
+  # ── Pre-check: auth endpoint reachable ─────────────────────────────
+  $authEndpointOk=$false
+  for($authRetry=0;$authRetry -lt 5;$authRetry++){
+    try{
+      $preCheck=Invoke-WebRequest "http://127.0.0.1:3000/api/auth/login" -Method POST -UseBasicParsing -Headers @{"Content-Type"="application/json"} -Body '{"email":"x@x","password":"x"}' -TimeoutSec 5
+      # Any non-404 response means the route exists — 401/422 are fine, 404 means route missing
+      if($preCheck.StatusCode -eq 404){Write-Host ("    Auth route pre-check: 404, retry "+($authRetry+1)+"/5") -ForegroundColor Yellow;Start-Sleep -Seconds 2}
+      else{$authEndpointOk=$true;break}
+    }catch{
+      $sc=0;try{$sc=$_.Exception.Response.StatusCode.value__}catch{}
+      if($sc -eq 404){Write-Host ("    Auth route pre-check: 404, retry "+($authRetry+1)+"/5") -ForegroundColor Yellow;Start-Sleep -Seconds 2}
+      else{$authEndpointOk=$true;break}
+    }
+  }
+  if(-not $authEndpointOk){$smokeErrors+="Auth endpoint not ready after 5 retries (404)"}
+
   # Smoke account login
   $smokeEmail="smoke_runner@talentmatch.local"; $smokePass="smoke_test_2026"
   Write-Host ("    Smoke E2E ("+$smokeEmail+")...") -ForegroundColor DarkGray
   $smokeToken=$null
+  $loginOk=$false
+
+  # ── Step 1: Login ──────────────────────────────────────────────────
   try{
     $lb=@{email=$smokeEmail;password=$smokePass}|ConvertTo-Json
     $lr=Invoke-RestMethod "http://127.0.0.1:3000/api/auth/login" -Method POST -H @{"Content-Type"="application/json"} -Body $lb -TimeoutSec 10
-    $smokeToken=$lr.token;if(-not $smokeToken){throw "No token"}
+    $smokeToken=$lr.token;if(-not $smokeToken){throw "No token in response"}
     Write-Host ("      Login OK, role="+$lr.user.role) -ForegroundColor Green
-    $ah=@{"Authorization"="Bearer $smokeToken";"Content-Type"="application/json"}
+    $loginOk=$true
+  }catch{$smokeErrors+=("Auth E2E / login: "+$_.Exception.Message)}
 
-    # Search via platform proxy with query params in body (GET proxy converts them)
-    $jobs=Invoke-RestMethod "http://127.0.0.1:3000/api/platform/storage" -Method POST -Headers $ah -Body (@{url="/api/search/jobs";method="GET";body=@{page=1;page_size=3}}|ConvertTo-Json) -TimeoutSec 10
-    $jc=if($jobs.items){$jobs.items.Count}else{0}
-    if($jobs.total -le 0){$smokeErrors+=("Jobs total="+$jobs.total)}
-    if($jc -ne 3){$smokeErrors+=("Jobs items: exp 3 got "+$jc)}
-    Write-Host ("      search: total="+$jobs.total+" items="+$jc) -ForegroundColor Green
-
-    # Skills via platform proxy
-    $sk=Invoke-RestMethod "http://127.0.0.1:3000/api/platform/storage" -Method POST -Headers $ah -Body (@{url="/api/analysis/skills";method="GET"}|ConvertTo-Json) -TimeoutSec 10
-    $hotSkills=$sk.hot_skills
-    $skc=if($hotSkills){$hotSkills.Count}else{0}
-    if($skc -eq 0){$smokeErrors+="Skills empty"}
-    Write-Host ("      skills: "+$skc) -ForegroundColor Green
-
-    # User→admin via platform proxy: must be 403 (user role)
+  # ── Step 2: Search via Express platform proxy ────────────────────
+  if($loginOk){
     try{
+      $ah=@{"Authorization"="Bearer $smokeToken";"Content-Type"="application/json"}
+      $jobs=Invoke-RestMethod "http://127.0.0.1:3000/api/platform/storage" -Method POST -Headers $ah -Body (@{url="/api/search/jobs";method="GET";body=@{page=1;page_size=3}}|ConvertTo-Json) -TimeoutSec 10
+      $jc=if($jobs.items){$jobs.items.Count}else{0}
+      if($jobs.total -le 0){$smokeErrors+=("Jobs total="+$jobs.total)}
+      if($jc -ne 3){$smokeErrors+=("Jobs items: exp 3 got "+$jc)}
+      Write-Host ("      search: total="+$jobs.total+" items="+$jc) -ForegroundColor Green
+    }catch{$smokeErrors+=("Auth E2E / search: "+$_.Exception.Message)}
+  }
+
+  # ── Step 3: Skills via Express platform proxy ────────────────────
+  if($loginOk){
+    try{
+      $ah=@{"Authorization"="Bearer $smokeToken";"Content-Type"="application/json"}
+      $sk=Invoke-RestMethod "http://127.0.0.1:3000/api/platform/storage" -Method POST -Headers $ah -Body (@{url="/api/analysis/skills";method="GET"}|ConvertTo-Json) -TimeoutSec 10
+      $hotSkills=$sk.hot_skills
+      $skc=if($hotSkills){$hotSkills.Count}else{0}
+      if($skc -eq 0){$smokeErrors+="Skills empty"}
+      Write-Host ("      skills: "+$skc) -ForegroundColor Green
+    }catch{$smokeErrors+=("Auth E2E / skills: "+$_.Exception.Message)}
+  }
+
+  # ── Step 4: User→admin gate check (expect 403) ────────────────────
+  if($loginOk){
+    try{
+      $ah=@{"Authorization"="Bearer $smokeToken";"Content-Type"="application/json"}
       Invoke-RestMethod "http://127.0.0.1:3000/api/platform/storage" -Method POST -Headers $ah -Body (@{url="/api/admin/settings";method="GET"}|ConvertTo-Json) -TimeoutSec 5
       $smokeErrors+="User on admin: expected 403"
     }catch{
@@ -498,8 +534,16 @@ if($SkipSmoke){
       if($errMsg -match "(403|Forbidden)"){Write-Host "      user→admin: 403 OK" -ForegroundColor Green}
       else{$smokeErrors+=("User on admin: "+$errMsg)}
     }
-  }catch{$smokeErrors+=("Auth E2E: "+$_.Exception.Message)}
-  finally{ if($smokeToken){ try{$lo=@{"Authorization"="Bearer $smokeToken"};Invoke-RestMethod "http://127.0.0.1:3000/api/auth/logout" -Method POST -Headers $lo -TimeoutSec 5|Out-Null;Write-Host "      Smoke logout" -ForegroundColor DarkGray}catch{Write-Host "      Smoke logout: (nc)" -ForegroundColor DarkGray} } }
+  }
+
+  # ── Cleanup: logout ────────────────────────────────────────────────
+  if($smokeToken){
+    try{
+      $lo=@{"Authorization"="Bearer $smokeToken"}
+      Invoke-RestMethod "http://127.0.0.1:3000/api/auth/logout" -Method POST -Headers $lo -TimeoutSec 5|Out-Null
+      Write-Host "      Smoke logout" -ForegroundColor DarkGray
+    }catch{Write-Host "      Smoke logout: (nc)" -ForegroundColor DarkGray}
+  }
 
   if($smokeErrors.Count -eq 0){$smokePassed=$true}
 }

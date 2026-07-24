@@ -3611,8 +3611,8 @@ textarea::placeholder {
   display: flex !important;
   gap: 0 !important;
   padding: 0 !important;
-  min-height: calc(100vh - var(--ent-nav-height)) !important;
-  max-height: calc(100vh - var(--ent-nav-height)) !important;
+  min-height: calc(100dvh - var(--ent-nav-height) - 62px) !important;
+  max-height: calc(100dvh - var(--ent-nav-height) - 62px) !important;
   overflow: hidden !important;
   background: var(--ent-bg) !important;
 }
@@ -3720,8 +3720,22 @@ textarea::placeholder {
   min-width: 0;
   position: relative;
   overflow: hidden;
-  background: var(--ent-bg) !important;
+  overflow: clip;
+  background:
+    radial-gradient(circle, rgba(118, 132, 154, .22) 1px, transparent 1.2px),
+    var(--ent-bg) !important;
+  background-size: 20px 20px !important;
   z-index: 10;
+}
+
+.match-workspace__zoom-badge {
+  border: 1px solid var(--ent-primary) !important;
+  background: var(--ent-surface) !important;
+  color: var(--ent-primary) !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, .15),
+              0 0 0 1px rgba(7, 94, 204, .08) inset !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 .match-workspace__empty {
@@ -3798,23 +3812,101 @@ textarea::placeholder {
   box-shadow: var(--ent-shadow-sm) !important;
 }
 
-.match-result-panel {
-  flex: none;
-  width: 400px;
-  min-width: 400px;
-  padding: 24px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  overflow-y: auto;
-  border-left: 1px solid var(--ent-border) !important;
+/* ── Whiteboard light theme ── */
+.match-whiteboard__toolbar {
+  border: 1px solid var(--ent-border) !important;
   background: var(--ent-surface) !important;
+  box-shadow: var(--ent-shadow-md) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
-  z-index: 20;
+}
+.match-whiteboard__text-input {
+  border: 1px solid var(--ent-primary) !important;
+  background: var(--ent-surface) !important;
+  color: var(--ent-text) !important;
+}
+.match-whiteboard__tool-btn.active {
+  border-color: var(--ent-primary) !important;
+  background: var(--ent-primary-light) !important;
+  color: var(--ent-primary) !important;
+  box-shadow: 0 0 8px rgba(7,94,204,.12) !important;
+}
+.match-whiteboard__tool-btn {
+  color: var(--ent-text-muted) !important;
+}
+.match-whiteboard__tool-btn:hover,
+.match-whiteboard__toolbar-toggle:hover {
+  background: var(--ent-bg) !important;
+  color: var(--ent-text) !important;
+}
+.match-whiteboard__toolbar-toggle {
+  color: var(--ent-text-muted) !important;
+}
+.match-whiteboard__size-dot {
+  color: var(--ent-text-secondary) !important;
+}
+.match-whiteboard__color-dot.active {
+  border-color: var(--ent-primary) !important;
+}
+
+/* ── Result panel floating light theme ── */
+.match-result-panel {
+  border: 1px solid var(--ent-border) !important;
+  background: var(--ent-surface) !important;
+  box-shadow: var(--ent-shadow-lg) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.match-result-panel--floating .match-result-panel__header {
+  border-bottom: 1px solid var(--ent-border-light) !important;
+  background: rgba(7,94,204,.03) !important;
+}
+.match-result-panel__min-btn {
+  border: 1px solid var(--ent-border) !important;
+  color: var(--ent-text-muted) !important;
+}
+.match-result-panel__min-btn:hover {
+  color: var(--ent-text) !important;
+  background: var(--ent-bg) !important;
+}
+.match-result-panel__close {
+  border-color: var(--ent-border) !important;
+  background: var(--ent-surface) !important;
+  color: var(--ent-text-muted) !important;
+}
+.match-result-panel__close:hover {
+  border-color: rgba(220,38,38,.28) !important;
+  background: var(--ent-danger-light) !important;
+  color: var(--ent-danger) !important;
 }
 .match-result-panel__header h2 {
   color: var(--ent-text) !important;
+}
+.match-result-panel__title small {
+  color: var(--ent-text-muted) !important;
+}
+.match-result-panel__drag-dots {
+  color: var(--ent-border-strong) !important;
+}
+.match-result-panel__body {
+  scrollbar-color: var(--ent-border-strong) transparent;
+}
+.match-result-panel__resize-handle {
+  background:
+    linear-gradient(135deg, transparent 0 45%, rgba(7,94,204,.22) 46% 51%, transparent 52% 61%, rgba(7,94,204,.48) 62% 67%, transparent 68%) !important;
+}
+.match-result-panel__minimized {
+  border-color: var(--ent-border) !important;
+  background: var(--ent-surface) !important;
+  color: var(--ent-text) !important;
+  box-shadow: var(--ent-shadow-lg) !important;
+}
+.match-result-panel__minimized > span {
+  background: var(--ent-primary-light) !important;
+  color: var(--ent-primary) !important;
+}
+.match-result-panel__minimized small {
+  color: var(--ent-text-muted) !important;
 }
 .match-result-panel__radar {
   border: 1px solid var(--ent-border) !important;
@@ -3844,6 +3936,123 @@ textarea::placeholder {
 .match-result-panel__graph:hover {
   border-color: var(--ent-primary) !important;
   background: var(--ent-primary-light) !important;
+}
+
+/* ── Right draft panel ── */
+.match-draft-panel {
+  background: var(--ent-surface) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-left: 1px solid var(--ent-border) !important;
+  box-shadow: var(--ent-shadow-xs) !important;
+}
+
+.match-draft-panel__toggle {
+  border: 1px solid var(--ent-border) !important;
+  background: var(--ent-surface) !important;
+  color: var(--ent-text-muted) !important;
+}
+
+.match-draft-panel__toggle:hover {
+  border-color: var(--ent-primary) !important;
+  background: var(--ent-primary-light) !important;
+  color: var(--ent-primary) !important;
+}
+
+.match-draft-panel__head h3 {
+  color: var(--ent-text) !important;
+}
+
+.match-draft-panel__hint {
+  color: var(--ent-text-muted) !important;
+}
+
+.match-draft-panel__label {
+  color: var(--ent-text-muted) !important;
+}
+
+.match-draft-panel__badge {
+  background: var(--ent-primary-light) !important;
+  color: var(--ent-primary) !important;
+}
+
+.match-draft-panel__tool-btn {
+  border: 1px solid var(--ent-border) !important;
+  background: var(--ent-surface) !important;
+  color: var(--ent-text-muted) !important;
+}
+
+.match-draft-panel__tool-btn:hover {
+  background: var(--ent-bg) !important;
+  border-color: var(--ent-border) !important;
+  color: var(--ent-text) !important;
+}
+
+.match-draft-panel__tool-btn.active {
+  border-color: var(--ent-primary) !important;
+  background: var(--ent-primary-light) !important;
+  color: var(--ent-primary) !important;
+  box-shadow: none !important;
+}
+
+.match-draft-panel__color-dot.active {
+  border-color: var(--ent-primary) !important;
+}
+
+.match-draft-panel__size-dot {
+  border: 1px solid var(--ent-border) !important;
+}
+
+.match-draft-panel__size-dot > span {
+  background: var(--ent-text-muted) !important;
+}
+
+.match-draft-panel__size-dot.active {
+  border-color: var(--ent-primary) !important;
+  background: var(--ent-primary-light) !important;
+}
+
+.match-draft-panel__size-dot.active > span {
+  background: var(--ent-primary) !important;
+}
+
+.match-draft-panel__clear-btn {
+  border: 1px solid rgba(220, 38, 38, 0.15) !important;
+  background: var(--ent-danger-light) !important;
+  color: var(--ent-danger) !important;
+}
+
+.match-draft-panel__clear-btn:hover {
+  border-color: var(--ent-danger) !important;
+  background: #FECACA !important;
+}
+
+.match-draft-panel__text-section {
+  border-top: 1px solid var(--ent-border-light) !important;
+}
+
+.match-draft-panel__empty-hint {
+  color: var(--ent-text-muted) !important;
+}
+
+.match-draft-panel__text-preview {
+  border-color: var(--ent-border-light) !important;
+}
+
+.match-draft-panel__text-preview:hover {
+  background: var(--ent-bg) !important;
+  border-color: var(--ent-border) !important;
+}
+
+.match-draft-panel__text-preview--editing {
+  border-color: var(--ent-primary) !important;
+  background: var(--ent-primary-light) !important;
+  color: var(--ent-primary) !important;
+}
+
+.match-draft-panel__editing-dot {
+  background: var(--ent-primary) !important;
+  box-shadow: 0 0 6px rgba(7, 94, 204, .30);
 }
 
 /* ============================================================
@@ -4495,8 +4704,7 @@ textarea::placeholder {
     grid-template-columns: repeat(2, 1fr);
   }
   .match-result-panel {
-    width: 100%;
-    min-width: 100%;
+    min-width: 300px;
   }
 }
 

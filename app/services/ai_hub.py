@@ -80,6 +80,307 @@ def mask_api_key(plain: str) -> str:
 
 
 # ======================================================================
+# Usage logging
+# ======================================================================
+
+
+def log_usage(
+    provider_id: int,
+    provider_name: str,
+    model_db_id: int,
+    model_name: str,
+    prompt_tokens: int,
+    completion_tokens: int,
+    total_tokens: int,
+    pricing_input: float | None = None,
+    pricing_output: float | None = None,
+    success: bool = True,
+    error_message: str | None = None,
+    request_type: str = "chat",
+) -> None:
+    """Log a single API call to the usage tables."""
+    try:
+        cost_in = None
+        cost_out = None
+        if pricing_input is not None and prompt_tokens > 0:
+            cost_in = round(pricing_input * prompt_tokens / 1000, 8)
+        if pricing_output is not None and completion_tokens > 0:
+            cost_out = round(pricing_output * completion_tokens / 1000, 8)
+
+        from datetime import datetime, timezone
+
+        hour_bucket = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+
+        with engine.connect() as conn:
+            # Insert detail log
+            conn.execute(
+                text(
+                    "INSERT INTO ai_usage_logs "
+                    "(provider_id, provider_name, model_id, model_name, request_type, "
+                    "prompt_tokens, completion_tokens, total_tokens, "
+                    "estimated_cost_input, estimated_cost_output, success, error_message) "
+                    "VALUES (:pid, :pn, :mid, :mn, :rt, :pt, :ct, :tt, :ci, :co, :ok, :err)"
+                ),
+                {
+                    "pid": provider_id, "pn": provider_name,
+                    "mid": model_db_id, "mn": model_name,
+                    "rt": request_type,
+                    "pt": prompt_tokens, "ct": completion_tokens, "tt": total_tokens,
+                    "ci": cost_in, "co": cost_out,
+                    "ok": success, "err": error_message[:500] if error_message else None,
+                },
+            )
+
+            # Upsert hourly aggregate
+            conn.execute(
+                text(
+                    "INSERT INTO ai_usage_hourly "
+                    "(provider_id, provider_name, model_id, model_name, hour_bucket, "
+                    "call_count, total_prompt_tokens, total_completion_tokens, total_tokens, "
+                    "total_cost_input, total_cost_output, error_count) "
+                    "VALUES (:pid, :pn, :mid, :mn, :hb, 1, :pt, :ct, :tt, :ci, :co, :ec) "
+                    "ON DUPLICATE KEY UPDATE "
+                    "call_count = call_count + 1, "
+                    "total_prompt_tokens = total_prompt_tokens + :pt2, "
+                    "total_completion_tokens = total_completion_tokens + :ct2, "
+                    "total_tokens = total_tokens + :tt2, "
+                    "total_cost_input = COALESCE(total_cost_input, 0) + COALESCE(:ci2, 0), "
+                    "total_cost_output = COALESCE(total_cost_output, 0) + COALESCE(:co2, 0), "
+                    "error_count = error_count + :ec2"
+                ),
+                {
+                    "pid": provider_id, "pn": provider_name,
+                    "mid": model_db_id, "mn": model_name,
+                    "hb": hour_bucket,
+                    "pt": prompt_tokens, "ct": completion_tokens, "tt": total_tokens,
+                    "ci": cost_in, "co": cost_out,
+                    "ec": 0 if success else 1,
+                    "pt2": prompt_tokens, "ct2": completion_tokens, "tt2": total_tokens,
+                    "ci2": cost_in, "co2": cost_out,
+                    "ec2": 0 if success else 1,
+                },
+            )
+
+            conn.commit()
+    except Exception:
+        logger.exception("Failed to log AI usage — non-fatal")
+
+
+def get_task_configs() -> list[dict]:
+    """Return all task-type configs with resolved model/provider info."""
+    try:
+        with engine.connect() as conn:
+            rows = conn.execute(
+                text(
+                    "SELECT t.*, m.model_id AS m_model_id, m.display_name AS m_display_name, "
+                    "m.provider_id AS m_provider_id, p.name AS m_provider_name "
+                    "FROM ai_task_config t "
+                    "LEFT JOIN ai_models m ON m.id = t.model_id AND m.is_active = 1 "
+                    "LEFT JOIN ai_providers p ON p.id = m.provider_id AND p.is_active = 1 "
+                    "ORDER BY t.id"
+                )
+            ).fetchall()
+
+        return [
+            {
+                "id": r.id,
+                "task_type": r.task_type,
+                "task_label": r.task_label or r.task_type,
+                "model_id": r.model_id,
+                "model_name": r.m_model_id,
+                "model_display": r.m_display_name,
+                "provider_name": r.m_provider_name,
+                "fallback_provider_id": r.fallback_provider_id,
+                "is_enabled": bool(r.is_enabled),
+                "extra_config": r.extra_config,
+            }
+            for r in rows
+        ]
+    except Exception:
+        logger.exception("Failed to load task configs")
+        return []
+
+
+def resolve_model_for_task(task_type: str) -> tuple[dict, dict] | None:
+    """Resolve the preferred (provider_dict, model_dict) for a given task type.
+
+    Falls back to auto-selecting the first active model with a configured key
+    if no task-specific config exists.
+    """
+    # 1 — Try task-specific config
+    try:
+        with engine.connect() as conn:
+            row = conn.execute(
+                text(
+                    "SELECT t.model_id, t.is_enabled "
+                    "FROM ai_task_config t "
+                    "WHERE t.task_type = :tt"
+                ),
+                {"tt": task_type},
+            ).fetchone()
+
+        if row and row.is_enabled and row.model_id:
+            model = get_model(row.model_id)
+            if model and model.get("is_active"):
+                provider = get_provider(model["provider_id"])
+                if provider and provider.get("is_active") and provider.get("api_key_configured"):
+                    logger.info(
+                        "Task '%s' → configured model %s/%s (id=%s)",
+                        task_type, provider["name"], model["model_id"], model["id"],
+                    )
+                    return provider, model
+                else:
+                    logger.warning(
+                        "Task '%s': configured model found but provider inactive or key missing — falling back",
+                        task_type,
+                    )
+    except Exception:
+        logger.exception("Error resolving task model for '%s' — falling back", task_type)
+
+    # 2 — Auto-select: first active provider with a valid key, first active chat model
+    providers = get_providers(is_active=True, page_size=20)
+    items: list[dict] = sorted(
+        [p for p in providers["items"] if p.get("api_key_configured")],
+        key=lambda p: p.get("sort_order", 99),
+    )
+    for p in items:
+        models = get_models(provider_id=p["id"], is_active=True, page_size=20)
+        for m in models["items"]:
+            if m.get("model_type", "chat") in ("chat", "completion", "llm", None, ""):
+                logger.info(
+                    "Task '%s' auto-selected: %s/%s (id=%s)",
+                    task_type, p["name"], m["model_id"], m["id"],
+                )
+                return p, m
+
+    return None
+
+
+def update_task_config(task_type: str, data: dict) -> dict | None:
+    """Update a task config."""
+    set_clauses = []
+    params: dict = {"tt": task_type}
+    field_map = {
+        "model_id": "model_id",
+        "fallback_provider_id": "fallback_provider_id",
+        "is_enabled": "is_enabled",
+        "task_label": "task_label",
+    }
+    for key, param in field_map.items():
+        if key in data and data[key] is not None:
+            set_clauses.append(f"{key} = :{param}")
+            params[param] = data[key]
+    if "extra_config" in data:
+        set_clauses.append("extra_config = :extra")
+        import json as _json
+        params["extra"] = _json.dumps(data["extra_config"], ensure_ascii=False) if data["extra_config"] else None
+
+    if not set_clauses:
+        return None
+
+    with engine.connect() as conn:
+        conn.execute(
+            text(f"UPDATE ai_task_config SET {', '.join(set_clauses)} WHERE task_type = :tt"),
+            params,
+        )
+        conn.commit()
+
+    # Return updated
+    for c in get_task_configs():
+        if c["task_type"] == task_type:
+            return c
+    return None
+
+
+def get_usage_stats(days: int = 7) -> dict:
+    """Return aggregated usage stats for the last N days."""
+    try:
+        with engine.connect() as conn:
+            # Per-model summary
+            models = conn.execute(
+                text(
+                    "SELECT "
+                    "  COALESCE(provider_name, 'Unknown') AS provider, "
+                    "  COALESCE(model_name, 'Unknown') AS model, "
+                    "  SUM(total_prompt_tokens) AS prompt, "
+                    "  SUM(total_completion_tokens) AS completion, "
+                    "  SUM(total_tokens) AS total_tokens, "
+                    "  SUM(call_count) AS calls, "
+                    "  COALESCE(SUM(total_cost_input), 0) AS cost_in, "
+                    "  COALESCE(SUM(total_cost_output), 0) AS cost_out, "
+                    "  SUM(error_count) AS errors "
+                    "FROM ai_usage_hourly "
+                    "WHERE hour_bucket >= DATE_SUB(NOW(), INTERVAL :days DAY) "
+                    "GROUP BY provider_name, model_name "
+                    "ORDER BY total_tokens DESC"
+                ),
+                {"days": days},
+            ).fetchall()
+
+            # Daily totals
+            daily = conn.execute(
+                text(
+                    "SELECT "
+                    "  DATE(hour_bucket) AS dt, "
+                    "  SUM(total_tokens) AS tokens, "
+                    "  SUM(call_count) AS calls, "
+                    "  COALESCE(SUM(total_cost_input + total_cost_output), 0) AS cost "
+                    "FROM ai_usage_hourly "
+                    "WHERE hour_bucket >= DATE_SUB(NOW(), INTERVAL :days DAY) "
+                    "GROUP BY DATE(hour_bucket) "
+                    "ORDER BY dt DESC"
+                ),
+                {"days": days},
+            ).fetchall()
+
+            # Overall totals
+            overall = conn.execute(
+                text(
+                    "SELECT "
+                    "  COALESCE(SUM(total_tokens), 0) AS total_tokens, "
+                    "  COALESCE(SUM(call_count), 0) AS total_calls, "
+                    "  COALESCE(SUM(total_cost_input + total_cost_output), 0) AS total_cost "
+                    "FROM ai_usage_hourly "
+                    "WHERE hour_bucket >= DATE_SUB(NOW(), INTERVAL :days DAY)"
+                ),
+                {"days": days},
+            ).fetchone()
+
+            return {
+                "period_days": days,
+                "total_tokens": int(overall.total_tokens) if overall else 0,
+                "total_calls": int(overall.total_calls) if overall else 0,
+                "total_cost": float(overall.total_cost) if overall else 0.0,
+                "models": [
+                    {
+                        "provider": r.provider,
+                        "model": r.model,
+                        "prompt_tokens": int(r.prompt),
+                        "completion_tokens": int(r.completion),
+                        "total_tokens": int(r.total_tokens),
+                        "calls": int(r.calls),
+                        "cost_input": float(r.cost_in),
+                        "cost_output": float(r.cost_out),
+                        "errors": int(r.errors),
+                    }
+                    for r in models
+                ],
+                "daily": [
+                    {
+                        "date": str(r.dt),
+                        "tokens": int(r.tokens),
+                        "calls": int(r.calls),
+                        "cost": float(r.cost),
+                    }
+                    for r in daily
+                ],
+            }
+    except Exception:
+        logger.exception("Failed to query AI usage stats")
+        return {"error": "查询用量统计失败", "period_days": days, "total_tokens": 0, "total_calls": 0, "total_cost": 0, "models": [], "daily": []}
+
+
+# ======================================================================
 # Provider CRUD
 # ======================================================================
 
@@ -323,8 +624,14 @@ def test_provider_connection(provider_id: int) -> dict:
     # Try listing models (OpenAI-compatible endpoint)
     try:
         with httpx.Client(timeout=timeout) as client:
+            # Custom providers may use different path prefix
+            test_url = (
+                base_url.rstrip("/") + "/models"
+                if provider.get("provider_type") == "custom"
+                else f"{base_url.rstrip('/')}/v1/models"
+            )
             resp = client.get(
-                f"{base_url}/v1/models",
+                test_url,
                 headers={"Authorization": f"Bearer {api_key}"},
             )
             if resp.status_code in (200, 401, 403):
@@ -662,7 +969,14 @@ async def proxy_chat_completion(req: ChatCompletionRequest) -> ChatCompletionRes
     settings = get_settings()
     timeout = httpx.Timeout(settings.ai_proxy_timeout, connect=10.0)
 
-    endpoint = f"{base_url}/v1/chat/completions"
+    # Build endpoint — custom providers may use non-/v1 paths
+    ptype = provider.get("provider_type", "")
+    if ptype == "custom":
+        endpoint = base_url.rstrip("/") + "/chat/completions"
+    elif base_url.rstrip("/").endswith("/chat/completions"):
+        endpoint = base_url  # base_url already the full endpoint
+    else:
+        endpoint = f"{base_url.rstrip('/')}/v1/chat/completions"
     headers = {
         "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
@@ -679,6 +993,13 @@ async def proxy_chat_completion(req: ChatCompletionRequest) -> ChatCompletionRes
         if resp.status_code != 200:
             error_detail = resp.text[:500]
             logger.error("AI proxy error %s: %s", resp.status_code, error_detail)
+            # Log failed call
+            log_usage(
+                provider_id=provider["id"], provider_name=provider["name"],
+                model_db_id=model["id"], model_name=model_name,
+                prompt_tokens=0, completion_tokens=0, total_tokens=0,
+                success=False, error_message=error_detail,
+            )
             raise ValueError(f"上游 API 返回错误 HTTP {resp.status_code}: {error_detail}")
 
         data = resp.json()
@@ -698,10 +1019,24 @@ async def proxy_chat_completion(req: ChatCompletionRequest) -> ChatCompletionRes
         )
 
     usage_raw = data.get("usage", {}) or {}
+    prompt_tokens = usage_raw.get("prompt_tokens") or 0
+    completion_tokens = usage_raw.get("completion_tokens") or 0
+    total_tokens = usage_raw.get("total_tokens") or 0
     usage = ChatCompletionUsage(
-        prompt_tokens=usage_raw.get("prompt_tokens"),
-        completion_tokens=usage_raw.get("completion_tokens"),
-        total_tokens=usage_raw.get("total_tokens"),
+        prompt_tokens=prompt_tokens,
+        completion_tokens=completion_tokens,
+        total_tokens=total_tokens,
+    )
+
+    # Log successful usage
+    log_usage(
+        provider_id=provider["id"], provider_name=provider["name"],
+        model_db_id=model["id"], model_name=model_name,
+        prompt_tokens=prompt_tokens, completion_tokens=completion_tokens,
+        total_tokens=total_tokens,
+        pricing_input=model.get("pricing_input_per_1k"),
+        pricing_output=model.get("pricing_output_per_1k"),
+        success=True,
     )
 
     return ChatCompletionResponse(

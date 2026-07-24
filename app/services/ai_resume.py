@@ -241,44 +241,50 @@ def _parse_json_response(text: str) -> dict[str, Any]:
 async def _call_ai(
     system_prompt: str,
     user_message: str,
+    task_type: str = "chat",
     model_id: int | None = None,
     model_name: str | None = None,
     provider_id: int | None = None,
 ) -> dict[str, Any]:
     """Call the AI Hub's unified chat proxy. Returns the parsed JSON response.
 
-    When ``model_id`` is given it takes priority. Otherwise
-    ``model_name`` + ``provider_id`` are used.
+    Resolution priority:
+    1. Explicit ``model_id`` (direct DB id)
+    2. Explicit ``model_name`` + ``provider_id``
+    3. Task-type config in ``ai_task_config`` table
+    4. Auto-select: first active provider with a valid key
     """
     from app.services.ai_hub import (
         proxy_chat_completion,
-        get_models,
-        get_providers,
+        resolve_model_for_task,
     )
 
-    # Auto-resolve: pick the first active chat model if not specified
-    if model_id is None and (model_name is None or provider_id is None):
-        providers_result = get_providers(is_active=True, page_size=20)
-        for p in providers_result["items"]:
-            models_result = get_models(provider_id=p["id"], is_active=True, page_size=20)
-            for m in models_result["items"]:
-                if m.get("model_type", "chat") in ("chat", "completion", "llm", None, ""):
-                    model_id = m["id"]
-                    logger.info(
-                        "Auto-selected model: %s/%s (id=%s)",
-                        p["name"], m["model_id"], model_id,
-                    )
-                    break
-            if model_id is not None:
-                break
-
-    if model_id is None:
-        raise ValueError(
-            "未找到可用的 AI 模型。请在 Admin Panel → AI Hub 中配置至少一个供应商和模型（如 DeepSeek 或 OpenAI）。"
-        )
+    # Resolve model
+    if model_id is not None:
+        # Explicit model_id — trust caller
+        pass
+    elif model_name is not None and provider_id is not None:
+        # Explicit model_name + provider_id
+        pass
+    else:
+        # Try task config → auto-select
+        result = resolve_model_for_task(task_type)
+        if result is None:
+            raise ValueError(
+                "未找到可用的 AI 模型。请确认：\n"
+                "1. Admin Panel → AI Hub 中至少有一个供应商配置了有效的 API Key\n"
+                "2. 该供应商下有活跃的 LLM 模型\n"
+                f"3. 或为任务「{task_type}」指定首选模型"
+            )
+        provider, model = result
+        provider_id = provider["id"]
+        model_id = model["id"]
+        model_name = model["model_id"]
 
     req = ChatCompletionRequest(
         model_id=model_id,
+        model_name=model_name,
+        provider_id=provider_id,
         messages=[
             ChatMessage(role="system", content=system_prompt),
             ChatMessage(role="user", content=user_message),
@@ -308,6 +314,7 @@ async def extract_resume_fields_ai(
     raw = await _call_ai(
         _EXTRACT_SYSTEM,
         user_msg,
+        task_type="resume_extract",
         model_id=model_id,
         model_name=model_name,
         provider_id=provider_id,
@@ -333,6 +340,7 @@ async def evaluate_candidate_ai(
     return await _call_ai(
         _EVALUATE_SYSTEM,
         user_msg,
+        task_type="resume_evaluate",
         model_id=model_id,
         model_name=model_name,
         provider_id=provider_id,

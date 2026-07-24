@@ -77,11 +77,13 @@ async def lifespan(app: FastAPI):
 
     # Ensure email auth tables (email_settings, auth_email_codes, audit log)
     try:
-        from app.db.migrations import ensure_auth_email_schema, ensure_security_audit_schema
+        from app.db.migrations import ensure_auth_email_schema, ensure_security_audit_schema, ensure_ai_usage_schema, ensure_ai_task_config_schema
         ensure_auth_email_schema()
         ensure_security_audit_schema()
+        ensure_ai_usage_schema()
+        ensure_ai_task_config_schema()
     except Exception as exc:
-        logger.warning("Email auth migration skipped — DB may not be ready: %s", exc)
+        logger.warning("Email auth / AI usage migration skipped — DB may not be ready: %s", exc)
 
     yield
     logger.info("Shutting down  %s", settings.app_name_en)

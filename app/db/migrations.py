@@ -384,3 +384,127 @@ def ensure_security_audit_schema() -> None:
         conn.execute(text(_SECURITY_AUDIT_LOG_DDL))
         conn.commit()
     logger.info("Security audit schema migration complete")
+
+
+# ======================================================================
+# AI usage logs — token tracking per API call
+# ======================================================================
+
+_AI_USAGE_LOGS_DDL = """
+CREATE TABLE IF NOT EXISTS ai_usage_logs (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '记录ID',
+    provider_id BIGINT NULL COMMENT '供应商ID',
+    provider_name VARCHAR(255) NULL COMMENT '供应商名称',
+    model_id BIGINT NULL COMMENT '模型记录ID',
+    model_name VARCHAR(255) NULL COMMENT '模型标识符',
+    request_type VARCHAR(64) NOT NULL DEFAULT 'chat' COMMENT '请求类型: chat | embed | vision',
+    prompt_tokens INT NOT NULL DEFAULT 0 COMMENT '输入 token 数',
+    completion_tokens INT NOT NULL DEFAULT 0 COMMENT '输出 token 数',
+    total_tokens INT NOT NULL DEFAULT 0 COMMENT '总 token 数',
+    estimated_cost_input DECIMAL(12,8) NULL COMMENT '估算输入费用',
+    estimated_cost_output DECIMAL(12,8) NULL COMMENT '估算输出费用',
+    success BOOLEAN NOT NULL DEFAULT TRUE COMMENT '是否成功',
+    error_message TEXT NULL COMMENT '错误信息',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    INDEX idx_ail_provider (provider_id),
+    INDEX idx_ail_model (model_id),
+    INDEX idx_ail_created_at (created_at),
+    INDEX idx_ail_success (success)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI Token 用量日志';
+"""
+
+_AI_USAGE_HOURLY_DDL = """
+CREATE TABLE IF NOT EXISTS ai_usage_hourly (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '记录ID',
+    provider_id BIGINT NULL COMMENT '供应商ID',
+    provider_name VARCHAR(255) NULL COMMENT '供应商名称',
+    model_id BIGINT NULL COMMENT '模型记录ID',
+    model_name VARCHAR(255) NULL COMMENT '模型标识符',
+    hour_bucket DATETIME NOT NULL COMMENT '小时桶（精确到小时）',
+    call_count INT NOT NULL DEFAULT 0 COMMENT '调用次数',
+    total_prompt_tokens BIGINT NOT NULL DEFAULT 0 COMMENT '累计输入 token',
+    total_completion_tokens BIGINT NOT NULL DEFAULT 0 COMMENT '累计输出 token',
+    total_tokens BIGINT NOT NULL DEFAULT 0 COMMENT '累计总 token',
+    total_cost_input DECIMAL(14,8) NULL COMMENT '累计输入费用',
+    total_cost_output DECIMAL(14,8) NULL COMMENT '累计输出费用',
+    error_count INT NOT NULL DEFAULT 0 COMMENT '失败次数',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    UNIQUE INDEX idx_auh_unique (provider_id, model_id, hour_bucket),
+    INDEX idx_auh_hour (hour_bucket)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI 用量按小时聚合';
+"""
+
+
+def ensure_ai_usage_schema() -> None:
+    """Create ai_usage_logs and ai_usage_hourly tables if missing."""
+    with engine.connect() as conn:
+        conn.execute(text(_AI_USAGE_LOGS_DDL))
+        conn.execute(text(_AI_USAGE_HOURLY_DDL))
+        conn.commit()
+    logger.info("AI usage schema migration complete")
+
+
+# ======================================================================
+# AI task model assignment — per-task-type preferred model
+# ======================================================================
+
+_AI_TASK_CONFIG_DDL = """
+CREATE TABLE IF NOT EXISTS ai_task_config (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '记录ID',
+    task_type VARCHAR(64) NOT NULL UNIQUE COMMENT '任务类型: resume_extract | resume_evaluate | chat | job_auto_fill',
+    task_label VARCHAR(128) NULL COMMENT '中文说明，如：简历字段提取',
+    model_id BIGINT NULL COMMENT '首选模型 ID (FK → ai_models.id)',
+    fallback_provider_id BIGINT NULL COMMENT '备选供应商',
+    is_enabled BOOLEAN NOT NULL DEFAULT TRUE COMMENT '是否启用 AI（关闭则返回兜底结果）',
+    extra_config JSON NULL COMMENT '额外参数（temperature,max_tokens等）',
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    INDEX idx_atc_model (model_id),
+    CONSTRAINT fk_atc_model FOREIGN KEY (model_id) REFERENCES ai_models(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI 任务-模型分配表';
+"""
+
+_DEFAULT_TASK_CONFIGS = [
+    ("resume_extract", "简历字段提取", None, None),
+    ("resume_evaluate", "人岗匹配评估", None, None),
+    ("chat", "通用聊天/AI Agent", None, None),
+    ("job_auto_fill", "岗位自动填充", None, None),
+]
+
+
+def ensure_ai_task_config_schema() -> None:
+    """Create ai_task_config table and seed default task types."""
+    with engine.connect() as conn:
+        conn.execute(text(_AI_TASK_CONFIG_DDL))
+        conn.commit()
+
+        # Seed default task types if missing
+        for task_type, task_label, _mid, _fid in _DEFAULT_TASK_CONFIGS:
+            existing = conn.execute(
+                text("SELECT id FROM ai_task_config WHERE task_type = :tt"),
+                {"tt": task_type},
+            ).fetchone()
+            if existing is None:
+                conn.execute(
+                    text(
+                        "INSERT INTO ai_task_config (task_type, task_label, is_enabled) "
+                        "VALUES (:tt, :tl, TRUE)"
+                    ),
+                    {"tt": task_type, "tl": task_label},
+                )
+                logger.info("Seeded AI task config: %s", task_type)
+        conn.commit()
+
+    # Also fix the DeepSeek model name if it's the bad one
+    with engine.connect() as conn:
+        affected = conn.execute(
+            text(
+                "UPDATE ai_models SET model_id = 'deepseek-chat', display_name = 'DeepSeek V3' "
+                "WHERE model_id = 'deepseek-v4-pro'"
+            )
+        )
+        if affected.rowcount > 0:
+            conn.commit()
+            logger.info("Fixed DeepSeek model: deepseek-v4-pro → deepseek-chat")
+
+    logger.info("AI task config schema migration complete")

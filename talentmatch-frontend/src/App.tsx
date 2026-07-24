@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import PlatformPage, { type PageKey, type JobSectionKey, TalentGraphPage } from "./PlatformPages";
 import InterviewManagement from "./pages/InterviewManagement";
-import { LogOut, AlertTriangle, ArrowUpRight, Bell, CalendarDays, Check, ChevronDown, FileImage, FileText, FileUp, Handshake, Plus, Sparkles, UserRound, UserRoundPlus, X } from "lucide-react";
+import { BriefcaseBusiness, LogOut, AlertTriangle, ArrowUpRight, Bell, CalendarDays, Check, ChevronDown, FileImage, FileText, FileUp, Handshake, Minimize2, Plus, Sparkles, UserRound, X } from "lucide-react";
 import TalentMatchCard, { ScoreDisplay, MatchMetricBar, AIRecommendation } from "./components/TalentMatchCard";
 import CandidateCard, { type CardData } from "./components/CandidateCard";
+import MatchWhiteboard, { type WhiteboardData, type BoardMode, type WhiteboardText } from "./components/MatchWhiteboard";
+import DraftPanel from "./components/DraftPanel";
 import LoginModal from "./components/LoginModal";
 import CompanyAgentPanel from "./components/CompanyAgentPanel";
 import type { AssessmentViewModel } from "./types";
@@ -56,10 +58,23 @@ export default function App(){
   const scheduleCloseJobsMenu=()=>{if(jobsMenuCloseTimer.current)clearTimeout(jobsMenuCloseTimer.current);jobsMenuCloseTimer.current=setTimeout(()=>setJobsMenuOpen(false),180)};
   const closeJobsMenuNow=()=>{if(jobsMenuCloseTimer.current){clearTimeout(jobsMenuCloseTimer.current);jobsMenuCloseTimer.current=null}setJobsMenuOpen(false)};
   const navigateJobSection=(section:JobSection)=>{setActiveJobSection(section);setActivePage("jobs");sessionStorage.setItem("talentmatch-activePage","jobs");sessionStorage.setItem("talentmatch-job-section",section);closeJobsMenuNow()};
-  useEffect(()=>{const onKey=(e:KeyboardEvent)=>{if(e.key==="Escape")closeJobsMenuNow()};const onClick=(e:MouseEvent)=>{if(jobsMenuRef.current&&!jobsMenuRef.current.contains(e.target as Node))closeJobsMenuNow()};document.addEventListener("keydown",onKey);document.addEventListener("mousedown",onClick);return ()=>{document.removeEventListener("keydown",onKey);document.removeEventListener("mousedown",onClick)}},[]);
   /* ── Position fixed dropdown menu near the trigger button ── */
   useEffect(()=>{if(!jobsMenuOpen)return;const update=()=>{const btn=jobsMenuBtnRef.current;if(!btn)return;const menu=jobsMenuRef.current?.querySelector('.nav-dropdown__menu') as HTMLElement|null;if(!menu)return;const r=btn.getBoundingClientRect();menu.style.setProperty('--drop-top',`${r.bottom+4}px`);menu.style.setProperty('--drop-left',`${r.left+r.width/2}px`)};update();const nav=jobsMenuRef.current?.closest('nav');window.addEventListener('resize',update);window.addEventListener('scroll',update,{passive:true});nav?.addEventListener('scroll',update,{passive:true});return()=>{window.removeEventListener('resize',update);window.removeEventListener('scroll',update);nav?.removeEventListener('scroll',update)}},[jobsMenuOpen]);
   const handleNavigate=(page:PageKey|"matching")=>{if(page==="graph"){setActivePage("matching");setMatchingTab("graph");sessionStorage.setItem("talentmatch-activePage","matching");sessionStorage.setItem("talentmatch-matchingTab","graph")}else{setActivePage(page);sessionStorage.setItem("talentmatch-activePage",page)}};
+  /* ── Matching sub-menu — dropdown like jobs ── */
+  type MatchingTab="match"|"graph";
+  const matchingSections:{key:MatchingTab;label:string}[]=[{key:"match",label:"人岗评估"},{key:"graph",label:"人才能力图谱"}];
+  const [matchingMenuOpen,setMatchingMenuOpen]=useState(false);
+  const matchingMenuRef=useRef<HTMLDivElement>(null);
+  const matchingMenuBtnRef=useRef<HTMLButtonElement>(null);
+  const matchingMenuCloseTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+  const openMatchingMenu=()=>{if(matchingMenuCloseTimer.current){clearTimeout(matchingMenuCloseTimer.current);matchingMenuCloseTimer.current=null}setMatchingMenuOpen(true)};
+  const scheduleCloseMatchingMenu=()=>{if(matchingMenuCloseTimer.current)clearTimeout(matchingMenuCloseTimer.current);matchingMenuCloseTimer.current=setTimeout(()=>setMatchingMenuOpen(false),180)};
+  const closeMatchingMenuNow=()=>{if(matchingMenuCloseTimer.current){clearTimeout(matchingMenuCloseTimer.current);matchingMenuCloseTimer.current=null}setMatchingMenuOpen(false)};
+  const navigateMatchingTab=(tab:MatchingTab)=>{setMatchingTab(tab);setActivePage("matching");sessionStorage.setItem("talentmatch-activePage","matching");sessionStorage.setItem("talentmatch-matchingTab",tab);closeMatchingMenuNow()};
+  useEffect(()=>{const onKey=(e:KeyboardEvent)=>{if(e.key==="Escape"){closeMatchingMenuNow();closeJobsMenuNow()}};const onClick=(e:MouseEvent)=>{if(matchingMenuRef.current&&!matchingMenuRef.current.contains(e.target as Node))closeMatchingMenuNow();if(jobsMenuRef.current&&!jobsMenuRef.current.contains(e.target as Node))closeJobsMenuNow()};document.addEventListener("keydown",onKey);document.addEventListener("mousedown",onClick);return ()=>{document.removeEventListener("keydown",onKey);document.removeEventListener("mousedown",onClick)}},[]);
+  useEffect(()=>{if(!matchingMenuOpen)return;const update=()=>{const btn=matchingMenuBtnRef.current;if(!btn)return;const menu=matchingMenuRef.current?.querySelector('.nav-dropdown__menu') as HTMLElement|null;if(!menu)return;const r=btn.getBoundingClientRect();menu.style.setProperty('--drop-top',`${r.bottom+4}px`);menu.style.setProperty('--drop-left',`${r.left+r.width/2}px`)};update();const navEl=matchingMenuRef.current?.closest('nav');window.addEventListener('resize',update);window.addEventListener('scroll',update,{passive:true});navEl?.addEventListener('scroll',update,{passive:true});return()=>{window.removeEventListener('resize',update);window.removeEventListener('scroll',update);navEl?.removeEventListener('scroll',update)}},[matchingMenuOpen]);
+  const isMatchingActive=activePage==="matching";
   const [job,setJob]=useState(jobs[0]); const [jobText,setJobText]=useState(jobs[0].name);const [open,setOpen]=useState(false); const [resume,setResume]=useState(""); const [fileName,setFileName]=useState("");
   const [loading,setLoading]=useState(false); const [parsing,setParsing]=useState(false); const [ocrProgress,setOcrProgress]=useState(0); const [toast,setToast]=useState(""); const [graphCandidateName,setGraphCandidateName]=useState("");
   const [assessment,setAssessment]=useState<Assessment|null>(null); const [candidate,setCandidate]=useState<Candidate>({name:"",phone:"",email:""}); const [candidateOpen,setCandidateOpen]=useState(false);
@@ -71,6 +86,71 @@ export default function App(){
   const [notices,setNotices]=useState<Notice[]>([]);const [noticeOpen,setNoticeOpen]=useState(false);const [unread,setUnread]=useState(0);
   const [userMenuOpen,setUserMenuOpen]=useState(false);
   const userMenuRef=useRef<HTMLDivElement>(null);
+  /* ── Workspace zoom (match canvas) ── */
+  const [workspaceZoom,setWorkspaceZoom]=useState(1);
+  const workspaceRef=useRef<HTMLDivElement>(null);
+  const [workspaceSize,setWorkspaceSize]=useState({width:800,height:600});
+  /* ── Whiteboard state ── */
+  const [whiteboardData,setWhiteboardData]=useState<{drawing:string;texts:any[]}|null>(()=>{
+    try { const raw=localStorage.getItem("talentmatch-whiteboard"); return raw?JSON.parse(raw):{drawing:"",texts:[]}; }
+    catch { return {drawing:"",texts:[]}; }
+  });
+  const saveWhiteboard=useCallback((data:{drawing:string;texts:any[]})=>{
+    setWhiteboardData(data);
+    try { localStorage.setItem("talentmatch-whiteboard",JSON.stringify(data)); } catch {}
+  },[]);
+  /* ── Whiteboard drawing controls ── */
+  const [boardMode,setBoardMode]=useState<BoardMode>("select");
+  const [penColor,setPenColor]=useState("#075ecc");
+  const [penSize,setPenSize]=useState(4);
+  const [editingId,setEditingId]=useState<string|null>(null);
+  const [editText,setEditText]=useState("");
+  const handleAddText=useCallback((x:number,y:number,color:string)=>{
+    const id=crypto.randomUUID();
+    const newText:WhiteboardText={id,x,y,text:"",color,fontSize:16};
+    const next={drawing:whiteboardData?.drawing||"",texts:[...(whiteboardData?.texts||[]),newText]};
+    saveWhiteboard(next);
+    setEditingId(id);
+    setEditText("");
+  },[whiteboardData,saveWhiteboard]);
+  const handleCommitText=useCallback((id:string)=>{
+    const value=editText.trim();
+    const currentTexts=whiteboardData?.texts||[];
+    const nextTexts=value
+      ? currentTexts.map(t=>t.id===id?{...t,text:value}:t)
+      : currentTexts.filter(t=>t.id!==id);
+    saveWhiteboard({drawing:whiteboardData?.drawing||"",texts:nextTexts});
+    setEditingId(null);
+    setEditText("");
+  },[editText,whiteboardData,saveWhiteboard]);
+  const handleRequestEdit=useCallback((id:string,currentText:string)=>{
+    setEditingId(id);
+    setEditText(currentText);
+  },[]);
+  const handleClearAll=useCallback(()=>{
+    saveWhiteboard({drawing:"",texts:[]});
+    setEditingId(null);
+    setEditText("");
+    setBoardMode("select");
+  },[saveWhiteboard]);
+  /* ── Clear actions (floating button bottom-right) ── */
+  const handleClearDrawing=useCallback(()=>{
+    saveWhiteboard({drawing:"",texts:whiteboardData?.texts||[]});
+    setBoardMode("select");
+  },[saveWhiteboard,whiteboardData?.texts]);
+  const handleClearEverything=useCallback(()=>{
+    saveWhiteboard({drawing:"",texts:[]});
+    setCandidateCards([]);
+    setActiveResultId(null);
+    setEditingId(null);
+    setEditText("");
+    setBoardMode("select");
+  },[saveWhiteboard]);
+  /* ── Floating result panel position ── */
+  const [panelPos,setPanelPos]=useState({x:24,y:24});
+  const [panelSize,setPanelSize]=useState({width:460,height:620});
+  const [panelMinimized,setPanelMinimized]=useState(false);
+  const panelRef=useRef<HTMLDivElement>(null);
   /* ── Canvas multi-candidate state ── */
   const STORAGE_KEY_CARDS = "talentmatch-candidate-cards";
   const STORAGE_KEY_COUNTER = "talentmatch-card-counter";
@@ -139,6 +219,49 @@ export default function App(){
     document.addEventListener("mousedown",onClick);
     return ()=>{document.removeEventListener("keydown",onKey);document.removeEventListener("mousedown",onClick)};
   },[userMenuOpen]);
+  /* ── Workspace zoom: Ctrl+/-/0 + Ctrl+wheel on matching page ── */
+  useEffect(()=>{
+    const onKey=(e:KeyboardEvent)=>{
+      if(activePage!=="matching"||matchingTab!=="match")return;
+      if(!e.ctrlKey&&!e.metaKey)return;
+      if(e.key==="="||e.key==="+"||e.code==="NumpadAdd"||(e.code==="Equal"&&e.ctrlKey)){
+        e.preventDefault();
+        setWorkspaceZoom(z=>Math.min(3,Math.round((z+0.1)*10)/10));
+      }else if(e.key==="-"||e.code==="NumpadSubtract"||e.code==="Minus"){
+        e.preventDefault();
+        setWorkspaceZoom(z=>Math.max(0.3,Math.round((z-0.1)*10)/10));
+      }else if(e.key==="0"||e.code==="Numpad0"||e.code==="Digit0"){
+        e.preventDefault();
+        setWorkspaceZoom(1);
+      }
+    };
+    const onWheel=(e:WheelEvent)=>{
+      if(activePage!=="matching"||matchingTab!=="match")return;
+      if(!e.ctrlKey&&!e.metaKey)return;
+      e.preventDefault();
+      const delta=-Math.sign(e.deltaY)*0.05;
+      setWorkspaceZoom(z=>Math.max(0.3,Math.min(3,Math.round((z+delta)*100)/100)));
+    };
+    document.addEventListener("keydown",onKey);
+    document.addEventListener("wheel",onWheel,{passive:false});
+    return ()=>{
+      document.removeEventListener("keydown",onKey);
+      document.removeEventListener("wheel",onWheel);
+    };
+  },[activePage,matchingTab]);
+  /* ── Keep the logical drawing board fitted to the full visible workspace ── */
+  useEffect(()=>{
+    const workspace=workspaceRef.current;
+    if(!workspace)return;
+    const update=()=>{
+      const rect=workspace.getBoundingClientRect();
+      setWorkspaceSize({width:Math.max(1,rect.width),height:Math.max(1,rect.height)});
+    };
+    update();
+    const observer=new ResizeObserver(update);
+    observer.observe(workspace);
+    return()=>observer.disconnect();
+  },[activePage,matchingTab]);
   const notify=(message:string)=>{setToast(message);window.setTimeout(()=>setToast(""),3000)};
   const selectJob=(next:Job)=>{setJob(next);setJobText(next.name);setAssessment(null);setOpen(false)};
   const chooseFile=async(file?:File)=>{if(!file)return;setFileName(file.name);setParsing(true);setOcrProgress(0);try{
@@ -225,11 +348,6 @@ export default function App(){
       notify(error instanceof Error?error.message:"智能评估失败");
     }
   },[candidateCards,job,jobText,updateCard,notify]);
-  const clearAllCards=()=>{
-    setCandidateCards([]);
-    setActiveResultId(null);
-    notify("已清空所有候选人卡片");
-  };
   /* ── FAB: one-click resume upload → auto-extract → pre-fill card ── */
   const handleFabUpload=async(file?:File)=>{
     if(!file||fabUploading)return;
@@ -262,7 +380,7 @@ export default function App(){
       setCardCounter(c=>c+1);
       const skillsText=Array.isArray(extracted.skills)?extracted.skills.join("，"):String(extracted.skills||"");
       // Auto-match best job from extracted skills — set on the card directly
-      const matchedJobs:Array<{jobId:string;score:number}> = extracted.matchedJobs||[];
+      const matchedJobs:Array<{jobId:string;jobTitle?:string;score:number}> = extracted.matchedJobs||[];
       let autoJobId = "_custom";
       let autoJobTitle = "";
       if (matchedJobs.length>0) {
@@ -271,6 +389,9 @@ export default function App(){
         if (matchedJobOption) {
           autoJobId = matchedJobOption.id;
           autoJobTitle = matchedJobOption.name;
+        } else if (bestMatch.jobTitle) {
+          // Matched job not in preset list — use the title from the backend
+          autoJobTitle = bestMatch.jobTitle;
         }
       }
 
@@ -304,20 +425,85 @@ export default function App(){
     }
   };
   const activeCard=candidateCards.find(c=>c.id===activeResultId);
-  const hasAnyCard=candidateCards.length>0;
+  /* ── Best-match highlighting: auto-mark the top-scored evaluated card ── */
+  const bestMatchCardId=useMemo(()=>{
+    const evaluated=candidateCards.filter(c=>c.result);
+    if(!evaluated.length)return null;
+    return evaluated.reduce((a,b)=>(a.result!.score>b.result!.score)?a:b).id;
+  },[candidateCards]);
+  useEffect(()=>{
+    if(!activeResultId)return;
+    const width=Math.max(300,Math.min(480,workspaceSize.width-32));
+    const height=Math.max(340,Math.min(660,workspaceSize.height-40));
+    setPanelSize({width,height});
+    setPanelPos({x:Math.max(16,workspaceSize.width-width-24),y:20});
+    setPanelMinimized(false);
+  },[activeResultId]);
+  useEffect(()=>{
+    if(!activeResultId)return;
+    setPanelSize(size=>{
+      const next={
+        width:Math.min(size.width,Math.max(300,workspaceSize.width-16)),
+        height:Math.min(size.height,Math.max(340,workspaceSize.height-16)),
+      };
+      return next.width===size.width&&next.height===size.height?size:next;
+    });
+    setPanelPos(position=>({
+      x:Math.max(8,Math.min(position.x,workspaceSize.width-panelSize.width-8)),
+      y:Math.max(8,Math.min(position.y,workspaceSize.height-panelSize.height-8)),
+    }));
+  },[activeResultId,panelSize.height,panelSize.width,workspaceSize.height,workspaceSize.width]);
+  const startPanelDrag=useCallback((event:ReactPointerEvent<HTMLDivElement>)=>{
+    if((event.target as HTMLElement).closest("button"))return;
+    const workspace=workspaceRef.current;
+    if(!workspace)return;
+    event.preventDefault();
+    const start={x:event.clientX,y:event.clientY,left:panelPos.x,top:panelPos.y};
+    const onMove=(next:PointerEvent)=>{
+      const maxX=Math.max(8,workspace.clientWidth-panelSize.width-8);
+      const maxY=Math.max(8,workspace.clientHeight-panelSize.height-8);
+      setPanelPos({
+        x:Math.max(8,Math.min(maxX,start.left+next.clientX-start.x)),
+        y:Math.max(8,Math.min(maxY,start.top+next.clientY-start.y)),
+      });
+    };
+    const onUp=()=>{
+      document.removeEventListener("pointermove",onMove);
+      document.removeEventListener("pointerup",onUp);
+    };
+    document.addEventListener("pointermove",onMove);
+    document.addEventListener("pointerup",onUp);
+  },[panelPos.x,panelPos.y,panelSize.height,panelSize.width]);
+  const startPanelResize=useCallback((event:ReactPointerEvent<HTMLButtonElement>)=>{
+    const workspace=workspaceRef.current;
+    if(!workspace)return;
+    event.preventDefault();
+    event.stopPropagation();
+    const start={x:event.clientX,y:event.clientY,width:panelSize.width,height:panelSize.height};
+    const onMove=(next:PointerEvent)=>{
+      const availableWidth=Math.max(300,workspace.clientWidth-panelPos.x-8);
+      const availableHeight=Math.max(340,workspace.clientHeight-panelPos.y-8);
+      setPanelSize({
+        width:Math.max(300,Math.min(availableWidth,start.width+next.clientX-start.x)),
+        height:Math.max(340,Math.min(availableHeight,start.height+next.clientY-start.y)),
+      });
+    };
+    const onUp=()=>{
+      document.removeEventListener("pointermove",onMove);
+      document.removeEventListener("pointerup",onUp);
+    };
+    document.addEventListener("pointermove",onMove);
+    document.addEventListener("pointerup",onUp);
+  },[panelPos.x,panelPos.y,panelSize.height,panelSize.width]);
   const isJobActive=activePage==="jobs";
   const jobSections:{key:JobSection;label:string}[]=[{key:"jobs",label:"在招岗位"},{key:"discovery",label:"新岗位发现"},{key:"evolution",label:"岗位能力管理"}];
   return <div className="app-shell">
     <header>
       <div className="brand"><div className="brand-logo"><div className="brand-logo__icon"><svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="30" r="15" fill="#1E3A8A"/><path d="M20 80C20 80 35 60 50 60C65 60 80 80 80 80" stroke="#1E3A8A" strokeWidth="12" strokeLinecap="round"/><path d="M50 60V90" stroke="#1E3A8A" strokeWidth="12" strokeLinecap="round"/></svg></div><div className="brand-logo__text"><strong>TalentMatch</strong><span>智能人才评估系统</span></div></div></div>
-      <nav>{nav.map(item=>{if(item.key==="jobs")return <div key="jobs" className="nav-dropdown" ref={jobsMenuRef} onMouseEnter={openJobsMenu} onMouseLeave={scheduleCloseJobsMenu} onFocusCapture={openJobsMenu}><button ref={jobsMenuBtnRef} className={isJobActive?"active":""} aria-haspopup="menu" aria-expanded={jobsMenuOpen} onClick={openJobsMenu}>{item.label}<ChevronDown size={13} className="nav-dropdown__chevron"/></button>{jobsMenuOpen&&<div className="nav-dropdown__menu" role="menu" onMouseEnter={openJobsMenu} onMouseLeave={scheduleCloseJobsMenu}>{jobSections.map(s=><button key={s.key} role="menuitem" className={activeJobSection===s.key?"nav-dropdown__menuitem--active":""} onClick={()=>navigateJobSection(s.key)} aria-label={s.label}>{s.label}{activeJobSection===s.key&&<Check size={13} className="nav-dropdown__check"/>}</button>)}</div>}</div>;return <button className={activePage===item.key?"active":""} key={item.key} onClick={()=>{if(!authUser&&item.key!=="overview"){setLoginRedirectTarget(item.key);setLoginModalOpen(true);notify("请先登录后查看")}else{handleNavigate(item.key)}}}>{item.label}</button>})}</nav>
+      <nav>{nav.map(item=>{if(item.key==="jobs")return <div key="jobs" className="nav-dropdown" ref={jobsMenuRef} onMouseEnter={openJobsMenu} onMouseLeave={scheduleCloseJobsMenu} onFocusCapture={openJobsMenu}><button ref={jobsMenuBtnRef} className={isJobActive?"active":""} aria-haspopup="menu" aria-expanded={jobsMenuOpen} onClick={openJobsMenu}>{item.label}<ChevronDown size={13} className="nav-dropdown__chevron"/></button>{jobsMenuOpen&&<div className="nav-dropdown__menu" role="menu" onMouseEnter={openJobsMenu} onMouseLeave={scheduleCloseJobsMenu}>{jobSections.map(s=><button key={s.key} role="menuitem" className={activeJobSection===s.key?"nav-dropdown__menuitem--active":""} onClick={()=>navigateJobSection(s.key)} aria-label={s.label}>{s.label}{activeJobSection===s.key&&<Check size={13} className="nav-dropdown__check"/>}</button>)}</div>}</div>;if(item.key==="matching")return <div key="matching" className="nav-dropdown" ref={matchingMenuRef} onMouseEnter={openMatchingMenu} onMouseLeave={scheduleCloseMatchingMenu} onFocusCapture={openMatchingMenu}><button ref={matchingMenuBtnRef} className={isMatchingActive?"active":""} aria-haspopup="menu" aria-expanded={matchingMenuOpen} onClick={openMatchingMenu}>{item.label}<ChevronDown size={13} className="nav-dropdown__chevron"/></button>{matchingMenuOpen&&<div className="nav-dropdown__menu" role="menu" onMouseEnter={openMatchingMenu} onMouseLeave={scheduleCloseMatchingMenu}>{matchingSections.map(s=><button key={s.key} role="menuitem" className={matchingTab===s.key?"nav-dropdown__menuitem--active":""} onClick={()=>navigateMatchingTab(s.key)} aria-label={s.label}>{s.label}{matchingTab===s.key&&<Check size={13} className="nav-dropdown__check"/>}</button>)}</div>}</div>;return <button className={activePage===item.key?"active":""} key={item.key} onClick={()=>{if(!authUser&&item.key!=="overview"){setLoginRedirectTarget(item.key);setLoginModalOpen(true);notify("请先登录后查看")}else{handleNavigate(item.key)}}}>{item.label}</button>})}</nav>
       <div className="header-actions"><div className="notification-wrap"><button className="notification-button" aria-label="通知" onClick={()=>{setNoticeOpen(x=>!x);loadNotices(true)}}><Bell/>{unread>0&&<i>{Math.min(unread,99)}</i>}</button>{noticeOpen&&<div className="notification-panel"><div className="notification-head"><span><b>招聘通知</b><small>面试安排与新简历</small></span><button onClick={()=>setNoticeOpen(false)}><X/></button></div><div className="notification-list">{notices.length?notices.map(item=>{const target=(item as any).target;return <button key={item.id} onClick={()=>{if(target?.page==="interviews"){if(target.interviewId)sessionStorage.setItem("talentmatch-focus-interview",target.interviewId);setActivePage("interviews");sessionStorage.setItem("talentmatch-activePage","interviews")}else if(item.type==="interview"){if(target?.interviewId)sessionStorage.setItem("talentmatch-focus-interview",target.interviewId);else if((item as any).entityId)sessionStorage.setItem("talentmatch-focus-interview",(item as any).entityId);setActivePage("interviews");sessionStorage.setItem("talentmatch-activePage","interviews")}else{sessionStorage.setItem("talentmatch-open-hr-panel","candidates");if((item as any).entityId)sessionStorage.setItem("talentmatch-focus-entity",(item as any).entityId);setActivePage("jobs");sessionStorage.setItem("talentmatch-activePage","jobs")}setNoticeOpen(false);authFetch(`/api/notifications/${item.id}/read`,{method:"PATCH"}).catch(()=>undefined);loadNotices()}}>{item.type==="interview"?<CalendarDays/>:<FileText/>}<span><b>{item.title}</b><small>{item.detail}</small><time>{new Intl.DateTimeFormat("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(item.time))}</time></span></button>}):<p>暂时没有新通知</p>}</div></div>}</div>{authUser?<div className="user-menu-wrap" ref={userMenuRef}><button className="user-menu-avatar" aria-label={`用户菜单, ${authUser.name}`} aria-expanded={userMenuOpen} aria-haspopup="true" onClick={()=>setUserMenuOpen(x=>!x)}>{authUser.name[0]}</button>{userMenuOpen&&<div className="user-menu-dropdown"><div className="user-menu-dropdown__info"><span className="user-menu-dropdown__avatar">{authUser.name[0]}</span><div><b>{authUser.name}</b><small>{authUser.email||""}</small></div></div><div className="user-menu-dropdown__divider"/><button className="user-menu-dropdown__logout" onClick={async()=>{setUserMenuOpen(false);await logout();setAuthUser(null);setNotices([]);setUnread(0);setActivePage("overview");sessionStorage.removeItem("talentmatch-activePage");notify("已退出登录")}}><LogOut size={15}/>退出登录</button></div>}</div>:<button className="header-login-btn spring-hover" onClick={()=>setLoginModalOpen(true)}>登录</button>}</div>
     </header>
     {activePage==="overview"?<PlatformPage key="overview" page="overview" onNavigate={handleNavigate} isLoggedIn={!!authUser} activeJobSection={activeJobSection} onJobSectionChange={navigateJobSection} onOpenGraph={name=>{setGraphCandidateName(name);setActivePage("matching");setMatchingTab("graph");sessionStorage.setItem("talentmatch-activePage","matching");sessionStorage.setItem("talentmatch-matchingTab","graph")}}/>:activePage==="interviews"?<AuthGuard required="user" onLoginRequired={()=>{setLoginRedirectTarget("interviews");setLoginModalOpen(true)}}><InterviewManagement isLoggedIn={!!authUser} onNavigate={handleNavigate} onFocusInterviewId={()=>sessionStorage.getItem("talentmatch-focus-interview")||undefined}/></AuthGuard>:activePage==="matching"?<AuthGuard required="user" onLoginRequired={()=>{setLoginRedirectTarget("matching");setLoginModalOpen(true)}}><>
-      <div className="sub-nav">
-        <button className={matchingTab==="match"?"active":""} onClick={()=>{setMatchingTab("match");sessionStorage.setItem("talentmatch-matchingTab","match")}}>智能匹配</button>
-        <button className={matchingTab==="graph"?"active":""} onClick={()=>{setMatchingTab("graph");sessionStorage.setItem("talentmatch-matchingTab","graph")}}>人才能力图谱</button>
-      </div>
       {matchingTab==="match"?<>
       <main className="match-canvas-layout">
       {/* ════════ Left sidebar — job selector + controls ════════ */}
@@ -330,9 +516,6 @@ export default function App(){
           <button className="match-sidebar__add spring-hover" onClick={addCandidateCard}>
             <Plus/> 添加候选人
           </button>
-          {hasAnyCard&&<button className="match-sidebar__clear" onClick={clearAllCards}>
-            <X/> 清空全部
-          </button>}
         </div>
         <div className="match-sidebar__stats">
           <span>{candidateCards.length} 位候选人</span>
@@ -342,22 +525,66 @@ export default function App(){
       </aside>
 
       {/* ════════ Center canvas — draggable cards ════════ */}
-      <div className="match-workspace">
-        {!hasAnyCard?(
-          <div className="match-workspace__empty">
-            <div className="match-workspace__empty-icon"><UserRoundPlus/></div>
-            <h3>添加候选人开始评估</h3>
-            <p>点击左侧「添加候选人」按钮，在画布上创建候选人卡片。</p>
-            <p>每个卡片可以自由拖拽定位、独立填写信息、单独发起评估。</p>
-            <div className="match-workspace__empty-steps">
-              <span><b>01</b> 选择岗位</span>
-              <span><b>02</b> 添加候选人卡片</span>
-              <span><b>03</b> 填写信息并评估</span>
-              <span><b>04</b> 查看右侧匹配结果</span>
+      <div className="match-workspace" ref={workspaceRef}>
+        {/* ── Top-left job selector (custom dropdown, immune to global select CSS) ── */}
+        <div className="match-workspace__job-selector">
+          <BriefcaseBusiness size={14} />
+          <span className="match-workspace__job-label">岗位</span>
+          <div className="match-workspace__job-dropdown">
+            <button
+              type="button"
+              className="match-workspace__job-dropdown-trigger"
+              aria-label={`当前岗位: ${job.name}，点击切换`}
+              title={job.name}
+            >
+              {job.name}
+              <ChevronDown size={12} />
+            </button>
+            <div className="match-workspace__job-dropdown-menu">
+              {jobOptions.map(opt => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  className={`match-workspace__job-dropdown-item${job.id === opt.id ? " active" : ""}`}
+                  onClick={() => selectJob(opt)}
+                >
+                  {opt.name}
+                  {job.id === opt.id && <Check size={12} />}
+                </button>
+              ))}
             </div>
           </div>
-        ):(
-          candidateCards.map(card=>(
+          {bestMatchCardId && (
+            <span className="match-workspace__job-best-badge" title="已自动标出最佳匹配候选人">
+              <Sparkles size={12} />
+              最佳: {candidateCards.find(c => c.id === bestMatchCardId)?.name || "—"}
+            </span>
+          )}
+        </div>
+        <div
+          className="match-workspace__canvas"
+          style={{
+            width:`${workspaceSize.width/workspaceZoom}px`,
+            height:`${workspaceSize.height/workspaceZoom}px`,
+            transform:`scale(${workspaceZoom})`,
+            transformOrigin:"top left",
+          }}
+        >
+        <MatchWhiteboard
+          data={whiteboardData}
+          onSave={saveWhiteboard}
+          zoom={workspaceZoom}
+          mode={boardMode}
+          penColor={penColor}
+          penSize={penSize}
+          editingId={editingId}
+          editText={editText}
+          onEditTextChange={setEditText}
+          onCommitText={handleCommitText}
+          onAddText={handleAddText}
+          onRequestEdit={handleRequestEdit}
+        />
+        {candidateCards.map(card=>(
             <CandidateCard
               key={card.id}
               card={card}
@@ -367,19 +594,81 @@ export default function App(){
               onEvaluate={evaluateCard}
               onSelect={setActiveResultId}
               isSelected={activeResultId===card.id}
+              highlighted={bestMatchCardId===card.id}
               onAutoFillJob={autoFillJob}
+              zoom={workspaceZoom}
             />
-          ))
-        )}
-      </div>
+          ))}
+        </div>
+        {/* ── Zoom indicator ── */}
+        <div className="match-workspace__zoom-badge">
+          {Math.round(workspaceZoom * 100)}%
+        </div>
 
-      {/* ════════ Right panel — results (slides in) ════════ */}
-      {activeCard?.result&&(
-        <aside className="match-result-panel">
-          <div className="match-result-panel__header">
-            <h2>{activeCard.name||"匿名候选人"}</h2>
-            <button className="match-result-panel__close" onClick={()=>setActiveResultId(null)} aria-label="关闭结果面板"><X/></button>
+        {/* ── Floating clear button (hover to expand upward) ── */}
+        <div className="match-workspace__clear-float">
+          <div className="match-workspace__clear-menu">
+            <button
+              type="button"
+              className="match-workspace__clear-item"
+              onClick={() => { handleClearDrawing(); }}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+              <span>清除草稿（不包括文字）</span>
+            </button>
+            <button
+              type="button"
+              className="match-workspace__clear-item"
+              onClick={() => { handleClearAll(); }}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+              <span>清除草稿</span>
+            </button>
+            <button
+              type="button"
+              className="match-workspace__clear-item match-workspace__clear-item--danger"
+              onClick={() => { handleClearEverything(); }}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+              <span>清除全部</span>
+            </button>
           </div>
+          <button
+            type="button"
+            className="match-workspace__clear-trigger"
+            aria-label="清除选项"
+            title="清除选项"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+          </button>
+        </div>
+
+      {activeCard?.result&&(panelMinimized?(
+          <button className="match-result-panel__minimized" onClick={()=>setPanelMinimized(false)}>
+            <span>{activeCard.result.score}</span>
+            <strong>{activeCard.name||"匿名候选人"}</strong>
+            <small>展开匹配分析</small>
+          </button>
+        ):(
+        <div
+          ref={panelRef}
+          className="match-result-panel match-result-panel--floating"
+          style={{left:panelPos.x,top:panelPos.y,width:panelSize.width,height:panelSize.height}}
+        >
+          <div className="match-result-panel__header"
+            onPointerDown={startPanelDrag}
+          >
+            <div className="match-result-panel__title">
+              <span className="match-result-panel__drag-dots" aria-hidden="true">••••••</span>
+              <h2>{activeCard.name||"匿名候选人"}</h2>
+              <small>前端匹配分析 · {activeCard.result.score} 分</small>
+            </div>
+            <div className="match-result-panel__window-actions">
+              <button className="match-result-panel__min-btn" onClick={()=>setPanelMinimized(true)} aria-label="缩小结果框" title="缩小结果框"><Minimize2/></button>
+              <button className="match-result-panel__close" onClick={()=>setActiveResultId(null)} aria-label="关闭结果面板"><X/></button>
+            </div>
+          </div>
+          <div className="match-result-panel__body">
           <div className="match-result-panel__score">
             <TalentMatchCard
               candidateName={activeCard.name||"匿名候选人"}
@@ -437,8 +726,32 @@ export default function App(){
             }}
           />
           <button className="match-result-panel__graph" onClick={()=>{const graphCandidate=activeCard.name.trim()||"匿名候选人";setGraphCandidateName(graphCandidate);sessionStorage.setItem("talentmatch-graph-candidate",graphCandidate);localStorage.setItem("talentmatch-graph-candidate",graphCandidate);setMatchingTab("graph");sessionStorage.setItem("talentmatch-matchingTab","graph")}}><UserRound/> 查看人才能力图谱 <ArrowUpRight/></button>
-        </aside>
-      )}
+          </div>
+          <button
+            type="button"
+            className="match-result-panel__resize-handle"
+            onPointerDown={startPanelResize}
+            aria-label="拖动调整结果框大小"
+            title="拖动调整结果框大小"
+          />
+        </div>
+      ))}
+      </div>
+      {/* ════════ Right panel — draft / whiteboard tools ════════ */}
+      <DraftPanel
+        mode={boardMode}
+        onModeChange={setBoardMode}
+        penColor={penColor}
+        onPenColorChange={setPenColor}
+        penSize={penSize}
+        onPenSizeChange={setPenSize}
+        texts={whiteboardData?.texts||[]}
+        editingId={editingId}
+        editText={editText}
+        onEditTextChange={setEditText}
+        onCommitText={handleCommitText}
+        onStartEdit={handleRequestEdit}
+      />
     </main>
     {/* ════════ FAB: 一键添加简历 ──────── */}
     <input ref={fabFileRef} type="file" hidden accept=".pdf,.doc,.docx,.txt,.md,.png,.jpg,.jpeg,.webp,.bmp" onChange={e=>{handleFabUpload(e.target.files?.[0]);e.target.value=""}}/>
