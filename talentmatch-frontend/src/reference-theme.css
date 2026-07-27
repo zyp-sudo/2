@@ -4474,6 +4474,59 @@ textarea::placeholder {
   color: var(--ent-primary) !important;
 }
 
+/* ── Compare redesign enterprise overrides ── */
+.compare-top-bar__title {
+  color: var(--ent-text-primary) !important;
+}
+.compare-ai-btn {
+  border: 1px solid var(--ent-border-accent) !important;
+  background: var(--ent-bg) !important;
+  color: var(--ent-accent) !important;
+}
+.compare-ai-btn:hover:not(:disabled) {
+  border-color: var(--ent-accent) !important;
+  background: var(--ent-surface) !important;
+}
+.compare-candidate-card__inner {
+  background: var(--ent-surface) !important;
+  border: 1px solid var(--ent-border) !important;
+}
+.compare-candidate-card__select {
+  background: var(--ent-bg) !important;
+  border: 1px solid var(--ent-border) !important;
+  color: var(--ent-text-primary) !important;
+}
+.compare-candidate-card__score {
+  color: var(--ent-accent) !important;
+}
+.compare-candidate-card__skills i {
+  background: var(--ent-bg-accent) !important;
+  border-color: var(--ent-border-accent) !important;
+  color: var(--ent-accent) !important;
+}
+.compare-ai-panel {
+  background: var(--ent-surface) !important;
+  border: 1px solid var(--ent-border) !important;
+}
+.compare-ai-dim-item {
+  background: var(--ent-bg) !important;
+  border: 1px solid var(--ent-border-light) !important;
+}
+.compare-ai-dim-item__bar--a {
+  background: var(--ent-accent) !important;
+}
+.compare-ai-dim-item__bar--b {
+  background: var(--ent-primary) !important;
+}
+.compare-ai-strengths-grid > div {
+  background: var(--ent-bg) !important;
+  border: 1px solid var(--ent-border-light) !important;
+}
+.compare-ai-summary p,
+.compare-ai-recommendation p {
+  color: var(--ent-text-primary) !important;
+}
+
 /* About grid */
 .about-grid article > svg {
   color: var(--ent-primary) !important;

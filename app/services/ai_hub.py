@@ -606,22 +606,56 @@ def test_provider_connection(provider_id: int) -> dict:
     except Exception as exc:
         return {"ok": False, "error": f"API Key 解密失败: {exc}"}
 
-    base_url = (provider.get("base_url") or "").rstrip("/")
-    if not base_url:
-        # Default base URLs per provider type
-        defaults = {
-            "openai": "https://api.openai.com",
-            "deepseek": "https://api.deepseek.com",
-            "anthropic": "https://api.anthropic.com",
-            "google": "https://generativelanguage.googleapis.com",
-            "ollama": "http://localhost:11434",
-        }
-        base_url = defaults.get(provider["provider_type"], "")
+    base_url = _openai_compatible_base(provider)
 
     settings = get_settings()
     timeout = settings.ai_proxy_timeout
 
-    # Try listing models (OpenAI-compatible endpoint)
+    configured_models = get_models(provider_id=provider_id, is_active=True, page_size=200)["items"]
+    embedding_model = next(
+        (model for model in configured_models if model.get("model_type") == "embedding"),
+        None,
+    )
+
+    # Embedding-only plans often do not expose GET /models.  Test the actual
+    # operation the user configured instead of reporting a misleading 404.
+    if embedding_model:
+        try:
+            endpoint = base_url if base_url.endswith("/embeddings") else f"{base_url}/embeddings"
+            with httpx.Client(timeout=timeout) as client:
+                resp = client.post(
+                    endpoint,
+                    headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                    json={
+                        "model": embedding_model["model_id"],
+                        "input": ["TalentMatch 连接测试"],
+                        "encoding_format": "float",
+                    },
+                )
+            if resp.status_code == 200:
+                payload = resp.json()
+                data = payload.get("data") or []
+                vector = data[0].get("embedding") if data and isinstance(data[0], dict) else None
+                if vector and isinstance(vector[0], list):
+                    vector = vector[0]
+                return {
+                    "ok": bool(vector),
+                    "status_code": 200,
+                    "message": "Embedding 连接成功，已返回有效向量" if vector else "端点可达，但未返回有效向量",
+                    "model": embedding_model["model_id"],
+                    "dimension": len(vector) if isinstance(vector, list) else 0,
+                }
+            return {
+                "ok": False,
+                "status_code": resp.status_code,
+                "message": f"Embedding 端点返回 HTTP {resp.status_code}",
+            }
+        except httpx.TimeoutException:
+            return {"ok": False, "error": f"连接 {base_url} 超时（{timeout}s）"}
+        except Exception as exc:
+            return {"ok": False, "error": f"Embedding 连接测试异常: {exc}"}
+
+    # Chat providers: try the standard models listing endpoint.
     try:
         with httpx.Client(timeout=timeout) as client:
             # Custom providers may use different path prefix
@@ -917,16 +951,14 @@ def _get_api_key(provider_id: int) -> str:
     return decrypt_api_key(row.api_key_encrypted)
 
 
-async def proxy_chat_completion(req: ChatCompletionRequest) -> ChatCompletionResponse:
-    """Send a chat completion request to the resolved provider and return the response.
+def _openai_compatible_base(provider: dict) -> str:
+    """Return the OpenAI-compatible base URL for a configured provider.
 
-    Supports streaming via the returned response object — callers should
-    use ``proxy_chat_completion_stream`` for SSE streaming.
+    DeepSeek exposes both OpenAI and Anthropic protocol roots.  The AI Hub
+    speaks OpenAI format, so an accidentally selected ``/anthropic`` root
+    must be normalized instead of having ``/v1/chat/completions`` appended.
     """
-    provider, model = _resolve_target(req)
-    api_key = _get_api_key(provider["id"])
     base_url = (provider.get("base_url") or "").rstrip("/")
-
     if not base_url:
         defaults = {
             "openai": "https://api.openai.com",
@@ -935,7 +967,89 @@ async def proxy_chat_completion(req: ChatCompletionRequest) -> ChatCompletionRes
             "google": "https://generativelanguage.googleapis.com",
             "ollama": "http://localhost:11434",
         }
-        base_url = defaults.get(provider["provider_type"], "")
+        base_url = defaults.get(provider.get("provider_type", ""), "")
+    if provider.get("provider_type") == "deepseek" and base_url.endswith("/anthropic"):
+        base_url = base_url[: -len("/anthropic")]
+    return base_url
+
+
+def _embedding_target() -> tuple[dict, dict] | None:
+    """Resolve the first active, keyed embedding model."""
+    providers = get_providers(is_active=True, page_size=200)
+    for provider in sorted(providers["items"], key=lambda item: (item.get("sort_order", 0), item["id"])):
+        if not provider.get("api_key_configured"):
+            continue
+        models = get_models(
+            provider_id=provider["id"],
+            model_type="embedding",
+            is_active=True,
+            page_size=200,
+        )
+        if models["items"]:
+            return provider, models["items"][0]
+    return None
+
+
+def _normalize_embedding_dimension(vector: list[float], target_dimension: int | None) -> list[float]:
+    if not target_dimension or len(vector) == target_dimension:
+        return vector
+    projected = [0.0] * target_dimension
+    for index, value in enumerate(vector):
+        projected[index % target_dimension] += float(value)
+    norm = sum(value * value for value in projected) ** 0.5 or 1.0
+    return [value / norm for value in projected]
+
+
+def embed_text(text_value: str, target_dimension: int | None = None) -> tuple[list[float], str]:
+    """Generate an embedding using the configured embedding model.
+
+    The response is projected deterministically when the existing Milvus
+    collection uses a smaller fixed dimension, preserving collection
+    compatibility while replacing feature hashing with semantic vectors.
+    """
+    target = _embedding_target()
+    if target is None:
+        raise ValueError("未配置可用的 Embedding 模型")
+    provider, model = target
+    base_url = _openai_compatible_base(provider)
+    if not base_url:
+        raise ValueError(f"供应商 {provider['name']} 未配置 base_url")
+    endpoint = base_url if base_url.endswith("/embeddings") else f"{base_url}/embeddings"
+    api_key = _get_api_key(provider["id"])
+    body = {
+        "model": model["model_id"],
+        "input": [text_value],
+        "encoding_format": "float",
+    }
+    timeout = httpx.Timeout(get_settings().ai_proxy_timeout, connect=10.0)
+    with httpx.Client(timeout=timeout) as client:
+        response = client.post(
+            endpoint,
+            json=body,
+            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+        )
+    if response.status_code != 200:
+        raise ValueError(f"Embedding 上游返回 HTTP {response.status_code}: {response.text[:240]}")
+    payload = response.json()
+    data = payload.get("data") or []
+    vector = data[0].get("embedding") if data and isinstance(data[0], dict) else None
+    if vector and isinstance(vector[0], list):
+        vector = vector[0]
+    if not isinstance(vector, list) or not vector:
+        raise ValueError("Embedding 上游未返回有效向量")
+    normalized = _normalize_embedding_dimension([float(value) for value in vector], target_dimension)
+    return normalized, f"{provider['name']}/{model['model_id']}"
+
+
+async def proxy_chat_completion(req: ChatCompletionRequest) -> ChatCompletionResponse:
+    """Send a chat completion request to the resolved provider and return the response.
+
+    Supports streaming via the returned response object — callers should
+    use ``proxy_chat_completion_stream`` for SSE streaming.
+    """
+    provider, model = _resolve_target(req)
+    api_key = _get_api_key(provider["id"])
+    base_url = _openai_compatible_base(provider)
 
     if not base_url:
         raise ValueError(f"供应商 {provider['name']} 未配置 base_url，且无默认地址")
@@ -1056,17 +1170,7 @@ async def proxy_chat_completion_stream(req: ChatCompletionRequest) -> AsyncItera
     """
     provider, model = _resolve_target(req)
     api_key = _get_api_key(provider["id"])
-    base_url = (provider.get("base_url") or "").rstrip("/")
-
-    if not base_url:
-        defaults = {
-            "openai": "https://api.openai.com",
-            "deepseek": "https://api.deepseek.com",
-            "anthropic": "https://api.anthropic.com",
-            "google": "https://generativelanguage.googleapis.com",
-            "ollama": "http://localhost:11434",
-        }
-        base_url = defaults.get(provider["provider_type"], "")
+    base_url = _openai_compatible_base(provider)
 
     model_name = model["model_id"]
 
@@ -1090,7 +1194,11 @@ async def proxy_chat_completion_stream(req: ChatCompletionRequest) -> AsyncItera
 
     settings = get_settings()
     timeout = httpx.Timeout(settings.ai_proxy_timeout, connect=10.0)
-    endpoint = f"{base_url}/v1/chat/completions"
+    endpoint = (
+        f"{base_url}/chat/completions"
+        if provider.get("provider_type") == "custom"
+        else f"{base_url}/v1/chat/completions"
+    )
     headers = {
         "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",

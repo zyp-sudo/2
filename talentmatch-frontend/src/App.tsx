@@ -95,6 +95,115 @@ const preprocessResumeImage=async(file:File)=>{
   return await new Promise<Blob>(resolve=>output.toBlob(blob=>resolve(blob||file),"image/png",1));
 };
 
+const preprocessResumeHeaderImage=async(file:File)=>{
+  const bitmap=await createImageBitmap(file);
+  const sourceX=Math.round(bitmap.width*.22);
+  const sourceY=Math.round(bitmap.height*.1);
+  const sourceWidth=Math.max(1,Math.round(bitmap.width*.56));
+  const sourceHeight=Math.max(1,Math.round(bitmap.height*.21));
+  const scale=Math.min(4,1600/sourceWidth);
+  const output=document.createElement("canvas");
+  output.width=Math.max(1,Math.round(sourceWidth*scale));
+  output.height=Math.max(1,Math.round(sourceHeight*scale));
+  const context=output.getContext("2d");
+  if(!context){bitmap.close();return file}
+  context.filter="grayscale(1) contrast(1.55)";
+  context.drawImage(bitmap,sourceX,sourceY,sourceWidth,sourceHeight,0,0,output.width,output.height);
+  bitmap.close();
+  return await new Promise<Blob>(resolve=>output.toBlob(blob=>resolve(blob||file),"image/png",1));
+};
+
+const preprocessResumeNameImage=async(file:File)=>{
+  const bitmap=await createImageBitmap(file);
+  const sourceX=Math.round(bitmap.width*.375);
+  const sourceY=Math.round(bitmap.height*.168);
+  const sourceWidth=Math.max(1,Math.round(bitmap.width*.2));
+  const sourceHeight=Math.max(1,Math.round(bitmap.height*.062));
+  const scale=Math.min(5,1200/sourceWidth);
+  const output=document.createElement("canvas");
+  output.width=Math.max(1,Math.round(sourceWidth*scale));
+  output.height=Math.max(1,Math.round(sourceHeight*scale));
+  const context=output.getContext("2d");
+  if(!context){bitmap.close();return file}
+  context.imageSmoothingEnabled=true;
+  context.imageSmoothingQuality="high";
+  context.drawImage(bitmap,sourceX,sourceY,sourceWidth,sourceHeight,0,0,output.width,output.height);
+  bitmap.close();
+  return await new Promise<Blob>(resolve=>output.toBlob(blob=>resolve(blob||file),"image/png",1));
+};
+
+async function withTimeout<T>(promise:Promise<T>,milliseconds:number,message:string){
+  let timer:number|undefined;
+  try{
+    return await Promise.race([
+      promise,
+      new Promise<T>((_,reject)=>{timer=window.setTimeout(()=>reject(new Error(message)),milliseconds)}),
+    ]);
+  }finally{
+    if(timer!==undefined)window.clearTimeout(timer);
+  }
+}
+
+const recognizeResumeImage=async(file:File,onProgress:(progress:number)=>void)=>{
+  const {createWorker,PSM}=await import("tesseract.js");
+  const worker=await withTimeout(
+    createWorker(["chi_sim","eng"],1,{
+      langPath:"/tessdata",
+      gzip:true,
+      logger:message=>{
+        if(message.status==="loading language traineddata")onProgress(Math.round((message.progress||0)*12));
+        if(message.status==="recognizing text")onProgress(12+Math.round((message.progress||0)*43));
+      },
+    }),
+    20000,
+    "本地识别引擎加载超时，请重试",
+  );
+  try{
+    const nameWorker=await withTimeout(
+      createWorker("chi_sim",1,{langPath:"/tessdata",gzip:true}),
+      15000,
+      "中文姓名识别引擎加载超时",
+    );
+    let nameLine;
+    try{
+      await nameWorker.setParameters({preserve_interword_spaces:"1",tessedit_pageseg_mode:PSM.SINGLE_LINE});
+      nameLine=await withTimeout(nameWorker.recognize(await preprocessResumeNameImage(file)),12000,"简历姓名识别超时");
+    }finally{
+      await nameWorker.terminate();
+    }
+    onProgress(28);
+    await worker.setParameters({preserve_interword_spaces:"1",tessedit_pageseg_mode:PSM.SPARSE_TEXT});
+    const header=await withTimeout(worker.recognize(await preprocessResumeHeaderImage(file)),18000,"简历页眉识别超时");
+    onProgress(56);
+    await worker.setParameters({preserve_interword_spaces:"1",tessedit_pageseg_mode:PSM.AUTO});
+    const full=await withTimeout(worker.recognize(await preprocessResumeImage(file)),35000,"简历正文识别超时");
+    const nameText=compactCjkResumeText(nameLine.data.text||"");
+    const headerText=compactCjkResumeText(header.data.text||"");
+    const fullText=compactCjkResumeText(full.data.text||"");
+    onProgress(100);
+    return compactCjkResumeText([nameText,headerText,fullText].filter(Boolean).join("\n"));
+  }finally{
+    await worker.terminate();
+  }
+};
+
+const inferResumeFieldsClient=(text:string)=>{
+  const compact=compactCjkResumeText(text);
+  const lines=compact.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+  const surnames="李王张刘陈杨赵黄周吴徐孙马胡朱郭何罗高林郑梁谢唐许冯宋韩邓彭曹曾田萧潘袁蔡蒋余于杜叶程魏苏吕丁任卢姚钟姜崔谭陆范汪廖石金韦贾夏付方白邹孟熊秦邱江尹薛闫段雷侯龙史陶黎贺顾毛郝龚邵万钱严覃武戴莫孔沈董傅康乔文聂柳申向温樊安殷邢欧颜庄岳齐辛翟鲁褚阮童";
+  const nameBlacklist=/简历|个人|电话|手机|邮箱|学校|大学|公司|岗位|职位|专业|学历|工程师|经理|主管|总监|专员|开发|前端|后端|算法|测试|运维|产品|设计|运营|技术|项目|经验|教育|工作/;
+  const name=lines.map(line=>line.replace(/[^\u4e00-\u9fff]/g,"")).find(line=>/^[一-鿿]{2,4}$/.test(line)&&surnames.includes(line[0])&&!nameBlacklist.test(line))||"";
+  const desiredJobTitle=normalizeJobTitle((compact.match(/((?:资深|高级|中级|初级)?(?:前端|后端|全栈|Java|Go|Golang|Python|移动端|算法|数据|测试|运维|DevOps|产品|UI\/UX|设计|安全)(?:开发)?(?:工程师|经理|设计师|分析师|科学家|架构师))/i)||[])[1]||"");
+  const skillKeywords=["Java","Python","Go","Golang","JavaScript","TypeScript","React","Vue","Angular","Node.js","Spring Boot","Spring","FastAPI","Kubernetes","Docker","MySQL","PostgreSQL","Redis","Kafka","Elasticsearch","微服务","分布式","机器学习","深度学习","NLP","LLM","RAG","PyTorch","TensorFlow","SQL","Linux","Git","HTML","CSS","性能优化"];
+  const skills=skillKeywords.filter(skill=>compact.toLowerCase().includes(skill.toLowerCase())).slice(0,8);
+  const yearsMatch=compact.match(/([一二三四五六七八九十\d]+)\s*年(?:以上|左右)?\s*(?:前端|后端|开发|工作|项目|经验)/);
+  const chineseYears:Record<string,string>={一:"1",二:"2",两:"2",三:"3",四:"4",五:"5",六:"6",七:"7",八:"8",九:"9",十:"10"};
+  const normalizedYears=yearsMatch?.[1]?chineseYears[yearsMatch[1]]||yearsMatch[1]:"0";
+  const education=/博士/.test(compact)?"博士":/硕士|研究生/.test(compact)?"硕士":/专科|大专/.test(compact)?"专科":/高中|中专/.test(compact)?"高中及以下":"本科";
+  const experience=(compact.match(/(?:项目经历|工作经历|项目经验)[：:\s]*([\s\S]{0,400}?)(?:\n\s*(?:教育背景|教育经历|自我评价|技能|$))/)||[])[1]?.trim()||"";
+  return {name,skills,years:normalizedYears,education,experience,desiredJobTitle,matchedJobs:[],source:"browser-fallback"};
+};
+
 const jobs:Job[]=[
   {id:"backend",name:"高级后端工程师"},{id:"java",name:"Java 开发工程师"},{id:"golang",name:"Go 后端工程师"},{id:"devops",name:"DevOps / SRE 工程师"},
   {id:"ai",name:"AI 算法工程师"},{id:"data-engineer",name:"数据工程师"},{id:"data-analyst",name:"数据分析师"},{id:"nlp",name:"NLP 算法工程师"},{id:"cv",name:"计算机视觉工程师"},
@@ -160,6 +269,7 @@ export default function App(){
   const [authUser, setAuthUser] = useState<AuthUser | null>(getSavedUser);
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [loginRedirectTarget, setLoginRedirectTarget] = useState<PageKey|"matching"|null>(null);
+  const loginRedirectTargetRef=useRef<PageKey|"matching"|null>(null);
   const [notices,setNotices]=useState<Notice[]>([]);const [noticeOpen,setNoticeOpen]=useState(false);const [unread,setUnread]=useState(0);
   const [userMenuOpen,setUserMenuOpen]=useState(false);
   const userMenuRef=useRef<HTMLDivElement>(null);
@@ -305,13 +415,23 @@ export default function App(){
   /* ── Auth: listen for session-expired events (kicked out by another login) ── */
   useEffect(() => {
     const onExpired = () => {
+      const storedTarget=sessionStorage.getItem("talentmatch-activePage") as PageKey|"matching"|null;
+      const protectedTarget=storedTarget&&storedTarget!=="overview"
+        ?storedTarget
+        :activePage==="overview"?loginRedirectTargetRef.current:activePage;
       setAuthUser(null);
       // Clear all protected state
       setNotices([]); setUnread(0);
-      // Navigate to public homepage — protected data must not remain visible
+      // Hide protected content, but remember exactly where the user was so a
+      // successful re-login returns them to the interrupted workflow.
+      if(protectedTarget){
+        loginRedirectTargetRef.current=protectedTarget;
+        setLoginRedirectTarget(protectedTarget);
+      }
+      setLoginModalOpen(true);
       setActivePage("overview");
       sessionStorage.removeItem("talentmatch-activePage");
-      notify("会话已失效，您的账号在另一处登录了");
+      notify("登录状态已失效，重新登录后将返回当前页面");
     };
     const onOpenLogin = () => setLoginModalOpen(true);
     window.addEventListener("auth:session-expired", onExpired);
@@ -320,7 +440,7 @@ export default function App(){
       window.removeEventListener("auth:session-expired", onExpired);
       window.removeEventListener("auth:open-login", onOpenLogin);
     };
-  }, []);
+  }, [activePage]);
   /* ── User menu: click outside / Escape to close ── */
   useEffect(()=>{
     if(!userMenuOpen)return;
@@ -381,13 +501,7 @@ export default function App(){
   const chooseFile=async(file?:File)=>{if(!file)return;setFileName(file.name);setParsing(true);setOcrProgress(0);try{
     let text="";
     if(file.type.startsWith("image/")||/\.(png|jpe?g|webp|bmp)$/i.test(file.name)){
-      const {createWorker}=await import("tesseract.js");
-      const worker=await createWorker("chi_sim+eng",1,{logger:m=>{if(m.status==="recognizing text")setOcrProgress(Math.round((m.progress||0)*100))}});
-      try{
-        await worker.setParameters({preserve_interword_spaces:"1"});
-        const result=await worker.recognize(await preprocessResumeImage(file));
-        text=compactCjkResumeText(result.data.text);
-      }finally{await worker.terminate()}
+      text=await recognizeResumeImage(file,setOcrProgress);
       if(!text)throw new Error("未能从图片中识别到文字，请上传清晰的简历图片");
     }else{
       const form=new FormData();form.append("resume",file);const response=await authFetch("/api/resumes/parse",{method:"POST",body:form});const data=await response.json();if(!response.ok)throw new Error(data.error||"简历解析失败");text=data.text;
@@ -501,13 +615,7 @@ export default function App(){
     try{
       let text="";
       if(file.type.startsWith("image/")||/\.(png|jpe?g|webp|bmp)$/i.test(file.name)){
-        const {createWorker}=await import("tesseract.js");
-        const worker=await createWorker("chi_sim+eng",1,{logger:m=>{if(m.status==="recognizing text")setFabProgress(Math.round((m.progress||0)*40))}});
-        try{
-          await worker.setParameters({preserve_interword_spaces:"1"});
-          const result=await worker.recognize(await preprocessResumeImage(file));
-          text=compactCjkResumeText(result.data.text);
-        }finally{await worker.terminate()}
+        text=await recognizeResumeImage(file,progress=>setFabProgress(Math.round(progress*.55)));
         if(!text)throw new Error("未能从图片识别文字，请上传清晰简历图片或PDF/DOCX文件");
       }else{
         setFabProgress(10);
@@ -521,9 +629,21 @@ export default function App(){
       if(text.length<20)throw new Error("解析出的文本内容过短，请确认简历文件内容完整");
       setFabProgress(60);
       // Extract structured fields via AI
-      const extractResponse=await authFetch("/api/resumes/extract",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({resumeText:text})});
-      const extracted=await extractResponse.json();
-      if(!extractResponse.ok)throw new Error(extracted.error||"简历信息提取失败");
+      let extracted:ReturnType<typeof inferResumeFieldsClient>;
+      try{
+        const extractResponse=await authFetch("/api/resumes/extract",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({resumeText:text}),signal:AbortSignal.timeout(15000)});
+        const data=await extractResponse.json();
+        if(!extractResponse.ok)throw new Error(data.error||"简历信息提取失败");
+        const deterministic=inferResumeFieldsClient(text);
+        extracted={
+          ...data,
+          name:deterministic.name||data.name||"",
+          desiredJobTitle:deterministic.desiredJobTitle||data.desiredJobTitle||"",
+          years:deterministic.years!=="0"?deterministic.years:data.years||"0",
+        };
+      }catch{
+        extracted=inferResumeFieldsClient(text);
+      }
       setFabProgress(90);
       // Auto-create candidate card
       const idx=cardCounter;
@@ -589,7 +709,7 @@ export default function App(){
         targetJobId:autoJobId,
         targetJobTitle:autoJobTitle,
         x:80+(idx%3)*40,y:40+(idx%4)*35,
-        result:null,evaluating:true,
+        result:null,evaluating:false,
       };
       setCandidateCards(prev=>[...prev,newCard]);
       setFabProgress(100);
@@ -683,10 +803,10 @@ export default function App(){
   return <div className="app-shell">
     <header>
       <div className="brand"><div className="brand-logo"><div className="brand-logo__icon"><svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="30" r="15" fill="#1E3A8A"/><path d="M20 80C20 80 35 60 50 60C65 60 80 80 80 80" stroke="#1E3A8A" strokeWidth="12" strokeLinecap="round"/><path d="M50 60V90" stroke="#1E3A8A" strokeWidth="12" strokeLinecap="round"/></svg></div><div className="brand-logo__text"><strong>TalentMatch</strong><span>智能人才评估系统</span></div></div></div>
-      <nav>{nav.map(item=>{if(item.key==="jobs")return <div key="jobs" className="nav-dropdown" ref={jobsMenuRef} onMouseEnter={openJobsMenu} onMouseLeave={scheduleCloseJobsMenu} onFocusCapture={openJobsMenu}><button ref={jobsMenuBtnRef} className={isJobActive?"active":""} aria-haspopup="menu" aria-expanded={jobsMenuOpen} onClick={openJobsMenu}>{item.label}<ChevronDown size={13} className="nav-dropdown__chevron"/></button>{jobsMenuOpen&&<div className="nav-dropdown__menu" role="menu" onMouseEnter={openJobsMenu} onMouseLeave={scheduleCloseJobsMenu}>{jobSections.map(s=><button key={s.key} role="menuitem" className={activeJobSection===s.key?"nav-dropdown__menuitem--active":""} onClick={()=>navigateJobSection(s.key)} aria-label={s.label}>{s.label}{activeJobSection===s.key&&<Check size={13} className="nav-dropdown__check"/>}</button>)}</div>}</div>;if(item.key==="matching")return <div key="matching" className="nav-dropdown" ref={matchingMenuRef} onMouseEnter={openMatchingMenu} onMouseLeave={scheduleCloseMatchingMenu} onFocusCapture={openMatchingMenu}><button ref={matchingMenuBtnRef} className={isMatchingActive?"active":""} aria-haspopup="menu" aria-expanded={matchingMenuOpen} onClick={openMatchingMenu}>{item.label}<ChevronDown size={13} className="nav-dropdown__chevron"/></button>{matchingMenuOpen&&<div className="nav-dropdown__menu" role="menu" onMouseEnter={openMatchingMenu} onMouseLeave={scheduleCloseMatchingMenu}>{matchingSections.map(s=><button key={s.key} role="menuitem" className={matchingTab===s.key?"nav-dropdown__menuitem--active":""} onClick={()=>navigateMatchingTab(s.key)} aria-label={s.label}>{s.label}{matchingTab===s.key&&<Check size={13} className="nav-dropdown__check"/>}</button>)}</div>}</div>;return <button className={activePage===item.key?"active":""} key={item.key} onClick={()=>{if(!authUser&&item.key!=="overview"){setLoginRedirectTarget(item.key);setLoginModalOpen(true);notify("请先登录后查看")}else{handleNavigate(item.key)}}}>{item.label}</button>})}</nav>
+      <nav>{nav.map(item=>{if(item.key==="jobs")return <div key="jobs" className="nav-dropdown" ref={jobsMenuRef} onMouseEnter={openJobsMenu} onMouseLeave={scheduleCloseJobsMenu} onFocusCapture={openJobsMenu}><button ref={jobsMenuBtnRef} className={isJobActive?"active":""} aria-haspopup="menu" aria-expanded={jobsMenuOpen} onClick={openJobsMenu}>{item.label}<ChevronDown size={13} className="nav-dropdown__chevron"/></button>{jobsMenuOpen&&<div className="nav-dropdown__menu" role="menu" onMouseEnter={openJobsMenu} onMouseLeave={scheduleCloseJobsMenu}>{jobSections.map(s=><button key={s.key} role="menuitem" className={activeJobSection===s.key?"nav-dropdown__menuitem--active":""} onClick={()=>navigateJobSection(s.key)} aria-label={s.label}>{s.label}{activeJobSection===s.key&&<Check size={13} className="nav-dropdown__check"/>}</button>)}</div>}</div>;if(item.key==="matching")return <div key="matching" className="nav-dropdown" ref={matchingMenuRef} onMouseEnter={openMatchingMenu} onMouseLeave={scheduleCloseMatchingMenu} onFocusCapture={openMatchingMenu}><button ref={matchingMenuBtnRef} className={isMatchingActive?"active":""} aria-haspopup="menu" aria-expanded={matchingMenuOpen} onClick={openMatchingMenu}>{item.label}<ChevronDown size={13} className="nav-dropdown__chevron"/></button>{matchingMenuOpen&&<div className="nav-dropdown__menu" role="menu" onMouseEnter={openMatchingMenu} onMouseLeave={scheduleCloseMatchingMenu}>{matchingSections.map(s=><button key={s.key} role="menuitem" className={matchingTab===s.key?"nav-dropdown__menuitem--active":""} onClick={()=>navigateMatchingTab(s.key)} aria-label={s.label}>{s.label}{matchingTab===s.key&&<Check size={13} className="nav-dropdown__check"/>}</button>)}</div>}</div>;return <button className={activePage===item.key?"active":""} key={item.key} onClick={()=>{if(!authUser&&item.key!=="overview"){loginRedirectTargetRef.current=item.key;setLoginRedirectTarget(item.key);setLoginModalOpen(true);notify("请先登录后查看")}else{handleNavigate(item.key)}}}>{item.label}</button>})}</nav>
       <div className="header-actions"><div className="notification-wrap"><button className="notification-button" aria-label="通知" onClick={()=>{setNoticeOpen(x=>!x);loadNotices(true)}}><Bell/>{unread>0&&<i>{Math.min(unread,99)}</i>}</button>{noticeOpen&&<div className="notification-panel" role="dialog" aria-label="通知面板"><div className="notification-head"><span><b>招聘通知</b><small>面试安排与新简历</small></span><button onClick={()=>setNoticeOpen(false)} aria-label="关闭通知面板"><X/></button></div><div className="notification-list">{notices.length?notices.map(item=>{const target=(item as any).target;return <button key={item.id} onClick={()=>{if(target?.page==="interviews"){if(target.interviewId)sessionStorage.setItem("talentmatch-focus-interview",target.interviewId);setActivePage("interviews");sessionStorage.setItem("talentmatch-activePage","interviews")}else if(item.type==="interview"){if(target?.interviewId)sessionStorage.setItem("talentmatch-focus-interview",target.interviewId);else if((item as any).entityId)sessionStorage.setItem("talentmatch-focus-interview",(item as any).entityId);setActivePage("interviews");sessionStorage.setItem("talentmatch-activePage","interviews")}else{sessionStorage.setItem("talentmatch-open-hr-panel","candidates");if((item as any).entityId)sessionStorage.setItem("talentmatch-focus-entity",(item as any).entityId);setActivePage("jobs");sessionStorage.setItem("talentmatch-activePage","jobs")}setNoticeOpen(false);authFetch(`/api/notifications/${item.id}/read`,{method:"PATCH"}).catch(()=>undefined);loadNotices()}}>{item.type==="interview"?<CalendarDays/>:<FileText/>}<span><b>{item.title}</b><small>{item.detail}</small><time>{new Intl.DateTimeFormat("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(item.time))}</time></span></button>}):<p>暂时没有新通知</p>}</div></div>}</div>{authUser?<div className="user-menu-wrap" ref={userMenuRef}><button className="user-menu-avatar" aria-label={`用户菜单, ${authUser.name}`} aria-expanded={userMenuOpen} aria-haspopup="true" onClick={()=>setUserMenuOpen(x=>!x)}>{authUser.name[0]}</button>{userMenuOpen&&<div className="user-menu-dropdown"><div className="user-menu-dropdown__info"><span className="user-menu-dropdown__avatar">{authUser.name[0]}</span><div><b>{authUser.name}</b><small>{authUser.email||""}</small></div></div><div className="user-menu-dropdown__divider"/><button className="user-menu-dropdown__logout" onClick={async()=>{setUserMenuOpen(false);await logout();setAuthUser(null);setNotices([]);setUnread(0);setActivePage("overview");sessionStorage.removeItem("talentmatch-activePage");notify("已退出登录")}}><LogOut size={15}/>退出登录</button></div>}</div>:<button className="header-login-btn spring-hover" onClick={()=>setLoginModalOpen(true)}>登录</button>}</div>
     </header>
-    {activePage==="overview"?<PlatformPage key="overview" page="overview" onNavigate={handleNavigate} isLoggedIn={!!authUser} activeJobSection={activeJobSection} onJobSectionChange={navigateJobSection} onOpenGraph={name=>{setGraphCandidateName(name);setActivePage("matching");setMatchingTab("graph");sessionStorage.setItem("talentmatch-activePage","matching");sessionStorage.setItem("talentmatch-matchingTab","graph")}}/>:activePage==="interviews"?<AuthGuard required="user" onLoginRequired={()=>{setLoginRedirectTarget("interviews");setLoginModalOpen(true)}}><Suspense fallback={<div className="iv-empty-state" aria-busy="true"><RefreshCw className="spin" /><p>加载中…</p></div>}><InterviewManagement isLoggedIn={!!authUser} onNavigate={handleNavigate} onFocusInterviewId={()=>sessionStorage.getItem("talentmatch-focus-interview")||undefined}/></Suspense></AuthGuard>:activePage==="matching"?<AuthGuard required="user" onLoginRequired={()=>{setLoginRedirectTarget("matching");setLoginModalOpen(true)}}><>
+    {activePage==="overview"?<PlatformPage key="overview" page="overview" onNavigate={handleNavigate} isLoggedIn={!!authUser} activeJobSection={activeJobSection} onJobSectionChange={navigateJobSection} onOpenGraph={name=>{setGraphCandidateName(name);setActivePage("matching");setMatchingTab("graph");sessionStorage.setItem("talentmatch-activePage","matching");sessionStorage.setItem("talentmatch-matchingTab","graph")}}/>:activePage==="interviews"?<AuthGuard required="user" onLoginRequired={()=>{loginRedirectTargetRef.current="interviews";setLoginRedirectTarget("interviews");setLoginModalOpen(true)}}><Suspense fallback={<div className="iv-empty-state" aria-busy="true"><RefreshCw className="spin" /><p>加载中…</p></div>}><InterviewManagement isLoggedIn={!!authUser} onNavigate={handleNavigate} onFocusInterviewId={()=>sessionStorage.getItem("talentmatch-focus-interview")||undefined}/></Suspense></AuthGuard>:activePage==="matching"?<AuthGuard required="user" onLoginRequired={()=>{loginRedirectTargetRef.current="matching";setLoginRedirectTarget("matching");setLoginModalOpen(true)}}><>
       {matchingTab==="match"?<>
       <main className="match-canvas-layout">
       {/* ════════ Left sidebar — job selector + controls ════════ */}
@@ -969,7 +1089,7 @@ export default function App(){
       )}
     </div>
   </>:<TalentGraphPage onCompare={()=>setActivePage("compare")} preferredCandidateName={graphCandidateName} embedded={true} onBackToMatching={()=>{setMatchingTab("match");sessionStorage.setItem("talentmatch-matchingTab","match")}}/>}
-    </></AuthGuard>:<AuthGuard required="user" onLoginRequired={()=>{setLoginRedirectTarget(activePage as PageKey|"matching");setLoginModalOpen(true)}}><PlatformPage key={`${activePage}-${activeJobSection}`} page={activePage} onNavigate={handleNavigate} isLoggedIn={!!authUser} preferredCandidateName={graphCandidateName} activeJobSection={activeJobSection} onJobSectionChange={navigateJobSection} onOpenGraph={name=>{setGraphCandidateName(name);setActivePage("matching");setMatchingTab("graph");sessionStorage.setItem("talentmatch-activePage","matching");sessionStorage.setItem("talentmatch-matchingTab","graph")}}/></AuthGuard>}
+    </></AuthGuard>:<AuthGuard required="user" onLoginRequired={()=>{loginRedirectTargetRef.current=activePage as PageKey|"matching";setLoginRedirectTarget(activePage as PageKey|"matching");setLoginModalOpen(true)}}><PlatformPage key={`${activePage}-${activeJobSection}`} page={activePage} onNavigate={handleNavigate} isLoggedIn={!!authUser} preferredCandidateName={graphCandidateName} activeJobSection={activeJobSection} onJobSectionChange={navigateJobSection} onOpenGraph={name=>{setGraphCandidateName(name);setActivePage("matching");setMatchingTab("graph");sessionStorage.setItem("talentmatch-activePage","matching");sessionStorage.setItem("talentmatch-matchingTab","graph")}}/></AuthGuard>}
     {candidateOpen&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setCandidateOpen(false)}}><div className="dialog"><div className="dialog-head"><div><span>CANDIDATE PROFILE</span><h3>候选人档案</h3></div><button onClick={()=>setCandidateOpen(false)}><X/></button></div><label className="field"><span>姓名</span><input value={candidate.name} onChange={e=>setCandidate({...candidate,name:e.target.value})} placeholder="未填写将显示匿名候选人"/></label><label className="field"><span>手机</span><input value={candidate.phone} onChange={e=>setCandidate({...candidate,phone:e.target.value})} placeholder="选填"/></label><label className="field"><span>邮箱</span><input value={candidate.email} onChange={e=>setCandidate({...candidate,email:e.target.value})} placeholder="选填"/></label><label className="field"><span>核心技能</span><input value={profile.skills} onChange={e=>setProfile({...profile,skills:e.target.value})} placeholder="如 Java、Python、产品设计" /></label><label className="field"><span>工作年限</span><input value={profile.years} onChange={e=>setProfile({...profile,years:e.target.value})} placeholder="相关工作年限" /></label><label className="field"><span>学历</span><select value={profile.education} onChange={e=>setProfile({...profile,education:e.target.value})}><option>高中及以下</option><option>专科</option><option>本科</option><option>硕士</option><option>博士</option></select></label><label className="field"><span>项目/工作经历</span><textarea value={profile.experience} onChange={e=>setProfile({...profile,experience:e.target.value})} placeholder="项目、实习或工作经历摘要" /></label><button className="primary" disabled={loading} onClick={async()=>{try{const saved=await authFetch("/api/hr/candidates",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...candidate,skills:profile.skills,experienceYears:Number(profile.years||0),education:profile.education,profileText:resume})}).then(r=>r.json());setCandidateOpen(false);notify(saved?.vectorCapture?.status==="stored"?"候选人已保存并写入人才向量库":candidate.name?`已保存候选人：${candidate.name}`:"已保存为匿名候选人")}catch{setCandidateOpen(false);notify("保存候选人失败，请检查网络后重试")}}}>保存候选人</button></div></div>}
     {toast&&<div className="toast"><span>{toast}</span><button onClick={()=>setToast("")}><X/></button></div>}
 
@@ -979,7 +1099,7 @@ export default function App(){
     <LoginModal
       open={loginModalOpen}
       onClose={() => setLoginModalOpen(false)}
-      onLoginSuccess={(user) => { setAuthUser(user); notify(`欢迎回来，${user.name}`); if(loginRedirectTarget){handleNavigate(loginRedirectTarget);setLoginRedirectTarget(null)} }}
+      onLoginSuccess={(user) => { const target=loginRedirectTargetRef.current||loginRedirectTarget;setAuthUser(user);notify(`欢迎回来，${user.name}`);if(target)handleNavigate(target);loginRedirectTargetRef.current=null;setLoginRedirectTarget(null) }}
     />
   </div>;
 }

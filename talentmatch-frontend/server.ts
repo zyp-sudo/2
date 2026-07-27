@@ -307,7 +307,23 @@ async function localEvolution(jobId: string) {
     emptyReason: selected.length === 0 ? `“${selectedRole?.role || jobId}”暂无本地趋势数据，请刷新数据源或选择其他岗位。` : undefined,
   };
 }
-async function captureTalentVector(candidate:Record<string,any>){try{const response=await fetch(`${process.env.STORAGE_API_URL||"http://127.0.0.1:8080"}/api/talent-vectors/upsert`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(candidate),signal:AbortSignal.timeout(1800)});return response.ok?{status:"stored"}:{status:"unavailable",httpStatus:response.status}}catch{return {status:"unavailable"}}}
+async function captureTalentVector(candidate:Record<string,any>,token?:string|null){
+  try{
+    const headers:Record<string,string>={"Content-Type":"application/json"};
+    if(token)headers.Authorization=`Bearer ${token}`;
+    const response=await fetch(`${process.env.STORAGE_API_URL||"http://127.0.0.1:8080"}/api/talent-vectors/upsert`,{
+      method:"POST",
+      headers,
+      body:JSON.stringify(candidate),
+      signal:AbortSignal.timeout(8000),
+    });
+    if(!response.ok)return {status:"unavailable",httpStatus:response.status};
+    const data=await response.json().catch(()=>({}));
+    return {status:"stored",embeddingSource:data.embeddingSource||"unknown"};
+  }catch{
+    return {status:"unavailable"};
+  }
+}
 
 let crawlerState = { status:"idle", startedAt:"", finishedAt:"", message:"尚未执行采集", pid:0 };
 let runtimeAi = { provider:process.env.AI_PROVIDER||"google", model:process.env.GEMINI_MODEL||"gemini-2.5-flash", baseUrl:process.env.AI_BASE_URL||"", apiKey:process.env.GEMINI_API_KEY||"" };
@@ -1309,7 +1325,7 @@ async function startServer() {
   app.get("/api/hr/favorites",async(_req,res)=>{const state=await readHrState();const items=state.favorites.map(id=>state.candidates.find(candidate=>candidate.id===id)).filter(Boolean).map(candidate=>({...candidate,latestAssessment:history.find(item=>(item.candidateName||"匿名候选人")===(candidate?.name||"匿名候选人"))||null}));res.json({items})});
   app.put("/api/hr/favorites/:candidateId",async(req,res,next)=>{try{const state=await readHrState();const candidate=state.candidates.find(item=>item.id===req.params.candidateId);if(!candidate)return res.status(404).json({error:"候选人不存在"});if(!state.favorites.includes(candidate.id))state.favorites.unshift(candidate.id);await lockedWrite(()=>writeHrState(state));res.json({favorite:true,candidateId:candidate.id})}catch(error){next(error)}});
   app.delete("/api/hr/favorites/:candidateId",async(req,res,next)=>{try{const state=await readHrState();state.favorites=state.favorites.filter(id=>id!==req.params.candidateId);await lockedWrite(()=>writeHrState(state));res.json({favorite:false,candidateId:req.params.candidateId})}catch(error){next(error)}});
-  app.post("/api/hr/candidates", async (req,res,next)=>{try{const state=await readHrState();const item={id:crypto.randomUUID(),name:String(req.body.name||"匿名候选人").trim()||"匿名候选人",email:String(req.body.email||""),phone:String(req.body.phone||""),stage:String(req.body.stage||"待评估"),skills:Array.isArray(req.body.skills)?req.body.skills:String(req.body.skills||"").split(/[,，、]/).filter(Boolean),experienceYears:Number(req.body.experienceYears||0),education:String(req.body.education||"未填写"),projectScore:Number(req.body.projectScore||0),collaborationScore:Number(req.body.collaborationScore||0),profileText:String(req.body.profileText||req.body.resumeText||""),createdAt:new Date().toISOString()};state.candidates.unshift(item);await lockedWrite(()=>writeHrState(state));const vectorCapture=await captureTalentVector(item);res.status(201).json({...item,vectorCapture})}catch(e){next(e)}});
+  app.post("/api/hr/candidates", async (req,res,next)=>{try{const state=await readHrState();const item={id:crypto.randomUUID(),name:String(req.body.name||"匿名候选人").trim()||"匿名候选人",email:String(req.body.email||""),phone:String(req.body.phone||""),stage:String(req.body.stage||"待评估"),skills:Array.isArray(req.body.skills)?req.body.skills:String(req.body.skills||"").split(/[,，、]/).filter(Boolean),experienceYears:Number(req.body.experienceYears||0),education:String(req.body.education||"未填写"),projectScore:Number(req.body.projectScore||0),collaborationScore:Number(req.body.collaborationScore||0),profileText:String(req.body.profileText||req.body.resumeText||""),createdAt:new Date().toISOString()};state.candidates.unshift(item);await lockedWrite(()=>writeHrState(state));const vectorCapture=await captureTalentVector(item,_extractToken(req));res.status(201).json({...item,vectorCapture})}catch(e){next(e)}});
   // ── Node server liveness ──────────────────────────────────────────────
   app.get("/api/health", (_req, res) => {
     const sourceFp = process.env.SOURCE_FINGERPRINT || "";
@@ -1563,6 +1579,100 @@ async function startServer() {
   app.post("/api/graph/job-fit",async(req,res,next)=>{try{const state=await readHrState();const candidate=state.candidates.find(item=>item.id===String(req.body.candidateId||""));const profile=graphJobProfiles.find(item=>item.id===String(req.body.jobId||""));if(!candidate||!profile)return res.status(404).json({error:"候选人或岗位不存在"});res.json(await generateJobFit(candidate,profile))}catch(error){next(error)}});
 
   // ═══════════════════════════════════════════════════════════════════════
+  // POST /api/compare/ai — AI-powered candidate comparison analysis
+  // ═══════════════════════════════════════════════════════════════════════
+  app.post("/api/compare/ai", requireAuth(), async (req, res, next) => {
+    try {
+      const candidateA = req.body.candidateA || {};
+      const candidateB = req.body.candidateB || {};
+      const jobContext = req.body.jobContext || null;
+
+      if (!candidateA.name || !candidateB.name) {
+        return res.status(400).json({ error: "请提供两位候选人的基本信息" });
+      }
+
+      // Try FastAPI AI Hub first
+      try {
+        const upstream = await fetch(`${STORAGE_API}/api/ai/compare`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            Authorization: `Bearer ${_extractToken(req)}`,
+          },
+          body: JSON.stringify({ candidateA, candidateB, jobContext }),
+          signal: AbortSignal.timeout(60000),
+        });
+        if (upstream.ok) {
+          const aiResult = await upstream.json();
+          return res.json(aiResult);
+        }
+        console.log("[compare/ai] FastAPI returned HTTP", upstream.status);
+      } catch (e) {
+        console.log("[compare/ai] FastAPI unreachable, using local fallback:", String(e).slice(0, 80));
+      }
+
+      // ── Local fallback: rule-based comparison ──
+      const eduScore = (edu?: string) =>
+        ({ "高中及以下": 30, "专科": 50, "本科": 70, "硕士": 88, "博士": 100 }[edu || ""] || 50);
+
+      const computeMetrics = (c: Record<string, any>) => ({
+        skills: c.skills?.length ? Math.min(100, 35 + c.skills.length * 12) : 0,
+        experience: c.experienceYears ? Math.min(100, Math.round(Number(c.experienceYears) / 8 * 100)) : 0,
+        education: eduScore(c.education),
+        project: Number(c.projectScore) || 0,
+        collaboration: Number(c.collaborationScore) || 0,
+      });
+
+      const mA = computeMetrics(candidateA);
+      const mB = computeMetrics(candidateB);
+
+      const dimCompare: Record<string, any> = {};
+      const dims = ["技能覆盖", "经验匹配", "学历背景", "项目经历", "协作能力"];
+      const keysA = [mA.skills, mA.experience, mA.education, mA.project, mA.collaboration];
+      const keysB = [mB.skills, mB.experience, mB.education, mB.project, mB.collaboration];
+
+      dims.forEach((dim, i) => {
+        dimCompare[dim] = {
+          candidateA: keysA[i],
+          candidateB: keysB[i],
+          comment: keysA[i] > keysB[i]
+            ? `${candidateA.name || "候选人A"} 占优`
+            : keysB[i] > keysA[i]
+              ? `${candidateB.name || "候选人B"} 占优`
+              : "持平",
+        };
+      });
+
+      const totalA = Math.round((mA.skills + mA.experience + mA.education + mA.project + mA.collaboration) / 5);
+      const totalB = Math.round((mB.skills + mB.experience + mB.education + mB.project + mB.collaboration) / 5);
+
+      res.json({
+        source: "local",
+        summary: totalA > totalB
+          ? `综合来看，${candidateA.name || "候选人A"}（${totalA}分）略优于${candidateB.name || "候选人B"}（${totalB}分），主要体现在技能覆盖和项目经验维度。`
+          : totalB > totalA
+            ? `综合来看，${candidateB.name || "候选人B"}（${totalB}分）略优于${candidateA.name || "候选人A"}（${totalA}分）。`
+            : `两位候选人综合得分接近（${totalA}分 vs ${totalB}分），建议结合面试表现进一步评估。`,
+        strengths: {
+          candidateA: dims.filter((_, i) => keysA[i] > keysB[i]).map((d, _) => `${d}维度领先`),
+          candidateB: dims.filter((_, i) => keysB[i] > keysA[i]).map((d, _) => `${d}维度领先`),
+        },
+        weaknesses: {
+          candidateA: dims.filter((_, i) => keysA[i] < keysB[i]).map((d, _) => `${d}维度落后`),
+          candidateB: dims.filter((_, i) => keysB[i] < keysA[i]).map((d, _) => `${d}维度落后`),
+        },
+        recommendation: totalA > totalB
+          ? `建议优先推进${candidateA.name || "候选人A"}的面试流程，同时针对${candidateB.name || "候选人B"}的优势维度做补充考察。`
+          : totalB > totalA
+            ? `建议优先推进${candidateB.name || "候选人B"}的面试流程。`
+            : "两位候选人各有优势，建议根据岗位侧重点安排面试。",
+        dimensionComparison: dimCompare,
+      });
+    } catch (error) { next(error); }
+  });
+
+  // ═══════════════════════════════════════════════════════════════════════
   // GET /api/trends  — version-aware trend endpoint
   // ═══════════════════════════════════════════════════════════════════════
   app.get("/api/trends", async (req, res, next) => {
@@ -1811,7 +1921,7 @@ async function startServer() {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
           body: JSON.stringify({ resumeText }),
-          signal: AbortSignal.timeout(30000),
+          signal: AbortSignal.timeout(9000),
         });
         if (upstream.ok) {
           const aiData = await upstream.json();
@@ -1914,7 +2024,28 @@ async function startServer() {
       history.unshift(assessment); if (history.length > 100) history.length = 100;
       const state = await readHrState();
       const existing = state.candidates.find(x => x.name === assessment.candidateName);
-      const vectorCapture = await captureTalentVector({ ...existing, id: existing?.id || `assessment-${assessment.id}`, name: assessment.candidateName, skills: existing?.skills || [], profileText: resumeText, projectScore: assessment.radar.technical, collaborationScore: assessment.radar.collaboration, updatedAt: assessment.createdAt });
+      // ── 自动将新候选人写入 HR 状态，供"添加已有"和评估结果页使用 ──
+      if (!existing) {
+        const extractedFields = extractResumeFields(resumeText);
+        const newCandidate = {
+          id: crypto.randomUUID(),
+          name: assessment.candidateName,
+          email: "",
+          phone: "",
+          stage: "已评估",
+          skills: extractedFields.skills || [],
+          experienceYears: Number(extractedFields.years) || 0,
+          education: extractedFields.education || "本科",
+          projectScore: assessment.radar.technical,
+          collaborationScore: assessment.radar.collaboration,
+          profileText: resumeText,
+          createdAt: new Date().toISOString(),
+        };
+        state.candidates.unshift(newCandidate);
+        await lockedWrite(() => writeHrState(state));
+      }
+      const candidate = existing || state.candidates.find(x => x.name === assessment.candidateName)!;
+      const vectorCapture = await captureTalentVector({ ...candidate, name: assessment.candidateName, skills: candidate?.skills || [], profileText: resumeText, projectScore: assessment.radar.technical, collaborationScore: assessment.radar.collaboration, updatedAt: assessment.createdAt },_extractToken(req));
       res.json({ ...assessment, vectorCapture });
     } catch (error) { next(error); }
   });

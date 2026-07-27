@@ -700,13 +700,15 @@ async function loadHealth() {
 
 const TASK_ICONS = {
   'resume_extract': '📄', 'resume_evaluate': '🎯',
+  'candidate_compare': '⚖️',
   'chat': '💬', 'job_auto_fill': '📝'
 };
 const TASK_DESCS = {
   'resume_extract': '从简历文本中提取姓名、技能、学历等结构化字段。上传简历后前端调用的第一个 AI 接口。',
-  'resume_evaluate': '综合评估候选人与岗位的匹配度，输出评分、能力雷达图、技能缺口和亮�?�?',
+  'resume_evaluate': '综合评估候选人与岗位的匹配度，输出评分、能力雷达图、技能缺口和亮点。',
+  'candidate_compare': '横向对比两位候选人的技能、经验、学历等多维度差异，输出对比结论与录用建议。',
   'chat': '通用 AI 对话，用于 Company Agent 增强评分等场景。',
-  'job_auto_fill': '根据用户输入的岗位名�? AI 自动补全岗位描述和要求。',
+  'job_auto_fill': '根据用户输入的岗位名称，AI 自动补全岗位描述和要求。',
 };
 
 async function loadTaskConfigs() {

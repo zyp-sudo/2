@@ -1694,6 +1694,367 @@ nav {
   color: #ff9aa5;
 }
 
+/* ═══════════════════════════════════════════════════════════════════
+   Compare page redesign — candidate cards, connection line, AI panel
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── Top bar with AI compare button ── */
+.compare-top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+.compare-top-bar__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ent-text-primary);
+}
+.compare-ai-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(155, 242, 233, .22);
+  background: linear-gradient(135deg, rgba(0, 221, 235, .08), rgba(124, 92, 255, .06));
+  color: var(--ent-accent);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .18s, border-color .18s, box-shadow .18s;
+}
+.compare-ai-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(0, 221, 235, .14), rgba(124, 92, 255, .10));
+  border-color: rgba(155, 242, 233, .40);
+  box-shadow: 0 0 18px rgba(0, 221, 235, .10);
+}
+.compare-ai-btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+/* ── Candidate cards area ── */
+.compare-cards-area {
+  display: grid;
+  grid-template-columns: 1fr 90px 1fr;
+  align-items: center;
+  gap: 0;
+  margin-bottom: 28px;
+}
+.compare-candidate-card {
+  display: flex;
+  justify-content: center;
+}
+.compare-candidate-card__inner {
+  width: 100%;
+  max-width: 340px;
+  padding: 22px 20px;
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 14px;
+  background: rgba(0,0,0,.14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  transition: border-color .22s, box-shadow .22s;
+}
+.compare-candidate-card__inner:hover {
+  border-color: rgba(155,242,233,.15);
+  box-shadow: 0 0 28px rgba(0,221,235,.04);
+}
+.compare-candidate-card__avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--ent-accent), var(--ent-primary));
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+.compare-candidate-card__select {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--ent-border);
+  background: var(--ent-bg);
+  color: var(--ent-text-primary);
+  font-size: 13px;
+  text-align: center;
+  cursor: pointer;
+}
+.compare-candidate-card__select:focus {
+  border-color: var(--ent-accent);
+  outline: none;
+}
+.compare-candidate-card__info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.compare-candidate-card__score {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--ent-accent);
+  font-family: "JetBrains Mono","SF Pro Rounded",monospace;
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+}
+.compare-candidate-card__score small {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ent-text-muted);
+}
+.compare-candidate-card__skills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+}
+.compare-candidate-card__skills i {
+  font-style: normal;
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0,221,235,.07);
+  color: var(--ent-accent);
+  border: 1px solid rgba(0,221,235,.12);
+}
+.compare-candidate-card__meta {
+  display: flex;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--ent-text-muted);
+}
+
+/* ── Connection line SVG ── */
+.compare-connection {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 120px;
+}
+.compare-connection__svg {
+  width: 100%;
+  height: 80px;
+}
+.compare-connection__path {
+  animation: compare-line-dash 2s linear infinite;
+}
+@keyframes compare-line-dash {
+  to { stroke-dashoffset: -20; }
+}
+
+/* ── Empty state ── */
+.compare-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+}
+.compare-empty__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+.compare-empty__inner h3 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--ent-text-muted);
+}
+.compare-empty__inner p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ent-text-muted);
+  max-width: 340px;
+  line-height: 1.65;
+}
+
+/* ── AI result panel ── */
+.compare-ai-panel {
+  margin-top: 24px;
+  border: 1px solid rgba(155,242,233,.14);
+  border-radius: 14px;
+  background: rgba(0,0,0,.12);
+  overflow: hidden;
+}
+.compare-ai-panel--loading,
+.compare-ai-panel--error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+}
+.compare-ai-panel__loader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ent-accent);
+  font-size: 13px;
+}
+.compare-ai-panel__error-msg {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #ff9aa5;
+  font-size: 13px;
+}
+.compare-ai-panel__error-msg button {
+  padding: 4px 12px;
+  border: 1px solid rgba(255,154,165,.25);
+  border-radius: 6px;
+  background: transparent;
+  color: #ff9aa5;
+  font-size: 12px;
+  cursor: pointer;
+}
+.compare-ai-panel__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 20px;
+  border-bottom: 1px solid rgba(255,255,255,.05);
+}
+.compare-ai-panel__head span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ent-accent);
+}
+.compare-ai-panel__head button {
+  padding: 4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ent-text-muted);
+  cursor: pointer;
+}
+.compare-ai-panel__body {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.compare-ai-panel__body h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ent-text-muted);
+  letter-spacing: .04em;
+}
+.compare-ai-summary p,
+.compare-ai-recommendation p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ent-text-primary);
+}
+.compare-ai-dim-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+.compare-ai-dim-item {
+  padding: 12px 14px;
+  border: 1px solid rgba(255,255,255,.04);
+  border-radius: 10px;
+  background: rgba(255,255,255,.015);
+}
+.compare-ai-dim-item__label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ent-text-primary);
+  margin-bottom: 8px;
+}
+.compare-ai-dim-item__bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.compare-ai-dim-item__bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.compare-ai-dim-item__name {
+  font-size: 10px;
+  color: var(--ent-text-muted);
+  width: 36px;
+  flex: none;
+  text-align: right;
+}
+.compare-ai-dim-item__bar {
+  height: 6px;
+  border-radius: 3px;
+  transition: width .5s ease;
+}
+.compare-ai-dim-item__bar--a {
+  background: var(--ent-accent);
+}
+.compare-ai-dim-item__bar--b {
+  background: var(--ent-primary);
+}
+.compare-ai-dim-item__bar-wrap em {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--ent-text-muted);
+  font-style: normal;
+  width: 24px;
+  flex: none;
+}
+.compare-ai-dim-item__comment {
+  display: block;
+  margin-top: 6px;
+  font-size: 10px;
+  color: var(--ent-text-muted);
+  line-height: 1.5;
+}
+
+/* ── Strengths & weaknesses grid ── */
+.compare-ai-strengths-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.compare-ai-strengths-grid > div {
+  padding: 16px;
+  border: 1px solid rgba(255,255,255,.04);
+  border-radius: 10px;
+  background: rgba(255,255,255,.012);
+}
+.compare-ai-strengths-grid p {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 0 4px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ent-text-primary);
+}
+.compare-ai-strengths-grid p svg {
+  flex: none;
+  width: 14px;
+  margin-top: 1px;
+  color: var(--ent-success);
+}
+.compare-ai-strengths-grid .weak-line svg {
+  color: #ff9aa5;
+}
+
 .about-grid article {
   min-height: 230px;
 }

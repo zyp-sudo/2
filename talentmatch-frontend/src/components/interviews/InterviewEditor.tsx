@@ -7,6 +7,8 @@ interface Props {
   interview?: Interview | null;
   candidates: Array<{ id: string; name: string }>;
   jobs: Array<{ id: string; name: string }>;
+  defaultCandidateId?: string;
+  defaultJobId?: string;
   tags: InterviewTag[];
   onSave: (data: Partial<Interview>) => Promise<void>;
   onClose: () => void;
@@ -51,7 +53,17 @@ function toLocalDatetime(iso: string): string {
   }
 }
 
-export default function InterviewEditor({ interview, candidates, jobs, tags, onSave, onClose, onTagCreate }: Props) {
+export default function InterviewEditor({
+  interview,
+  candidates,
+  jobs,
+  defaultCandidateId,
+  defaultJobId,
+  tags,
+  onSave,
+  onClose,
+  onTagCreate,
+}: Props) {
   const isEdit = Boolean(interview);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -60,8 +72,8 @@ export default function InterviewEditor({ interview, candidates, jobs, tags, onS
   const [newTagColor, setNewTagColor] = useState("#6366f1");
 
   const [form, setForm] = useState<FormData>(() => ({
-    candidateId: interview?.candidateId || candidates[0]?.id || "",
-    jobId: interview?.jobId || jobs[0]?.id || "",
+    candidateId: interview?.candidateId || defaultCandidateId || candidates[0]?.id || "",
+    jobId: interview?.jobId || defaultJobId || jobs[0]?.id || "",
     title: interview?.title || "",
     startsAt: toLocalDatetime(interview?.startsAt || ""),
     endsAt: toLocalDatetime(interview?.endsAt || ""),

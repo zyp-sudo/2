@@ -1,16 +1,25 @@
 # TalentMatch 人岗匹配智能评估系统
 
-TalentMatch 是一个面向招聘场景的人岗匹配与人才分析项目，包含岗位管理、候选人评估、人才图谱、重点人才跟踪、招聘趋势分析和向量检索能力。
+> **架构定位**：TalentMatch 是一个**三层全栈**系统，不是纯前端项目。架构如下：
+>
+> | 层 | 目录 | 技术栈 | 端口 |
+> |---|------|--------|------|
+> | Web 前端 + API 网关 | `talentmatch-frontend/` | React 19 + Vite + Express | `3000` |
+> | Python API 后端 | `app/` | FastAPI + SQLAlchemy | `8080` |
+> | Java 分析引擎 | `backend/` | JDK 21 | `8081` |
+> | 数据基础设施 | `docker-compose.yml` | MySQL + Neo4j + ES + Milvus | 见下表 |
 
-当前正式入口是 `talentmatch-frontend/` 中的 React + TypeScript 前端。完整服务包括：
+完整服务包括：
 
-- TalentMatch Web：React 19、TypeScript、Vite、Express，端口 `3000`
-- Python API：FastAPI，端口 `8080`
-- Java 分析服务：JDK 21，端口 `8081`
-- MySQL：业务数据，宿主机端口 `3307`
+- TalentMatch Web：React 19、TypeScript、Vite、Express 网关，端口 `3000`
+- Python API：FastAPI，端口 `8080`（含 Swagger `/docs` 和管理后台 `/admin`）
+- Java 分析服务：JDK 21，端口 `8081`（知识图谱构建、趋势分析）
+- MySQL：业务数据（用户、评估记录），宿主机端口 `3307`
 - Elasticsearch：搜索与聚合，端口 `9200`
 - Neo4j：人才与能力图谱，HTTP `7474`、Bolt `7687`
 - Milvus：人才向量库，端口 `19530`、管理端口 `9091`
+
+> **当前开发分支**：`two`（主分支）。`main` 已废弃，所有新代码提交到 `two`。
 
 ## 1. 服务地址
 
@@ -275,6 +284,8 @@ PORT=3000 npm run dev
 
 没有 AI API Key 也可以运行，系统会使用本地规则完成基础评估。
 
+> **注意**：前端 Express 网关 (`talentmatch-frontend/server.ts`) 在进程中维护了 HR 候选人、面试和评估数据（`data/hr_state.json` + 内存）。重启前端后评估记录会丢失。生产环境建议将评估数据迁移到 FastAPI + MySQL 持久化。
+
 Windows 用户可复制配置模板：
 
 ```powershell
@@ -299,7 +310,9 @@ Copy-Item talentmatch-frontend\.env.example talentmatch-frontend\.env.local
 | `AI_PROVIDER` | `google`、`deepseek` 或 `openai` |
 | `AI_BASE_URL` | OpenAI 兼容服务地址 |
 
-### 8.1 本地开发账号
+AI 模型选择通过管理后台的 **AI Hub → 任务配置** 管理（见第 12 节任务类型表）。支持 Google Gemini、OpenAI、DeepSeek、Anthropic Claude 和本地 Ollama。
+
+#### 8.1 本地开发账号
 
 本地开发时，在 `scripts/local-env.ps1` 中设置：
 
@@ -398,26 +411,95 @@ python scripts\bootstrap_storage.py --sync
 ## 11. 项目结构
 
 ```text
-app/                    FastAPI 应用、API、数据访问与管理后台
-backend/                Java 分析服务
-talentmatch-frontend/    正式 React/TypeScript 前端与 Express 网关
-scripts/                初始化、同步、采集、ETL、测试和启动脚本
+app/                    FastAPI 后端 — API 路由、服务层、数据模型、管理后台
+backend/                Java 知识图谱与趋势分析引擎
+talentmatch-frontend/   React 19 前端 + Express API 网关（含本地 HR 数据缓存）
+scripts/                初始化、同步、采集、ETL、测试和启动脚本（40+）
 data/                   示例数据、ETL 结果与数据库导入文件
-tests/                  Python 自动化测试
-docs/                   项目文档索引、设计说明与验收报告
-docker-compose.yml      本地基础设施容器编排
-requirements.txt        Python 运行依赖
-requirements-dev.txt    Python 测试依赖
-start.ps1               Windows 一键启动脚本
+deploy/                 Docker 生产部署配置（Dockerfile × 3 + compose）
+tests/                  Python 自动化测试（pytest）
+docs/                   项目文档索引、设计说明、交付验收报告
+docker-compose.yml      本地基础设施容器编排（6 个服务）
+requirements.txt        Python 运行依赖（FastAPI, SQLAlchemy, Neo4j, Milvus…）
+requirements-dev.txt    Python 测试依赖（pytest）
+start.ps1 / start.sh    Windows/Linux 一键启动脚本
 ```
 
 采集、ETL 与知识图谱脚本的详细用法见 [`docs/data-pipeline.md`](docs/data-pipeline.md)。
 
-## 12. 团队协作
+## 12. 功能模块总览
+
+| 模块 | 功能说明 | 状态 | 入口 / 路径 |
+|------|---------|------|------------|
+| 岗位管理 | MySQL 实时读取 + ES 全文搜索 + 自定义岗位 | ✅ 完成 | 导航栏 → 岗位管理 |
+| 人岗匹配评估 | AI 评分（含本地 fallback）+ 多候选人画布 + 拖拽卡片 | ✅ 完成 | 导航栏 → 人岗匹配 → 匹配结果 |
+| 人才能力图谱 | 交互式拖拽知识图谱 + 岗位适配分析 + popover 详情 | ✅ 完成 | 导航栏 → 人岗匹配 → 人才图谱 |
+| **候选人横向对比** | **点击两个候选人形成连线 + AI 对比分析（本次新增）** | ✅ 完成 | 导航栏 → 候选人对比 / 图谱页点击 |
+| 评估结果 | 评估记录列表 + 详情 + 维度雷达 + 缺口分析 | ✅ 完成 | 导航栏 → 评估结果 |
+| 面试管理 | 日历/列表/看板三视图 + 完整 CRUD + 通知 | ✅ 完成 | 导航栏 → 面试管理 |
+| 招聘趋势洞察 | 岗位需求时间序列 + 技能热度变化 + 对比模式 | ✅ 完成 | 导航栏 → 招聘趋势 |
+| 特别关注 | 候选人收藏夹 + 最新评估追踪 | ✅ 完成 | 导航栏 → 特别关注 |
+| AI Hub | 多供应商管理 + 任务模型配置 + Token 用量统计 | ✅ 完成 | 管理后台 → AI Hub |
+| 管理后台 | Dashboard + 实时日志(SSE) + ETL 治理 + 数据质量报告 | ✅ 完成 | `/admin` |
+| 岗位能力图谱 | Competition 模块 + Neo4j 全景图 + 版本 diff | ✅ 完成 | 导航栏 → 岗位能力图谱 |
+| 公司 Agent | 企业定制评分引擎 + 外部 API 适配器 | ✅ 完成 | `/api/company-agent` |
+| 向量检索 | Milvus 人才相似搜索 + 混合检索 | ✅ 完成 | `/api/talent-vectors` |
+| 邮件认证 | SMTP / Capture 双模式 + 邮箱验证码 + 安全审计 | ✅ 完成 | 登录/注册流程 |
+
+### AI 任务类型
+
+AI Hub 管理后台（`/admin` → AI Hub → 任务配置）支持以下任务类型，可分别指定模型：
+
+| 任务类型 | 用途 | 调用场景 |
+|---------|------|---------|
+| `resume_extract` | 简历字段提取（姓名、技能、学历等） | 上传简历后自动触发 |
+| `resume_evaluate` | 人岗匹配评估（评分、雷达图、缺口） | 点击"开始评估" |
+| **`candidate_compare`** | **候选人横向对比分析（本次新增）** | 对比页点击"AI 对比分析" |
+| `chat` | 通用 AI 对话 / Company Agent | 增强评分等场景 |
+| `job_auto_fill` | 岗位描述和要求自动补全 | 添加新岗位时触发 |
+
+> 没有 AI API Key 也可以使用：系统内置了基于关键词和规则的本地 fallback 逻辑。
+
+## 13. 候选人数据流转
+
+系统内部候选人数据按以下路径流转：
+
+```text
+上传简历 / 手动填写
+       │
+       ▼
+   AI 评估 (/api/evaluate)
+       │
+       ├──→ 评估记录 (history[]) ──→ 评估结果页
+       │
+       └──→ 候选人档案 (hr_state.json) ──→ "添加已有"下拉
+                │
+                ├──→ 人才能力图谱 ──→ 岗位适配分析
+                │
+                └──→ 候选人横向对比 ──→ AI 对比分析
+```
+
+### 候选人对比使用流程
+
+1. 进入方式：导航栏 → **候选人对比**，或从人才图谱页点击"候选人对比"按钮
+2. 选择两位候选人：通过卡片上的下拉选择器分别挑选候选人 A 和 B
+3. 查看对比指标：五维条形图（技能覆盖、相关经验、学历背景、项目经历、协作能力）自动更新
+4. 连线效果：两位候选人卡片之间显示 SVG 贝塞尔曲线连接线
+5. **AI 对比分析**：点击顶部"AI 对比分析"按钮 → 调用后端 AI 引擎 → 结果面板展开
+   - 综合对比结论
+   - 录用建议
+   - 各维度评分对比
+   - 优劣势分析
+6. AI 不可用时自动降级为本地规则计算，不影响基本功能
+
+## 14. Git 分支策略
+
+- **主分支**：`two`（当前活跃开发分支）
+- `main` 已废弃，不要向 `main` 提交代码
 
 ```bash
-git switch main
-git pull --ff-only origin main
+git switch two
+git pull --ff-only origin two
 git switch -c feature/your-feature
 ```
 

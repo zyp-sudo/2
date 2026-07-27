@@ -452,7 +452,8 @@ def ensure_ai_usage_schema() -> None:
 _AI_TASK_CONFIG_DDL = """
 CREATE TABLE IF NOT EXISTS ai_task_config (
     id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '记录ID',
-    task_type VARCHAR(64) NOT NULL UNIQUE COMMENT '任务类型: resume_extract | resume_evaluate | chat | job_auto_fill',
+    task_type VARCHAR(64) NOT NULL UNIQUE COMMENT '任务类型: resume_extract | resume_evaluate | candidate_compare | chat | job_auto_fill',
+    task_label VARCHAR(128) NULL COMMENT '中文说明，如：简历字段提取',
     task_label VARCHAR(128) NULL COMMENT '中文说明，如：简历字段提取',
     model_id BIGINT NULL COMMENT '首选模型 ID (FK → ai_models.id)',
     fallback_provider_id BIGINT NULL COMMENT '备选供应商',
@@ -467,6 +468,7 @@ CREATE TABLE IF NOT EXISTS ai_task_config (
 _DEFAULT_TASK_CONFIGS = [
     ("resume_extract", "简历字段提取", None, None),
     ("resume_evaluate", "人岗匹配评估", None, None),
+    ("candidate_compare", "候选人横向对比", None, None),
     ("chat", "通用聊天/AI Agent", None, None),
     ("job_auto_fill", "岗位自动填充", None, None),
 ]

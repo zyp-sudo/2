@@ -34,8 +34,7 @@ class TalentVectorStore:
         indexes.add_index("vector", index_type="AUTOINDEX", metric_type="COSINE")
         client.create_collection(collection_name=self.collection, schema=schema, index_params=indexes)
 
-    def embed(self, text: str) -> list[float]:
-        """Deterministic feature-hashing embedding; replaceable with an external model later."""
+    def _fallback_embed(self, text: str) -> list[float]:
         vector = [0.0] * self.dimension
         tokens = re.findall(r"[A-Za-z][A-Za-z0-9+.#-]*|[\u4e00-\u9fff]{1,4}|\d+(?:\.\d+)?", text.lower())
         for token in tokens:
@@ -44,6 +43,18 @@ class TalentVectorStore:
             vector[index] += 1.0 if digest[4] % 2 == 0 else -1.0
         norm = math.sqrt(sum(value * value for value in vector)) or 1.0
         return [value / norm for value in vector]
+
+    def embed_with_source(self, text: str) -> tuple[list[float], str]:
+        """Prefer the AI Hub Embedding model, with a deterministic offline fallback."""
+        try:
+            from app.services.ai_hub import embed_text
+
+            return embed_text(text, self.dimension)
+        except Exception:
+            return self._fallback_embed(text), "deterministic-fallback"
+
+    def embed(self, text: str) -> list[float]:
+        return self.embed_with_source(text)[0]
 
     def upsert(self, candidate: dict[str, Any]) -> dict[str, Any]:
         client = self._client()
@@ -60,15 +71,21 @@ class TalentVectorStore:
                 str(candidate.get("profileText") or candidate.get("resumeText") or ""),
             ]
         )[:8192]
+        vector, embedding_source = self.embed_with_source(profile_text)
         row = {
             "candidate_id": str(candidate["id"]),
-            "vector": self.embed(profile_text),
+            "vector": vector,
             "name": str(candidate.get("name") or "匿名候选人")[:256],
             "profile_text": profile_text,
             "updated_at": str(candidate.get("updatedAt") or candidate.get("createdAt") or "")[:64],
         }
         client.upsert(collection_name=self.collection, data=[row])
-        return {"status": "stored", "collection": self.collection, "candidateId": row["candidate_id"]}
+        return {
+            "status": "stored",
+            "collection": self.collection,
+            "candidateId": row["candidate_id"],
+            "embeddingSource": embedding_source,
+        }
 
     def search(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
         client = self._client()

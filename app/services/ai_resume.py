@@ -345,3 +345,97 @@ async def evaluate_candidate_ai(
         model_name=model_name,
         provider_id=provider_id,
     )
+
+
+# ══════════════════════════════════════════════════════════════════════════
+# Candidate comparison
+# ══════════════════════════════════════════════════════════════════════════
+
+_COMPARE_SYSTEM = """你是资深招聘评估专家。请客观对比两位候选人，帮助 HR 做出明智的录用决策。
+
+## 对比维度
+从以下 5 个维度逐项分析：
+1. 技能覆盖 — 技术栈的广度、深度与岗位相关度
+2. 经验匹配 — 项目经验、行业背景与年限
+3. 学历背景 — 学历层次与专业对口程度
+4. 项目经历 — 项目复杂度、角色与成果
+5. 协作能力 — 团队协作、沟通与领导力证据
+
+## 输出格式（只返回 JSON，中文）
+{
+  "summary": "50-100字的综合对比结论",
+  "strengths": {
+    "candidateA": ["候选人 A 的优势项1", "优势项2"],
+    "candidateB": ["候选人 B 的优势项1", "优势项2"]
+  },
+  "weaknesses": {
+    "candidateA": ["候选人 A 的短板1"],
+    "candidateB": ["候选人 B 的短板1"]
+  },
+  "recommendation": "明确的录用建议（50-80字），说明优先推荐哪位及其核心理由",
+  "dimensionComparison": {
+    "技能覆盖": {"candidateA": 85, "candidateB": 72, "comment": "简要评语"},
+    "经验匹配": {"candidateA": 80, "candidateB": 88, "comment": "简要评语"},
+    "学历背景": {"candidateA": 75, "candidateB": 80, "comment": "简要评语"},
+    "项目经历": {"candidateA": 82, "candidateB": 70, "comment": "简要评语"},
+    "协作能力": {"candidateA": 78, "candidateB": 85, "comment": "简要评语"}
+  }
+}
+
+## 原则
+1. 基于给定数据客观分析，不编造信息
+2. 明确指出各自优势和短板
+3. 分数采用百分制
+4. 所有文本使用简体中文"""
+
+
+def _build_compare_prompt(
+    candidate_a: dict[str, Any],
+    candidate_b: dict[str, Any],
+    job_context: dict[str, Any] | None = None,
+) -> str:
+    """Build the user prompt for candidate comparison."""
+    def fmt(c: dict[str, Any]) -> str:
+        skills = "、".join(c.get("skills", []) or []) or "未提供"
+        return (
+            f"姓名: {c.get('name', '匿名')}\n"
+            f"技能: {skills}\n"
+            f"工作年限: {c.get('experienceYears', '未提供')} 年\n"
+            f"学历: {c.get('education', '未提供')}\n"
+            f"项目协作评分: {c.get('projectScore', '未提供')}\n"
+            f"协作能力评分: {c.get('collaborationScore', '未提供')}\n"
+            f"简历摘要: {c.get('profileText', '未提供')[:300]}"
+        )
+
+    prompt = (
+        f"候选人 A:\n{fmt(candidate_a)}\n\n"
+        f"候选人 B:\n{fmt(candidate_b)}"
+    )
+
+    if job_context and job_context.get("title"):
+        prompt += (
+            f"\n\n目标岗位: {job_context.get('title', '')}\n"
+            f"岗位要求: {job_context.get('requirements', '')}"
+        )
+
+    return prompt
+
+
+async def compare_candidates_ai(
+    candidate_a: dict[str, Any],
+    candidate_b: dict[str, Any],
+    job_context: dict[str, Any] | None = None,
+    model_id: int | None = None,
+    model_name: str | None = None,
+    provider_id: int | None = None,
+) -> dict[str, Any]:
+    """Use AI to compare two candidates and generate analysis."""
+    user_msg = _build_compare_prompt(candidate_a, candidate_b, job_context)
+    return await _call_ai(
+        _COMPARE_SYSTEM,
+        user_msg,
+        task_type="candidate_compare",
+        model_id=model_id,
+        model_name=model_name,
+        provider_id=provider_id,
+    )

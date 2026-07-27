@@ -245,6 +245,33 @@ async def chat_completions(
         raise HTTPException(status_code=502, detail=f"AI 代理调用失败: {exc}") from exc
 
 
+@router.post("/embeddings")
+def embeddings(
+    body: dict,
+    _user: dict = Depends(get_current_user),
+) -> dict:
+    """Use the active Embedding model configured in AI Hub."""
+    value = body.get("input", body.get("text", ""))
+    if isinstance(value, list):
+        value = value[0] if value else ""
+    text_value = str(value or "").strip()
+    if not text_value:
+        raise HTTPException(status_code=400, detail="Embedding 输入不能为空")
+    try:
+        vector, source = hub.embed_text(text_value)
+        return {
+            "object": "list",
+            "data": [{"object": "embedding", "index": 0, "embedding": vector}],
+            "model": source,
+            "dimension": len(vector),
+        }
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.exception("Embedding proxy failed")
+        raise HTTPException(status_code=502, detail=f"Embedding 调用失败: {exc}") from exc
+
+
 # ══════════════════════════════════════════════════════════════════════
 # Public endpoints
 # ══════════════════════════════════════════════════════════════════════
@@ -542,6 +569,70 @@ async def ai_evaluate(
         "recommendation": str(raw.get("recommendation", "")),
     }
     return result
+
+
+@router.post("/compare")
+async def ai_compare_candidates(
+    body: dict,
+    _user: dict = Depends(get_current_user),
+) -> dict:
+    """AI 候选人横向对比分析。
+
+    请求体: {
+      "candidateA": { name, skills, experienceYears, education, projectScore, collaborationScore, profileText },
+      "candidateB": { ... },
+      "jobContext": { title, requirements } | null
+    }
+    返回: {
+      "summary": str,
+      "strengths": { candidateA: [...], candidateB: [...] },
+      "weaknesses": { candidateA: [...], candidateB: [...] },
+      "recommendation": str,
+      "dimensionComparison": { ... }
+    }
+    """
+    from app.services.ai_resume import compare_candidates_ai
+
+    candidate_a = body.get("candidateA") or {}
+    candidate_b = body.get("candidateB") or {}
+    if not candidate_a.get("name") or not candidate_b.get("name"):
+        raise HTTPException(status_code=400, detail="请提供两位候选人的基本信息（至少包含姓名）")
+
+    job_context = body.get("jobContext") if body.get("jobContext") and body["jobContext"].get("title") else None
+
+    model_id = body.get("modelId")
+    model_name = body.get("modelName")
+    provider_id = body.get("providerId")
+
+    try:
+        result = await compare_candidates_ai(
+            candidate_a,
+            candidate_b,
+            job_context=job_context,
+            model_id=model_id,
+            model_name=model_name,
+            provider_id=provider_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.exception("AI compare candidates failed")
+        raise HTTPException(status_code=502, detail=f"AI 对比分析失败: {exc}") from exc
+
+    return {
+        "source": "ai",
+        "summary": str(result.get("summary", "")),
+        "strengths": {
+            "candidateA": result.get("strengths", {}).get("candidateA", []),
+            "candidateB": result.get("strengths", {}).get("candidateB", []),
+        },
+        "weaknesses": {
+            "candidateA": result.get("weaknesses", {}).get("candidateA", []),
+            "candidateB": result.get("weaknesses", {}).get("candidateB", []),
+        },
+        "recommendation": str(result.get("recommendation", "")),
+        "dimensionComparison": result.get("dimensionComparison", {}),
+    }
 
 
 # ══════════════════════════════════════════════════════════════════════

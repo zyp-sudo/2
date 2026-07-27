@@ -34,6 +34,7 @@ export default function InterviewManagement({ isLoggedIn, onNavigate }: Props) {
   const [editingInterview, setEditingInterview] = useState<Interview | null>(null);
   const [showEditor, setShowEditor] = useState(false);
   const [newDate, setNewDate] = useState<Date | null>(null);
+  const [schedulePrefill, setSchedulePrefill] = useState({ candidateId: "", jobId: "" });
   const [saving, setSaving] = useState(false);
 
   const notify = (msg: string) => { setToast(msg); setTimeout(() => setToast(""), 3000); };
@@ -77,6 +78,21 @@ export default function InterviewManagement({ isLoggedIn, onNavigate }: Props) {
       }
     }
   }, [interviews]);
+
+  // ── Deep-link from an assessment result ──
+  useEffect(() => {
+    if (loading || candidates.length === 0) return;
+    const candidateId = sessionStorage.getItem("talentmatch-schedule-candidate-id") || "";
+    if (!candidateId) return;
+    const jobTitle = sessionStorage.getItem("talentmatch-schedule-job-title") || "";
+    const jobId = jobs.find((job) => job.name === jobTitle)?.id || jobs[0]?.id || "";
+    setSchedulePrefill({ candidateId, jobId });
+    setEditingInterview(null);
+    setNewDate(null);
+    setShowEditor(true);
+    sessionStorage.removeItem("talentmatch-schedule-candidate-id");
+    sessionStorage.removeItem("talentmatch-schedule-job-title");
+  }, [loading, candidates, jobs]);
 
   // ── Derived data ──
   const filteredInterviews = useMemo(() => {
@@ -148,6 +164,7 @@ export default function InterviewManagement({ isLoggedIn, onNavigate }: Props) {
       setShowEditor(false);
       setEditingInterview(null);
       setNewDate(null);
+      setSchedulePrefill({ candidateId: "", jobId: "" });
       await load();
     } catch (e) {
       notify(e instanceof Error ? e.message : "保存失败");
@@ -229,6 +246,7 @@ export default function InterviewManagement({ isLoggedIn, onNavigate }: Props) {
   const openCreate = (date?: Date) => {
     setEditingInterview(null);
     setNewDate(date || null);
+    setSchedulePrefill({ candidateId: "", jobId: "" });
     setShowEditor(true);
   };
 
@@ -412,9 +430,15 @@ export default function InterviewManagement({ isLoggedIn, onNavigate }: Props) {
               interview={editingInterview}
               candidates={candidates.map((c) => ({ id: c.id, name: c.name }))}
               jobs={jobs}
+              defaultCandidateId={schedulePrefill.candidateId}
+              defaultJobId={schedulePrefill.jobId}
               tags={tags}
               onSave={handleSave}
-              onClose={() => { setShowEditor(false); setEditingInterview(null); }}
+              onClose={() => {
+                setShowEditor(false);
+                setEditingInterview(null);
+                setSchedulePrefill({ candidateId: "", jobId: "" });
+              }}
               onTagCreate={handleTagCreate}
             />
           </div>
