@@ -3162,6 +3162,39 @@ textarea::placeholder {
   box-shadow: var(--ent-shadow-xs) !important;
 }
 
+/* ── Graph workspace enterprise overrides ── */
+.graph-workspace__actions {
+  background: var(--ent-surface) !important;
+  border-bottom: 1px solid var(--ent-border-light) !important;
+}
+.graph-canvas-area .graph-canvas.live {
+  background: var(--ent-bg) !important;
+}
+.candidate-profile {
+  background: var(--ent-surface) !important;
+  border-left: 1px solid var(--ent-border-light) !important;
+}
+.candidate-profile__head,
+.candidate-profile__dimensions,
+.candidate-profile__meta,
+.candidate-profile__skills,
+.candidate-profile__resume { border-bottom-color: var(--ent-border-light) !important; }
+.candidate-profile__actions { border-top-color: var(--ent-border-light) !important; }
+.candidate-profile__skill-tags i {
+  background: var(--ent-bg-accent) !important;
+  border-color: var(--ent-border-accent) !important;
+}
+.candidate-profile__resume-text {
+  background: var(--ent-bg) !important;
+  border-color: var(--ent-border-light) !important;
+}
+.candidate-profile__action {
+  background: var(--ent-bg) !important;
+  border-color: var(--ent-border) !important;
+  color: var(--ent-text-primary) !important;
+}
+.candidate-profile__identity h3 { color: var(--ent-text-primary) !important; }
+
 .graph-canvas.live {
   min-height: 620px;
   border-right: 1px solid var(--ent-border-light) !important;

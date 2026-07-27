@@ -923,7 +923,163 @@ export function TalentGraphPage({onCompare,preferredCandidateName,embedded,onBac
   const tagMatch={fontStyle:"normal" as const,padding:"3px 7px",borderRadius:999,fontSize:10,border:"1px solid rgba(7,94,204,.15)",background:"#E8F1FD",color:"#075ECC"};
   const tagGap={fontStyle:"normal" as const,padding:"3px 7px",borderRadius:999,fontSize:10,border:"1px solid rgba(220,38,38,.15)",background:"#FEE2E2",color:"#DC2626"};
 
-  return <>{embedded&&<div className="page-actions" style={{marginBottom:0}}><button className="ghost-action spring-hover" onClick={onBackToMatching}><ArrowLeft/>返回匹配结果</button></div>}{embedded&&dataLoaded&&candidates.length===0?<section className="interactive-graph" style={{display:"flex",alignItems:"center",justifyContent:"center",minHeight:480}}><div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:20,textAlign:"center",padding:40}}><div style={{width:72,height:72,borderRadius:"50%",display:"grid",placeItems:"center",background:"radial-gradient(circle,rgba(0,221,235,.12),transparent 70%)",border:"1px solid rgba(0,221,235,.15)"}}><UserRound style={{width:32,height:32,color:"rgba(0,221,235,.45)"}}/></div><h3 style={{margin:0,fontSize:18,fontWeight:600,color:"rgba(255,255,255,.65)"}}>暂无候选人数据</h3><p style={{margin:0,fontSize:13,lineHeight:1.7,color:"rgba(255,255,255,.35)",maxWidth:420}}>请先在「智能匹配」中上传简历并完成评估，然后从匹配结果点击「查看人才能力图谱」跳转到这里。</p><button className="ghost-action spring-hover" onClick={onBackToMatching} style={{marginTop:8}}><ArrowLeft/>返回智能匹配</button></div></section>:<><div className="page-actions graph-actions"><label><span>查看候选人</span><select value={candidateId} onChange={event=>{setCandidateId(event.target.value);setRemoteFits({});applyCandidate(candidates.find(x=>x.id===event.target.value))}}>{candidates.map(candidate=><option key={candidate.id} value={candidate.id}>{candidate.name||"匿名候选人"}</option>)}</select></label><button className={`ghost-action favorite-action ${isFavorite?"active":""}`} onClick={toggleFavorite}><Heart fill={isFavorite?"currentColor":"none"}/>{isFavorite?"已特别关注":"特别关注"}</button><button className="primary small-primary" onClick={()=>{if(activeCandidate){sessionStorage.setItem("talentmatch-compare-candidate-a",activeCandidate.id)};onCompare()}}><GitCompareArrows/>候选人对比</button></div><section className="interactive-graph"><div className="graph-canvas live" onPointerMove={onCanvasMove} onPointerUp={endDrag} onClick={()=>setSelectedId("")}><canvas ref={bgCanvasRef} className="graph-dot-canvas" style={{position:"absolute",inset:0,zIndex:0,pointerEvents:"none",borderRadius:14}}/><svg className="graph-lines" viewBox="0 0 100 100" preserveAspectRatio="none">{graphEdges.map(([from,to])=>{const a=nodes.find(x=>x.id===from)!;const b=nodes.find(x=>x.id===to)!;const connected=edgeConnected(from,to);const dimmed=edgeDimmed(from,to);const x1=a.x+NODE_HALF_W,y1=a.y+NODE_HALF_H,x2=b.x,y2=b.y+NODE_HALF_H;return <g key={`${from}-${to}`} ref={el=>{lineRefs.current[`${from}-${to}`]=el}} className={dimmed?"graph-edge--dim":""}><line className={`graph-edge--cyan${connected&&hoveredNode!==""?" graph-edge--active":""}`} x1={x1} y1={y1} x2={x2} y2={y2}/></g>})}</svg>{nodes.map(node=>{return <button key={node.id} ref={el=>{nodeRefs.current[node.id]=el}} className={`live-node ${node.type} ${selectedId===node.id?"selected":""} ${hoveredNode===node.id?"node-hovered":""}`} style={{left:`${node.x}%`,top:`${node.y}%`}} onPointerDown={startDrag(node.id)} onPointerEnter={()=>{if(!dragging.current)setHoveredNode(node.id)}} onPointerLeave={()=>{if(!dragging.current)setHoveredNode("")}} onClick={e=>{e.stopPropagation();selectNode(node)}}><span>{node.label}</span><small>{node.score}分</small></button>})}</div>{/* popover */selectedId!==""&&selectedId!=="p"&&(()=>{const node=nodes.find(n=>n.id===selectedId);if(!node)return null;const fit=node.type==="job"?(remoteFits[node.id]||jobFits[node.id]):null;const isPerson=node.type==="person";const nodeEl=nodeRefs.current[node.id];const pctX=parseFloat(nodeEl?.style.left||"0");const pctY=parseFloat(nodeEl?.style.top||"0");return <div className="graph-popover-flyout" style={{left:`${Math.min(pctX+3,68)}%`,top:`${Math.max(8,pctY-5)}%`}} onMouseLeave={()=>setSelectedId("")} onClick={e=>e.stopPropagation()}><div className="graph-popover-flyout__inner"><div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12}}><div style={{minWidth:0}}><span style={{fontSize:10,fontWeight:500,color:"rgba(155,242,233,.65)",letterSpacing:".08em",marginBottom:4,display:"block"}}>{node.type==="person"?"候选人":node.type==="job"?"岗位匹配":node.type==="gap"?"能力缺口":"核心技能"}</span><b style={{fontSize:16,color:"rgba(255,255,255,.90)",display:"block",marginBottom:4}}>{node.label}</b><small style={{color:"rgba(255,255,255,.45)",fontSize:11}}>{node.score} 分</small></div><div className="popover-score-ring"><span style={{fontFamily:`"SF Pro Rounded","JetBrains Mono",monospace`,fontSize:20,fontWeight:800,lineHeight:1,color:"rgba(255,255,255,.95)",fontVariantNumeric:"tabular-nums",WebkitFontSmoothing:"antialiased"}}>{isPerson?dimensions.overall:node.score}</span><span style={{display:"block",fontSize:7,color:"rgba(6,182,212,.70)",fontWeight:300,transform:"translateY(-3px)"}}>分</span></div></div><div style={{marginTop:14,paddingTop:14,borderTop:"1px solid rgba(255,255,255,.08)"}}>{isPerson?<><div style={{display:"flex",flexWrap:"wrap",gap:5,marginBottom:10}}><i style={tagStyle}>{activeCandidate?.education||"学历未填写"}</i><i style={tagStyle}>{activeCandidate?.experienceYears||0} 年经验</i>{(activeCandidate?.skills||[]).slice(0,4).map((s:string)=><i key={s} style={{...tagStyle,borderColor:"rgba(155,242,233,.18)",background:"rgba(0,221,235,.06)",color:"#9bf2e9"}}>{s}</i>)}</div><div className="score-dimensions" style={{marginBottom:8}}><span>技能<b>{dimensions.skills}</b></span><span>经验<b>{dimensions.experience}</b></span><span>学历<b>{dimensions.education}</b></span><span>项目<b>{dimensions.project}</b></span><span>协作<b>{dimensions.collaboration}</b></span></div><p style={{margin:0,fontSize:10,lineHeight:1.6,color:"rgba(255,255,255,.40)"}}>综合技能、经验、学历、项目与协作能力计算。</p></>:fit?<><p style={{margin:0,fontSize:10,lineHeight:1.6,color:"rgba(255,255,255,.45)",marginBottom:8}}>{fit.summary}</p><div style={{fontSize:9,color:"rgba(255,255,255,.30)",marginBottom:3}}>已验证的匹配证据</div><div style={{display:"flex",flexWrap:"wrap",gap:4,marginBottom:8}}>{fit.matched.length?fit.matched.map((x:string)=><i key={x} style={tagMatch}>{x}</i>):<i style={tagMatch}>证据不足</i>}</div>{fit.gaps.length>0&&<><div style={{fontSize:9,color:"rgba(255,255,255,.30)",marginBottom:3}}>需要补充</div><div style={{display:"flex",flexWrap:"wrap",gap:4,marginBottom:8}}>{fit.gaps.map((x:string)=><i key={x} style={tagGap}>{x}</i>)}</div></>}<div style={{fontSize:9,color:"rgba(255,255,255,.30)",marginBottom:3}}>补齐路径</div><div style={{display:"flex",flexWrap:"wrap",gap:3}}>{fit.path.map((x:string,i:number)=><span key={i} style={{fontSize:9,color:"rgba(255,255,255,.40)",display:"inline-flex",alignItems:"center",gap:2}}>{x}{i<fit.path.length-1&&<span style={{color:"rgba(0,221,235,.4)"}}>→</span>}</span>)}</div></>:<p style={{margin:0,fontSize:10,lineHeight:1.6,color:"rgba(255,255,255,.45)"}}>{node.desc}</p>}</div></div></div>})()}<aside className="node-detail comprehensive-detail">{activeCandidate?<><span>候选人画像</span><h3>{activeCandidate.name||"匿名候选人"}</h3><div className="node-score person">{dimensions.overall}<small>分</small></div><p style={{fontSize:12,lineHeight:1.7,color:"rgba(255,255,255,.50)",margin:"0 0 16px"}}>综合技能覆盖、相关经验、学历背景、项目经历和协作能力计算。</p><div className="score-dimensions"><span>技能<b>{dimensions.skills}</b></span><span>经验<b>{dimensions.experience}</b></span><span>学历<b>{dimensions.education}</b></span><span>项目<b>{dimensions.project}</b></span><span>协作<b>{dimensions.collaboration}</b></span></div>{activeCandidate.profileText?<div style={{marginTop:20,padding:0}}><div style={{fontSize:11,color:"rgba(155,242,233,.55)",letterSpacing:".08em",marginBottom:10,fontWeight:600}}>候选人简历</div><div style={{padding:"14px 15px",borderRadius:10,border:"1px solid rgba(255,255,255,.08)",background:"rgba(0,0,0,.15)",maxHeight:260,overflowY:"auto"}}><pre style={{margin:0,fontSize:10,lineHeight:1.75,color:"rgba(255,255,255,.45)",whiteSpace:"pre-wrap",wordBreak:"break-word",fontFamily:`"SF Pro Display","PingFang SC","Noto Sans SC",sans-serif`}}>{activeCandidate.profileText}</pre></div></div>:<div style={{marginTop:20,padding:"14px 16px",borderRadius:10,border:"1px solid rgba(255,255,255,.06)",background:"rgba(255,255,255,.015)"}}><div style={{fontSize:10,color:"rgba(155,242,233,.55)",letterSpacing:".08em",marginBottom:8,fontWeight:600}}>使用提示</div><p style={{margin:0,fontSize:11,lineHeight:1.7,color:"rgba(255,255,255,.40)"}}>点击图谱中任意节点查看详情。点击岗位节点可展开该候选人对具体岗位的匹配分析和能力缺口。</p></div>}</>:<><div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",flex:1,gap:16,textAlign:"center",padding:"40px 20px"}}><div style={{width:56,height:56,borderRadius:"50%",display:"grid",placeItems:"center",background:"radial-gradient(circle,rgba(0,221,235,.12),transparent 70%)",border:"1px solid rgba(0,221,235,.15)"}}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="rgba(0,221,235,.45)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></div><span style={{fontSize:14,fontWeight:600,color:"rgba(255,255,255,.60)"}}>尚未加载候选人数据</span><p style={{margin:0,fontSize:11,lineHeight:1.7,color:"rgba(255,255,255,.35)"}}>请先在"人岗匹配"页面上传简历并完成评估，或等待后端服务启动后自动加载示例数据。</p></div></>}</aside></section></>}</>;
+  /* ── 空数据状态 ── */
+  if(!dataLoaded) return <div className="graph-workspace graph-workspace--loading" aria-busy="true"><RefreshCw className="spin" size={28}/><p>正在加载候选人数据…</p></div>;
+  if(!candidates.length) return <div className="graph-workspace graph-workspace--empty"><div className="graph-workspace__empty-inner"><UserRound size={48} strokeWidth={1.2}/><h3>暂无候选人数据</h3><p>请先在"人岗匹配"中上传简历并完成评估，候选人将自动出现在这里。</p>{onBackToMatching&&<button className="ghost-action spring-hover" onClick={onBackToMatching}><ArrowLeft/>返回人岗匹配</button>}</div></div>;
+
+  return <div className="graph-workspace">
+    {/* ════ 顶部操作栏 ──── */}
+    <div className="graph-workspace__actions">
+      {onBackToMatching&&<button className="ghost-action spring-hover" onClick={onBackToMatching}><ArrowLeft/>返回匹配结果</button>}
+      <div className="graph-workspace__actions-right">
+        <label><span>查看候选人</span>
+          <select value={candidateId} onChange={event=>{setCandidateId(event.target.value);setRemoteFits({});applyCandidate(candidates.find(x=>x.id===event.target.value))}}>
+            {candidates.map(c=><option key={c.id} value={c.id}>{c.name||"匿名候选人"}</option>)}
+          </select>
+        </label>
+        <button className={`ghost-action favorite-action ${isFavorite?"active":""}`} onClick={toggleFavorite}>
+          <Heart fill={isFavorite?"currentColor":"none"}/>{isFavorite?"已特别关注":"特别关注"}
+        </button>
+        <button className="primary small-primary" onClick={()=>{if(activeCandidate){sessionStorage.setItem("talentmatch-compare-candidate-a",activeCandidate.id)};onCompare()}}>
+          <GitCompareArrows/>候选人对比
+        </button>
+      </div>
+    </div>
+
+    {/* ════ 主区域：图谱画布 + 右侧画像 ──── */}
+    <div className="graph-workspace__main">
+      {/* ── 图谱画布（铺满）── */}
+      <section className="graph-canvas-area">
+        <div className="graph-canvas live" onPointerMove={onCanvasMove} onPointerUp={endDrag} onClick={()=>setSelectedId("")}>
+          <canvas ref={bgCanvasRef} className="graph-dot-canvas"/>
+          <svg className="graph-lines" viewBox="0 0 100 100" preserveAspectRatio="none">
+            {graphEdges.map(([from,to])=>{
+              const a=nodes.find(x=>x.id===from)!;const b=nodes.find(x=>x.id===to)!;
+              const connected=edgeConnected(from,to);const dimmed=edgeDimmed(from,to);
+              const x1=a.x+NODE_HALF_W,y1=a.y+NODE_HALF_H,x2=b.x,y2=b.y+NODE_HALF_H;
+              return <g key={`${from}-${to}`} ref={el=>{lineRefs.current[`${from}-${to}`]=el}} className={dimmed?"graph-edge--dim":""}>
+                <line className={`graph-edge--cyan${connected&&hoveredNode!==""?" graph-edge--active":""}`} x1={x1} y1={y1} x2={x2} y2={y2}/>
+              </g>;
+            })}
+          </svg>
+          {nodes.map(node=>
+            <button
+              key={node.id} ref={el=>{nodeRefs.current[node.id]=el}}
+              className={`live-node ${node.type} ${selectedId===node.id?"selected":""} ${hoveredNode===node.id?"node-hovered":""}`}
+              style={{left:`${node.x}%`,top:`${node.y}%`}}
+              onPointerDown={startDrag(node.id)}
+              onPointerEnter={()=>{if(!dragging.current)setHoveredNode(node.id)}}
+              onPointerLeave={()=>{if(!dragging.current)setHoveredNode("")}}
+              onClick={e=>{e.stopPropagation();selectNode(node)}}
+            >
+              <span>{node.label}</span><small>{node.score}分</small>
+            </button>
+          )}
+        </div>
+
+        {/* ── Popover（节点悬浮详情）── */}
+        {selectedId!==""&&selectedId!=="p"&&(()=>{
+          const node=nodes.find(n=>n.id===selectedId);if(!node)return null;
+          const fit=node.type==="job"?(remoteFits[node.id]||jobFits[node.id]):null;
+          const isPerson=node.type==="person";
+          const nodeEl=nodeRefs.current[node.id];
+          const pctX=parseFloat(nodeEl?.style.left||"0");const pctY=parseFloat(nodeEl?.style.top||"0");
+          return <div className="graph-popover-flyout" style={{left:`${Math.min(pctX+3,68)}%`,top:`${Math.max(8,pctY-5)}%`}} onMouseLeave={()=>setSelectedId("")} onClick={e=>e.stopPropagation()}>
+            <div className="graph-popover-flyout__inner">
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12}}>
+                <div style={{minWidth:0}}>
+                  <span className="graph-popover-flyout__type">{node.type==="person"?"候选人":node.type==="job"?"岗位匹配":node.type==="gap"?"能力缺口":"核心技能"}</span>
+                  <b className="graph-popover-flyout__name">{node.label}</b>
+                  <small className="graph-popover-flyout__score">{node.score} 分</small>
+                </div>
+                <div className="popover-score-ring">
+                  <span>{isPerson?dimensions.overall:node.score}</span><span>分</span>
+                </div>
+              </div>
+              <div className="graph-popover-flyout__body">
+                {isPerson?<>
+                  <div className="graph-popover-flyout__tags">
+                    <i style={tagStyle}>{activeCandidate?.education||"学历未填写"}</i>
+                    <i style={tagStyle}>{activeCandidate?.experienceYears||0} 年经验</i>
+                    {(activeCandidate?.skills||[]).slice(0,4).map((s:string)=><i key={s} style={{...tagStyle,borderColor:"rgba(155,242,233,.18)",background:"rgba(0,221,235,.06)",color:"#9bf2e9"}}>{s}</i>)}
+                  </div>
+                  <div className="score-dimensions" style={{marginBottom:8}}>
+                    <span>技能<b>{dimensions.skills}</b></span><span>经验<b>{dimensions.experience}</b></span><span>学历<b>{dimensions.education}</b></span><span>项目<b>{dimensions.project}</b></span><span>协作<b>{dimensions.collaboration}</b></span>
+                  </div>
+                  <p className="graph-popover-flyout__hint">综合技能、经验、学历、项目与协作能力计算。</p>
+                </>:fit?<>
+                  <p style={{margin:0,fontSize:10,lineHeight:1.6,color:"rgba(255,255,255,.45)",marginBottom:8}}>{fit.summary}</p>
+                  <div style={{fontSize:9,color:"rgba(255,255,255,.30)",marginBottom:3}}>已验证的匹配证据</div>
+                  <div style={{display:"flex",flexWrap:"wrap",gap:4,marginBottom:8}}>{fit.matched.length?fit.matched.map((x:string)=><i key={x} style={tagMatch}>{x}</i>):<i style={tagMatch}>证据不足</i>}</div>
+                  {fit.gaps.length>0&&<><div style={{fontSize:9,color:"rgba(255,255,255,.30)",marginBottom:3}}>需要补充</div><div style={{display:"flex",flexWrap:"wrap",gap:4,marginBottom:8}}>{fit.gaps.map((x:string)=><i key={x} style={tagGap}>{x}</i>)}</div></>}
+                  <div style={{fontSize:9,color:"rgba(255,255,255,.30)",marginBottom:3}}>补齐路径</div>
+                  <div style={{display:"flex",flexWrap:"wrap",gap:3}}>{fit.path.map((x:string,i:number)=><span key={i} style={{fontSize:9,color:"rgba(255,255,255,.40)",display:"inline-flex",alignItems:"center",gap:2}}>{x}{i<fit.path.length-1&&<span style={{color:"rgba(0,221,235,.4)"}}>→</span>}</span>)}</div>
+                </>:<p style={{margin:0,fontSize:10,lineHeight:1.6,color:"rgba(255,255,255,.45)"}}>{node.desc}</p>}
+              </div>
+            </div>
+          </div>;
+        })()}
+      </section>
+
+      {/* ── 右侧候选人画像 ── */}
+      <aside className="candidate-profile">
+        {activeCandidate?<>
+          <div className="candidate-profile__head">
+            <div className="candidate-profile__avatar">{(activeCandidate.name||"匿").slice(0,1)}</div>
+            <div className="candidate-profile__identity">
+              <h3>{activeCandidate.name||"匿名候选人"}</h3>
+              <span>{activeCandidate.stage||"待评估"}</span>
+            </div>
+            <div className="candidate-profile__score">{dimensions.overall}<small>分</small></div>
+          </div>
+
+          <div className="candidate-profile__dimensions">
+            <h4>能力维度评分</h4>
+            <div className="score-dimensions">
+              <span>技能<b>{dimensions.skills}</b></span>
+              <span>经验<b>{dimensions.experience}</b></span>
+              <span>学历<b>{dimensions.education}</b></span>
+              <span>项目<b>{dimensions.project}</b></span>
+              <span>协作<b>{dimensions.collaboration}</b></span>
+            </div>
+          </div>
+
+          <div className="candidate-profile__meta">
+            <span><BriefcaseBusiness size={12}/>{activeCandidate.experienceYears||0} 年经验</span>
+            <span><FileText size={12}/>{activeCandidate.education||"学历未填"}</span>
+          </div>
+
+          {activeCandidate.skills&&activeCandidate.skills.length>0&&<div className="candidate-profile__skills">
+            <h4>技能标签</h4>
+            <div className="candidate-profile__skill-tags">
+              {activeCandidate.skills.map((s:string)=><i key={s}>{s}</i>)}
+            </div>
+          </div>}
+
+          {activeCandidate.profileText?<div className="candidate-profile__resume">
+            <h4>候选人简历</h4>
+            <div className="candidate-profile__resume-text">
+              <pre>{activeCandidate.profileText}</pre>
+            </div>
+          </div>:<div className="candidate-profile__hint">
+            <Info size={13}/><p>点击图谱中的岗位节点可查看匹配分析和能力缺口。</p>
+          </div>}
+
+          <div className="candidate-profile__actions">
+            <button className={`candidate-profile__action ${isFavorite?"is-active":""}`} onClick={toggleFavorite}>
+              <Heart fill={isFavorite?"currentColor":"none"} size={14}/>{isFavorite?"已特别关注":"加入特别关注"}
+            </button>
+            <button className="candidate-profile__action" onClick={()=>{sessionStorage.setItem("talentmatch-compare-candidate-a",activeCandidate.id);onCompare()}}>
+              <GitCompareArrows size={14}/>候选人对比
+            </button>
+          </div>
+        </>:<div className="candidate-profile__empty">
+          <UserRound size={36} strokeWidth={1.2}/>
+          <p>请选择候选人<br/>查看详细画像</p>
+        </div>}
+      </aside>
+    </div>
+  </div>;
 }
 
 function CompareRoute({onBack}:{onBack:()=>void}){return <><div className="page-actions compare-back"><button className="ghost-action spring-hover" onClick={onBack}><ArrowLeft/>返回人岗匹配</button></div><GraphPage/></>}
