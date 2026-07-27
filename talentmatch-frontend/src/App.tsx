@@ -27,8 +27,8 @@ type ExistingCandidate = {
   profileText?:string;
 };
 
-const normalizeJobTitle=(value:string)=>{
-  let next=value.trim();
+const normalizeJobTitle=(value?:string|null)=>{
+  let next=String(value??"").trim();
   let previous="";
   while(next!==previous){
     previous=next;
@@ -235,7 +235,12 @@ export default function App(){
   const loadCardsFromStorage = (): CardData[] => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY_CARDS);
-      return raw ? JSON.parse(raw) : [];
+      const parsed=raw?JSON.parse(raw):[];
+      return Array.isArray(parsed)?parsed.map((card:CardData)=>({
+        ...card,
+        x:Math.max(72,Number(card.x)||72),
+        y:Math.max(84,Number(card.y)||84),
+      })):[];
     } catch { return []; }
   };
   const [candidateCards, setCandidateCardsRaw] = useState<CardData[]>(loadCardsFromStorage);
@@ -266,7 +271,23 @@ export default function App(){
   const [existingCandidateId,setExistingCandidateId]=useState("");
   const loadNotices=(markRead=false)=>authFetch("/api/notifications").then(r=>r.json()).then(data=>{setNotices(data.items||[]);setUnread(markRead?0:Number(data.unread||0))}).catch(()=>{setUnread(0)});
   useEffect(()=>{
-    authFetch("/api/jobs").then(r=>r.json()).then(data=>{if(Array.isArray(data.items))setJobOptions(data.items.map((x:{id:string;title:string})=>({id:x.id,name:normalizeJobTitle(x.title)})))},()=>{});
+    authFetch("/api/jobs").then(r=>r.json()).then(data=>{
+      if(!Array.isArray(data.items))return;
+      const nextOptions:Job[]=data.items
+        .map((item:{id?:string;name?:string;title?:string;description?:string})=>({
+          id:String(item.id||"").trim(),
+          name:normalizeJobTitle(item.name||item.title),
+          description:item.description,
+        }))
+        .filter((item:Job)=>Boolean(item.id&&item.name));
+      if(!nextOptions.length)return;
+      setJobOptions(nextOptions);
+      setJob(current=>{
+        const synced=nextOptions.find(item=>item.id===current.id);
+        if(!synced)return current;
+        return synced;
+      });
+    },()=>{});
     loadNotices();
   },[]);
   // Refresh existing candidates list every time user navigates to matching tab
@@ -387,7 +408,7 @@ export default function App(){
       id:crypto.randomUUID(),
       name:"",skills:"",years:"",education:"本科",experience:"",resumeText:"",
       targetJobId:job.id,targetJobTitle:job.name,
-      x:80+(idx%3)*40,y:40+(idx%4)*35,
+      x:80+(idx%3)*40,y:84+(idx%4)*35,
       result:null,evaluating:false,
     };
     setCandidateCards(prev=>[...prev,newCard]);
@@ -416,7 +437,7 @@ export default function App(){
       resumeText:organizeResumeText({name:existing.name,skills,years,education:existing.education,experience:""},rawResume),
       targetJobId:job.id,
       targetJobTitle:job.name,
-      x:80+(idx%3)*40,y:40+(idx%4)*35,
+      x:80+(idx%3)*40,y:84+(idx%4)*35,
       result:null,evaluating:false,
     }]);
     setExistingCandidateId("");

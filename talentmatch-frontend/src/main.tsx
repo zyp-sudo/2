@@ -5,6 +5,7 @@ import './index.css';
 import './design-repair.css';
 import './reference-theme.css';
 import './ui-polish.css';
+import './homepage-editorial.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

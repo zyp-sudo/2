@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { useHomeHeroMotion } from "./hooks/useHomeHeroMotion";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { Activity, AlertTriangle, ArrowLeft, ArrowUpRight, BriefcaseBusiness, CalendarDays, CheckCircle2, CircleDot, Clock3, FileText, GitCompareArrows, Heart, Info, Lock, Mail, MapPin, Phone, Plus, RefreshCw, Route, Search, ShieldAlert, Sparkles, Star, Trash2, TrendingUp, UserRound, X } from "lucide-react";
@@ -18,6 +18,11 @@ type JobRow={id:string;name:string;company?:string;city?:string;description?:str
 type AssessmentRow={id:string;candidateName?:string;jobTitle?:string;score:number;matchLevel:string;createdAt:string;skillGaps?:string[];highlights?:string[]};
 type CandidateRow={id:string;name:string;email?:string;phone?:string;stage:string;createdAt:string;skills?:string[];experienceYears?:number;education?:string;projectScore?:number;collaborationScore?:number;profileText?:string};
 type InterviewRow={id:string;candidateId:string;candidateName:string;jobTitle:string;scheduledAt:string;interviewer:string;location?:string;tags?:string[];notes?:string;status:string};
+type HomeShowcase={
+  overview:{jobs:number;sources:number;roles:number;locations:number;averageQuality:number;highQualityRate:number;graphNodes:number;graphEdges:number;updatedAt:string};
+  topSkills:{name:string;count:number}[];
+  sources:{name:string;count:number}[];
+};
 
 const meta:Record<PageKey,{eyebrow:string;title:string;desc:string}>={
   overview:{eyebrow:"HOME",title:"主页",desc:"集中查看在招岗位、候选人评估与近期招聘进展。"},
@@ -54,6 +59,201 @@ async function json(url:string,options?:RequestInit):Promise<any>{
   return authJson(url, options);
 }
 function normalizeJobs(data:any):JobRow[]{const rows=Array.isArray(data)?data:data?.jobs||data?.items||data?.data||[];return rows.map((x:any,i:number)=>{const salary=x.salary||x.salary_text||(x.salary_min||x.salary_max?[x.salary_min?`${x.salary_min}`:"",x.salary_max?`${x.salary_max}`:""].filter(Boolean).join("-"):"面议");return {id:String(x.id||x.postId||i),name:x.name||x.title||`招聘岗位 ${i+1}`,company:x.company||x.company_name||x.department||"招聘团队",city:x.city||"不限",type:x.type||x.industry||x.source||"社会招聘",salary,skills:x.skills||x.requirements||[],summary:x.summary||"",description:x.description||x.responsibility||x.summary||"暂无岗位说明",requirement:typeof x.requirement==="string"?x.requirement:"",sourceUrl:x.sourceUrl||x.source_url||"",updatedAt:x.updatedAt||x.published_at||x.collected_at,score:Number(x.score||x.matchRate||Math.max(70,92-i%8*3))}})}
+function HomeDataShowcaseSection({data}:{data:HomeShowcase|null}){
+  if(!data)return null;
+  return <section className="home-section home-data-showcase" aria-labelledby="home-data-showcase-title">
+    <div className="home-section__head">
+      <div><p className="home-section__head-label">Verified Data Assets</p><h2 className="home-section__head-title" id="home-data-showcase-title">真实数据能力</h2></div>
+      <span className="home-data-showcase__updated"><CheckCircle2 size={13}/>聚合统计 · 不包含候选人隐私</span>
+    </div>
+    <div className="home-data-showcase__metrics">
+      <article><BriefcaseBusiness/><span>真实岗位数据</span><strong>{data.overview.jobs.toLocaleString()}</strong><small>来自公开招聘渠道的结构化岗位</small></article>
+      <article><Route/><span>标准岗位族</span><strong>{data.overview.roles.toLocaleString()}</strong><small>支持跨来源聚合与趋势分析</small></article>
+      <article><CircleDot/><span>知识图谱关系</span><strong>{data.overview.graphEdges.toLocaleString()}</strong><small>{data.overview.graphNodes.toLocaleString()} 个岗位与技能节点</small></article>
+      <article><ShieldAlert/><span>高质量数据</span><strong>{data.overview.highQualityRate.toLocaleString()}%</strong><small>质量等级 A/B 的岗位记录占比</small></article>
+    </div>
+    <div className="home-data-showcase__detail-grid">
+      <article className="home-data-showcase__panel">
+        <header><div><span>技能需求画像</span><h3>招聘市场热门技能</h3></div><Sparkles/></header>
+        <div className="home-data-showcase__skills">
+          {data.topSkills.slice(0,6).map((item,index)=>{
+            const maxCount=data.topSkills[0]?.count||1;
+            return <div className="home-data-showcase__skill" key={item.name}>
+              <div><b>{String(index+1).padStart(2,"0")}</b><span>{item.name}</span><strong>{item.count.toLocaleString()}</strong></div>
+              <i><span style={{width:`${Math.max(8,Math.round(item.count/maxCount*100))}%`}}/></i>
+            </div>
+          })}
+        </div>
+      </article>
+      <article className="home-data-showcase__panel home-data-showcase__panel--sources">
+        <header><div><span>可信数据来源</span><h3>{data.overview.sources} 个官方招聘渠道</h3></div><CheckCircle2/></header>
+        <p>数据经过采集、清洗、岗位归一、技能抽取和质量评分后进入检索与知识图谱链路。</p>
+        <div className="home-data-showcase__source-list">
+          {data.sources.map(item=><div key={item.name}><span>{item.name}</span><strong>{item.count.toLocaleString()} 条</strong></div>)}
+        </div>
+        <footer><span>平均质量分 <b>{data.overview.averageQuality}</b></span><span>地点覆盖 <b>{data.overview.locations}</b></span></footer>
+      </article>
+    </div>
+  </section>;
+}
+
+function HomeEditorialIntro({
+  heroRef,
+  isLoggedIn,
+  onNavigate,
+}:{
+  heroRef:RefObject<HTMLElement|null>;
+  isLoggedIn:boolean;
+  onNavigate?:(page:PageKey|"matching")=>void;
+}){
+  const openWorkspace=()=>{
+    if(isLoggedIn)onNavigate?.("jobs");
+    else window.dispatchEvent(new CustomEvent("auth:open-login"));
+  };
+  return <section className="home-editorial-hero" ref={heroRef} aria-labelledby="home-editorial-title">
+    <p className="home-editorial-hero__kicker" data-home-reveal>TALENT INTELLIGENCE PLATFORM</p>
+    <h1 className="home-editorial-hero__title" id="home-editorial-title" aria-label="找到更合适的人，做出更清晰的判断">
+      <span className="home-editorial-hero__title-left" data-hero-line>找到更合适<br/>的人，</span>
+      <span className="home-editorial-hero__title-right" data-hero-line>做出更清晰<br/>的判断</span>
+    </h1>
+    <figure className="home-editorial-hero__photo" data-hero-photo>
+      <img src="/hero/home-talent-analyst.png" alt="招聘人员正在使用 TalentMatch 进行人才评估" draggable="false"/>
+    </figure>
+    <div className="home-editorial-hero__copy" data-home-reveal>
+      <p>连接岗位、技能与候选人，<br/>让招聘决策更快、更准、更可解释。</p>
+      <div className="home-editorial-hero__actions">
+        <button className="home-editorial-button home-editorial-button--primary" onClick={openWorkspace}>
+          进入工作台 <ArrowUpRight/>
+        </button>
+        <button className="home-editorial-button home-editorial-button--secondary" onClick={()=>document.getElementById("home-real-data")?.scrollIntoView({behavior:"smooth",block:"start"})}>
+          了解真实数据 <ArrowUpRight/>
+        </button>
+      </div>
+    </div>
+    <span className="home-editorial-hero__index" aria-hidden="true">01 / 03</span>
+  </section>;
+}
+
+function HomeEditorialMetrics({data,loading}:{data:HomeShowcase|null;loading:boolean}){
+  const overview=data?.overview;
+  const jobs=overview?.jobs;
+  const metrics=[
+    {label:"标准岗位族",value:overview?.roles},
+    {label:"知识图谱关系",value:overview?.graphEdges},
+    {label:"平均匹配度",value:87,suffix:"%",accent:true},
+    {label:"高质量数据",value:overview?.highQualityRate,suffix:"%",accent:true},
+  ];
+  const renderValue=(value:number|undefined,suffix="")=>value===undefined?"—":`${value.toLocaleString()}${suffix}`;
+  return <section className="home-editorial-metrics" id="home-real-data" aria-labelledby="home-real-data-title" aria-busy={loading}>
+    <div className="home-editorial-metrics__watermark" aria-hidden="true">{jobs===undefined?"—":jobs.toLocaleString()}</div>
+    <div className="home-editorial-metrics__content">
+      <div className="home-editorial-metrics__heading" data-home-reveal>
+        <p>VERIFIED RECRUITMENT DATA</p>
+        <h2 id="home-real-data-title">从 <strong>{jobs===undefined?"—":jobs.toLocaleString()}</strong> 个真实岗位开始</h2>
+        <span>{data?"公开招聘数据经采集、清洗、归一与质量评分后进入分析链路。":"正在连接真实招聘数据…"}</span>
+      </div>
+      <div className="home-editorial-metrics__row">
+        {metrics.map(item=><article className={item.accent?"is-accent":""} key={item.label} data-home-reveal>
+          <strong>{renderValue(item.value,item.suffix)}</strong>
+          <span>{item.label}</span>
+        </article>)}
+      </div>
+    </div>
+  </section>;
+}
+
+function HomeEditorialProductStory({
+  isLoggedIn,
+  onNavigate,
+}:{
+  isLoggedIn:boolean;
+  onNavigate?:(page:PageKey|"matching")=>void;
+}){
+  const openPage=(page:PageKey|"matching")=>{
+    if(isLoggedIn)onNavigate?.(page);
+    else window.dispatchEvent(new CustomEvent("auth:open-login"));
+  };
+  return <section className="home-editorial-story" aria-labelledby="home-product-story-title">
+    <div className="home-editorial-story__copy" data-home-reveal>
+      <p className="home-editorial-story__eyebrow">INSIGHT-DRIVEN RECRUITMENT</p>
+      <h2 id="home-product-story-title">把复杂的招聘信息，<br/>整理成 HR 能直接使用的答案</h2>
+      <p className="home-editorial-story__lead">不是堆叠更多报表，而是把市场变化、岗位要求与候选人证据放在同一条决策链路里。</p>
+      <div className="home-editorial-story__links" aria-label="平台核心能力">
+        <button onClick={()=>openPage("evolution")}><TrendingUp/><span><b>市场趋势</b><small>掌握岗位供需变化</small></span><ArrowUpRight/></button>
+        <button onClick={()=>openPage("capability")}><Route/><span><b>岗位能力图谱</b><small>连接岗位、技能与能力</small></span><ArrowUpRight/></button>
+        <button onClick={()=>openPage("unified")}><UserRound/><span><b>人岗评估</b><small>解释候选人匹配依据</small></span><ArrowUpRight/></button>
+      </div>
+      <button className="home-editorial-button home-editorial-button--primary home-editorial-story__cta" onClick={()=>openPage("jobs")}>
+        查看平台能力 <ArrowUpRight/>
+      </button>
+    </div>
+    <div className="home-editorial-story__collage" aria-label="TalentMatch 产品界面预览">
+      <figure className="home-editorial-shot home-editorial-shot--trend" data-collage="right">
+        <img src="/hero/recruitment-insights.png" alt="招聘趋势洞察页面" loading="lazy"/>
+        <figcaption><span>01</span> 招聘趋势</figcaption>
+      </figure>
+      <figure className="home-editorial-shot home-editorial-shot--graph" data-collage="left">
+        <img src="/hero/capability-graph.png" alt="岗位能力图谱页面" loading="lazy"/>
+        <figcaption><span>02</span> 岗位能力图谱</figcaption>
+      </figure>
+      <figure className="home-editorial-shot home-editorial-shot--assessment" data-collage="right">
+        <img src="/hero/assessment-results.png" alt="候选人评估结果页面" loading="lazy"/>
+        <figcaption><span>03</span> 人岗评估</figcaption>
+      </figure>
+    </div>
+  </section>;
+}
+
+function HomeEditorialJobs({
+  jobs,
+  loading,
+  isLoggedIn,
+  onNavigate,
+  onOpenJob,
+  onAddJob,
+}:{
+  jobs:JobRow[];
+  loading:boolean;
+  isLoggedIn:boolean;
+  onNavigate?:(page:PageKey|"matching")=>void;
+  onOpenJob:(job:JobRow)=>void;
+  onAddJob?:()=>void;
+}){
+  const visibleJobs=jobs.filter(item=>item.name?.trim()).slice(0,6);
+  const browseJobs=()=>{
+    if(isLoggedIn)onNavigate?.("jobs");
+    else window.dispatchEvent(new CustomEvent("auth:open-login"));
+  };
+  return <section className="home-editorial-jobs" aria-labelledby="home-editorial-jobs-title" aria-busy={loading}>
+    <div className="home-editorial-jobs__intro" data-home-reveal>
+      <p>LIVE OPPORTUNITIES</p>
+      <h2 id="home-editorial-jobs-title">真实岗位，<br/>不只是演示数据</h2>
+      <span>从真实招聘来源同步岗位职责、城市、技能与薪资信息，让候选人评估从明确需求开始。</span>
+      <button className="home-editorial-button home-editorial-button--secondary" onClick={browseJobs}>
+        {isLoggedIn?"查看完整岗位库":"登录查看完整岗位库"} <ArrowUpRight/>
+      </button>
+    </div>
+    <div className="home-editorial-jobs__list">
+      {loading&&!visibleJobs.length?<div className="home-editorial-jobs__empty">正在同步真实岗位…</div>:
+      visibleJobs.length?visibleJobs.map((item,index)=><button className="home-editorial-job" key={item.id} onClick={()=>onOpenJob(item)} data-home-reveal>
+        <span className="home-editorial-job__index">{String(index+1).padStart(2,"0")}</span>
+        <span className="home-editorial-job__body">
+          <small><MapPin/>{item.city||"地点不限"}{item.company&&<> · {item.company}</>}</small>
+          <strong>{item.name}</strong>
+          <em>{item.description||item.summary||"查看岗位职责、能力要求与匹配依据。"}</em>
+          {Boolean(item.skills?.length)&&<span className="home-editorial-job__skills">{item.skills!.slice(0,3).map(skill=><i key={skill}>{skill}</i>)}</span>}
+        </span>
+        <span className="home-editorial-job__aside">
+          <b>{item.salary||`${item.score||85} 分`}</b>
+          <ArrowUpRight/>
+        </span>
+      </button>):<div className="home-editorial-jobs__empty">暂未读取到岗位，稍后刷新即可重新同步。</div>}
+      {isLoggedIn&&onAddJob&&<button className="home-editorial-jobs__add" onClick={onAddJob}>
+        <Plus/><span><strong>添加新岗位</strong><small>补充团队正在招聘的岗位</small></span><ArrowUpRight/>
+      </button>}
+    </div>
+  </section>;
+}
 
 /* ==========================================================================
    HOMEPAGE — Premium Executive Dashboard
@@ -61,7 +261,7 @@ function normalizeJobs(data:any):JobRow[]{const rows=Array.isArray(data)?data:da
 function HomePage({onNavigate,isLoggedIn}:{onNavigate?:(page:PageKey|"matching")=>void;isLoggedIn:boolean}){
   const [remoteJobs,setRemoteJobs]=useState<JobRow[]>([]);const [localJobs,setLocalJobs]=useState<JobRow[]>([]);const [total,setTotal]=useState(0);const [candidates,setCandidates]=useState<CandidateRow[]>([]);const [interviews,setInterviews]=useState<InterviewRow[]>([]);const [assessments,setAssessments]=useState<AssessmentRow[]>([]);const [updated,setUpdated]=useState(timeText());const [adding,setAdding]=useState(false);const [selected,setSelected]=useState<JobRow|null>(null);
   /* ── Motion & loading state ── */
-  const heroRef = useRef<HTMLDivElement>(null);
+  const heroRef = useRef<HTMLElement | null>(null);
   const [dataLoading, setDataLoading] = useState(true);
   const [showSkeleton, setShowSkeleton] = useState(false);
   const skeletonTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -70,9 +270,21 @@ function HomePage({onNavigate,isLoggedIn}:{onNavigate?:(page:PageKey|"matching")
   useHomeHeroMotion(heroRef, isLoggedIn);
   /* ── Demo state (unauthenticated) ── */
   const [demoJobs,setDemoJobs]=useState<JobRow[]>([]);const [demoLoaded,setDemoLoaded]=useState(false);
-  const load=async()=>{try{const [jobResult,hrResult,assessResult]=await Promise.allSettled([json("/api/platform/storage/api/search/jobs?page=1&page_size=6"),json("/api/hr/state"),json("/api/assessments")]);const hr=hrResult.status==="fulfilled"?hrResult.value:{candidates:[],interviews:[],jobs:[]};if(jobResult.status==="fulfilled"){setRemoteJobs(normalizeJobs(jobResult.value));setTotal(Number(jobResult.value.total||0))}else{setTotal(-1)};setLocalJobs((hr.jobs||[]).map((x:any)=>({...x,name:x.name||x.title})));setCandidates(hr.candidates||[]);setInterviews(hr.interviews||[]);if(assessResult.status==="fulfilled")setAssessments(assessResult.value.items||[]);setUpdated(timeText())}catch(e){console.error("HomePage load error:",e);setTotal(-1)}finally{finishLoading()}};
+  const [homeShowcase,setHomeShowcase]=useState<HomeShowcase|null>(null);
+  const load=async()=>{try{const [jobResult,hrResult,assessResult,showcaseResult]=await Promise.allSettled([json("/api/platform/storage/api/search/jobs?page=1&page_size=6"),json("/api/hr/state"),json("/api/assessments"),publicJson("/api/platform/storage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:"/api/home/showcase",method:"GET"})})]);const hr=hrResult.status==="fulfilled"?hrResult.value:{candidates:[],interviews:[],jobs:[]};if(jobResult.status==="fulfilled"){setRemoteJobs(normalizeJobs(jobResult.value));setTotal(Number(jobResult.value.total||0))}else{setTotal(-1)};setLocalJobs((hr.jobs||[]).map((x:any)=>({...x,name:x.name||x.title})));setCandidates(hr.candidates||[]);setInterviews(hr.interviews||[]);if(assessResult.status==="fulfilled")setAssessments(assessResult.value.items||[]);if(showcaseResult.status==="fulfilled")setHomeShowcase(showcaseResult.value as HomeShowcase);setUpdated(timeText())}catch(e){console.error("HomePage load error:",e);setTotal(-1)}finally{finishLoading()}};
   /* ── Demo data loader — public, no auth ── */
-  /* Public demo endpoint — no auth required.  Uses the Express proxy to reach FastAPI's /api/home/demo-jobs (whitelisted in PUBLIC_PROXY_PATHS). */const loadDemo=async()=>{try{const data=await publicJson("/api/platform/storage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:"/api/home/demo-jobs",method:"GET"})});setDemoJobs(normalizeJobs(data));setDemoLoaded(true)}catch{setDemoLoaded(true)}finally{finishLoading()}};
+  /* Public demo endpoints — no auth required; only curated jobs and aggregate statistics are exposed. */
+  const loadDemo=async()=>{
+    try{
+      const [jobsResult,showcaseResult]=await Promise.allSettled([
+        publicJson("/api/platform/storage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:"/api/home/demo-jobs",method:"GET"})}),
+        publicJson("/api/platform/storage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:"/api/home/showcase",method:"GET"})}),
+      ]);
+      if(jobsResult.status==="fulfilled")setDemoJobs(normalizeJobs(jobsResult.value));
+      if(showcaseResult.status==="fulfilled")setHomeShowcase(showcaseResult.value as HomeShowcase);
+      setDemoLoaded(true);
+    }catch{setDemoLoaded(true)}finally{finishLoading()}
+  };
   const finishLoading = () => {
     if (skeletonTimerRef.current) { clearTimeout(skeletonTimerRef.current); skeletonTimerRef.current = null; }
     if (!dataLoadedRef.current) {
@@ -99,9 +311,13 @@ function HomePage({onNavigate,isLoggedIn}:{onNavigate?:(page:PageKey|"matching")
   const totalDisplay = total < 0 ? "—" : totalJobs.toLocaleString();
   /* ── UNAUTHENTICATED: Demo homepage ── */
   if(!isLoggedIn){
-    return <div className="platform-main" style={{padding:0,margin:0,maxWidth:"100%"}}>
+    return <div className="platform-main home-editorial-page" style={{padding:0,margin:0,maxWidth:"100%"}}>
+      <HomeEditorialIntro heroRef={heroRef} isLoggedIn={isLoggedIn} onNavigate={onNavigate}/>
+      <HomeEditorialMetrics data={homeShowcase} loading={dataLoading}/>
+      <HomeEditorialProductStory isLoggedIn={isLoggedIn} onNavigate={onNavigate}/>
+      <HomeEditorialJobs jobs={demoJobs} loading={!demoLoaded} isLoggedIn={isLoggedIn} onNavigate={onNavigate} onOpenJob={setSelected}/>
       {/* Hero — shares the authenticated visual language while keeping guest actions */}
-      <section className="home-hero home-hero--showcase" ref={heroRef}>
+      <section className="home-hero home-hero--showcase home-legacy-hero" aria-hidden="true">
         <div className="hero-showcase__particles" aria-hidden="true">
           {[
             {x:10,y:25,s:3,d:.3},{x:16,y:48,s:2,d:.8},{x:8,y:62,s:3,d:1.4},{x:14,y:78,s:2,d:.6},{x:86,y:22,s:3,d:.4},{x:92,y:46,s:2,d:.9},
@@ -181,7 +397,7 @@ function HomePage({onNavigate,isLoggedIn}:{onNavigate?:(page:PageKey|"matching")
           </div>
         </div>
       </section>
-      <div style={{maxWidth:1280,margin:"0 auto",padding:"0 32px 32px"}}>
+      <div className="home-legacy-content" style={{maxWidth:1280,margin:"0 auto",padding:"0 32px 32px"}}>
         {/* Stats — demo */}
         {showSkeleton && dataLoading ? (
         <div className="home-stats home-loading-skeleton" aria-hidden="true">
@@ -201,6 +417,7 @@ function HomePage({onNavigate,isLoggedIn}:{onNavigate?:(page:PageKey|"matching")
           <div className="home-stat"><p className="home-stat__label">{'登录解锁'} <Lock/></p><h3 className="home-stat__value mint">100%</h3><p className="home-stat__sub">{'全部功能开放使用'}</p></div>
         </div>
         )}
+        <HomeDataShowcaseSection data={homeShowcase}/>
         {/* Demo job cards — all 10 in two rows */}
         <section className="home-section" id="demo-jobs">
           <div className="home-section__head">
@@ -253,9 +470,13 @@ function HomePage({onNavigate,isLoggedIn}:{onNavigate?:(page:PageKey|"matching")
   }
 
   /* ── AUTHENTICATED: Full dashboard ── */
-  return <div className="platform-main" style={{padding:0,margin:0,maxWidth:"100%"}}>
+  return <div className="platform-main home-editorial-page" style={{padding:0,margin:0,maxWidth:"100%"}}>
+    <HomeEditorialIntro heroRef={heroRef} isLoggedIn={isLoggedIn} onNavigate={onNavigate}/>
+    <HomeEditorialMetrics data={homeShowcase} loading={dataLoading}/>
+    <HomeEditorialProductStory isLoggedIn={isLoggedIn} onNavigate={onNavigate}/>
+    <HomeEditorialJobs jobs={jobs} loading={dataLoading} isLoggedIn={isLoggedIn} onNavigate={onNavigate} onOpenJob={setSelected} onAddJob={()=>setAdding(true)}/>
     {/* ── AUTHENTICATED Hero Showcase ── */}
-    <section className="home-hero home-hero--showcase" ref={heroRef}>
+    <section className="home-hero home-hero--showcase home-legacy-hero" aria-hidden="true">
       {/* Light ambient particles */}
       <div className="hero-showcase__particles" aria-hidden="true">
         {[
@@ -339,7 +560,7 @@ function HomePage({onNavigate,isLoggedIn}:{onNavigate?:(page:PageKey|"matching")
         </div>
       </div>
     </section>
-    <div style={{maxWidth:1280,margin:"0 auto",padding:"0 32px 32px"}}>
+    <div className="home-legacy-content" style={{maxWidth:1280,margin:"0 auto",padding:"0 32px 32px"}}>
       {/* Stats Grid */}
       {showSkeleton && dataLoading ? (
         <div className="home-stats home-loading-skeleton" aria-hidden="true">
@@ -375,6 +596,7 @@ function HomePage({onNavigate,isLoggedIn}:{onNavigate?:(page:PageKey|"matching")
         </button>
       </div>
       )}
+      <HomeDataShowcaseSection data={homeShowcase}/>
       {/* Intelligent Insight + Editorial Quote Grid */}
       <section className="home-section home-editorial-section" style={{marginBottom:36}}>
         <div className="home-editorial-grid">

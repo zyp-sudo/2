@@ -769,6 +769,7 @@ async function startServer() {
     "/api/auth/password/forgot/send-code",
     "/api/auth/password/reset",
     "/api/home/demo-jobs",
+    "/api/home/showcase",
     "/api/health",
     "/api/search/jobs/preview",
     "/api/jobs/preview",

@@ -902,10 +902,46 @@ select:disabled {
 
 .candidate-card {
   cursor: grab;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 14px !important;
 }
 
 .candidate-card:active {
   cursor: grabbing;
+}
+
+.candidate-card--selected {
+  border-color: #075ECC !important;
+  box-shadow:
+    0 0 0 2px rgba(7, 94, 204, 0.22),
+    0 0 0 6px rgba(7, 94, 204, 0.08),
+    0 12px 34px rgba(16, 47, 86, 0.20) !important;
+}
+
+.candidate-card--highlighted {
+  border-color: rgba(7, 94, 204, 0.72) !important;
+  box-shadow:
+    0 0 0 2px rgba(7, 94, 204, 0.26),
+    0 0 0 7px rgba(7, 94, 204, 0.09),
+    0 0 30px rgba(7, 94, 204, 0.18),
+    0 14px 38px rgba(16, 47, 86, 0.20) !important;
+}
+
+.candidate-card--evaluating {
+  border-color: #075ECC !important;
+  box-shadow:
+    0 0 0 2px rgba(7, 94, 204, 0.22),
+    0 0 28px rgba(7, 94, 204, 0.20),
+    0 12px 34px rgba(16, 47, 86, 0.18) !important;
+}
+
+.candidate-card__header {
+  border-radius: 13px 13px 0 0;
+}
+
+.candidate-card__footer {
+  border-radius: 0 0 13px 13px;
 }
 
 .candidate-card button,
@@ -920,7 +956,7 @@ select:disabled {
   display: flex;
   flex-direction: column;
   overflow: hidden !important;
-  max-height: min(80vh, 600px);
+  max-height: min(calc(100% - 100px), 600px);
 }
 
 .candidate-card--expanded .candidate-card__header {

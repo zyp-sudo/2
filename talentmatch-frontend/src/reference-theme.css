@@ -5634,6 +5634,187 @@ textarea::placeholder {
   padding: 0 !important;
   box-sizing: border-box;
 }
+
+/* ── Public homepage: verified backend data showcase ── */
+.home-data-showcase {
+  margin-top: 46px;
+}
+.home-data-showcase__updated {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #027A48;
+  font-size: 11px;
+  font-weight: 600;
+}
+.home-data-showcase__metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.home-data-showcase__metrics article {
+  min-height: 156px;
+  padding: 20px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #E4E7EC;
+  border-radius: 14px;
+  background: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(16, 24, 40, .04);
+}
+.home-data-showcase__metrics article > svg {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 18px;
+  color: #075ECC;
+}
+.home-data-showcase__metrics article > span {
+  color: #667085;
+  font-size: 11px;
+  font-weight: 600;
+}
+.home-data-showcase__metrics article > strong {
+  margin: 18px 0 8px;
+  color: #101828;
+  font: 750 34px/1 "JetBrains Mono", monospace;
+}
+.home-data-showcase__metrics article > small {
+  margin-top: auto;
+  color: #667085;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.home-data-showcase__detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(320px, .85fr);
+  gap: 16px;
+}
+.home-data-showcase__panel {
+  padding: 24px;
+  border: 1px solid #E4E7EC;
+  border-radius: 16px;
+  background: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(16, 24, 40, .04);
+}
+.home-data-showcase__panel header {
+  margin-bottom: 20px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.home-data-showcase__panel header span {
+  display: block;
+  margin-bottom: 6px;
+  color: #667085;
+  font: 600 10px/1 "JetBrains Mono", monospace;
+  letter-spacing: .1em;
+}
+.home-data-showcase__panel header h3 {
+  margin: 0;
+  color: #101828;
+  font-size: 18px;
+}
+.home-data-showcase__panel header > svg {
+  color: #075ECC;
+}
+.home-data-showcase__skills {
+  display: grid;
+  gap: 12px;
+}
+.home-data-showcase__skill > div {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.home-data-showcase__skill b {
+  color: #98A2B3;
+  font: 10px "JetBrains Mono", monospace;
+}
+.home-data-showcase__skill span {
+  color: #344054;
+  font-size: 12px;
+  font-weight: 600;
+}
+.home-data-showcase__skill strong {
+  color: #075ECC;
+  font: 650 11px "JetBrains Mono", monospace;
+}
+.home-data-showcase__skill > i {
+  height: 5px;
+  margin-left: 36px;
+  display: block;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #EEF2F6;
+}
+.home-data-showcase__skill > i > span {
+  height: 100%;
+  display: block;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #075ECC, #2E90FA);
+}
+.home-data-showcase__panel--sources > p {
+  margin: -4px 0 18px;
+  color: #667085;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.home-data-showcase__source-list {
+  display: grid;
+  gap: 8px;
+}
+.home-data-showcase__source-list > div {
+  padding: 10px 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: 9px;
+  background: #F8FAFC;
+  color: #344054;
+  font-size: 11px;
+}
+.home-data-showcase__source-list strong {
+  color: #075ECC;
+  font-weight: 650;
+}
+.home-data-showcase__panel--sources footer {
+  margin-top: 18px;
+  padding-top: 14px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid #EAECF0;
+  color: #667085;
+  font-size: 11px;
+}
+.home-data-showcase__panel--sources footer b {
+  color: #101828;
+}
+@media (max-width: 960px) {
+  .home-data-showcase__metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home-data-showcase__detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 560px) {
+  .home-data-showcase__metrics {
+    grid-template-columns: 1fr;
+  }
+  .home-data-showcase__panel {
+    padding: 18px;
+  }
+  .home-data-showcase__updated {
+    margin-top: 8px;
+  }
+}
 .trends-page__inner {
   width: 100%;
   max-width: none;
