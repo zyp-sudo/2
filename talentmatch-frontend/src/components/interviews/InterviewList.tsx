@@ -1,5 +1,5 @@
 import type { Interview, InterviewTag } from "../../types/interview";
-import { STATUS_LABELS } from "../../types/interview";
+import { STATUS_LABELS, PRIORITY_COLORS } from "../../types/interview";
 import { Star, Pin, CalendarDays, UserRound, ChevronRight, MapPin } from "lucide-react";
 
 interface Props {
@@ -50,6 +50,7 @@ export default function InterviewList({ interviews, tags, favorites, onSelect, o
         <span className="iv-list__header-cell iv-list__header-cell--time">时间</span>
         <span className="iv-list__header-cell iv-list__header-cell--candidate">候选人</span>
         <span className="iv-list__header-cell iv-list__header-cell--job">岗位</span>
+        <span className="iv-list__header-cell iv-list__header-cell--priority">优先级</span>
         <span className="iv-list__header-cell iv-list__header-cell--interviewers">面试官</span>
         <span className="iv-list__header-cell iv-list__header-cell--status">状态</span>
         <span className="iv-list__header-cell iv-list__header-cell--tags">标签</span>
@@ -96,6 +97,13 @@ export default function InterviewList({ interviews, tags, favorites, onSelect, o
             {/* Job */}
             <span className="iv-list__cell iv-list__cell--job">
               <span>{iv.jobTitle}</span>
+            </span>
+
+            {/* Priority */}
+            <span className="iv-list__cell iv-list__cell--priority">
+              <span className="iv-list__priority-badge" style={{ color: PRIORITY_COLORS[iv.priority] || "#4ade80", borderColor: PRIORITY_COLORS[iv.priority] || "#4ade80" }}>
+                {iv.priority}
+              </span>
             </span>
 
             {/* Interviewers */}

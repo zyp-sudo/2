@@ -185,7 +185,7 @@ export default function InterviewCalendar({ interviews, tags, onSelect, onCreate
                 className={`iv-calendar__cell ${cell.isCurrentMonth ? "" : "iv-calendar__cell--muted"} ${cell.isToday ? "iv-calendar__cell--today" : ""}`}
                 onClick={() => { if (cell.isCurrentMonth) onCreate(cell.date); }}
               >
-                <span className="iv-calendar__cell-date">{cell.date.getDate()}</span>
+                <span className="iv-calendar__cell-date">{cell.isToday ? "今" : cell.date.getDate()}</span>
                 {cell.isCurrentMonth && (
                   <div className="iv-calendar__cell-events">
                     {cell.dayInterviews.slice(0, 3).map((iv) => (
@@ -221,7 +221,7 @@ export default function InterviewCalendar({ interviews, tags, onSelect, onCreate
             >
               <div className="iv-calendar__week-day-head">
                 <span>{dayNames[idx]}</span>
-                <b>{cell.date.getDate()}</b>
+                <b>{cell.isToday ? "今" : cell.date.getDate()}</b>
               </div>
               <div className="iv-calendar__week-events">
                 {cell.dayInterviews.map((iv) => (

@@ -274,15 +274,9 @@ function LabeledField({ label, children, error }: { label: string; children: Rea
             </select>
           </LabeledField>
           <LabeledField label="优先级">
-            <div className="iv-editor__combo">
-              <select value={form.priority} onChange={(e) => set({ priority: e.target.value })} style={{ flex: 1 }}>
-                {INTERVIEW_PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
-                <option value="自定义">自定义</option>
-              </select>
-              {form.priority === "自定义" && (
-                <input value={form.customPriority} onChange={(e) => set({ customPriority: e.target.value })} placeholder="自定义优先级" style={{ flex: 2 }} />
-              )}
-            </div>
+            <select value={form.priority} onChange={(e) => set({ priority: e.target.value })}>
+              {INTERVIEW_PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
+            </select>
           </LabeledField>
         </div>
 

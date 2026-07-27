@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Interview, InterviewTag, InterviewCandidate } from "../../types/interview";
-import { STATUS_LABELS, CONTACT_STATUS_LABELS } from "../../types/interview";
+import { STATUS_LABELS, CONTACT_STATUS_LABELS, PRIORITY_COLORS } from "../../types/interview";
 import { X, Edit2, Trash2, Phone, Mail, FileText, Star, Pin, CalendarDays, Clock3, MapPin, Video, UserRound, Tag, CheckCircle2, AlertCircle, Copy, ExternalLink } from "lucide-react";
 
 interface Props {
@@ -73,7 +73,7 @@ export default function InterviewDetail({ interview, tags, candidate, favorites,
             <div className="iv-detail__info-item"><Clock3 /> <span>时区</span> <b>{interview.timezone}</b></div>
             <div className="iv-detail__info-item"><span>形式</span> <b>{interview.customFormat || interview.format}</b></div>
             <div className="iv-detail__info-item"><span>轮次</span> <b>{interview.customRound || interview.round}</b></div>
-            <div className="iv-detail__info-item"><span>优先级</span> <b style={{ color: interview.priority === "紧急" ? "#f87171" : interview.priority === "重要" ? "#facc15" : "#9bf2e9" }}>{interview.customPriority || interview.priority}</b></div>
+            <div className="iv-detail__info-item"><span>优先级</span> <b style={{ color: PRIORITY_COLORS[interview.priority] || "#4ade80" }}>{interview.priority}</b></div>
           </div>
         </section>
 

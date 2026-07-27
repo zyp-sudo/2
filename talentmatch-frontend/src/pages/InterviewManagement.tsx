@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Interview, InterviewTag, InterviewFilters, InterviewStatus, InterviewViewMode, InterviewCandidate } from "../types/interview";
-import { STATUS_LABELS } from "../types/interview";
+import { STATUS_LABELS, PRIORITY_COLORS } from "../types/interview";
 import InterviewCalendar from "../components/interviews/InterviewCalendar";
 import InterviewList from "../components/interviews/InterviewList";
 import InterviewEditor from "../components/interviews/InterviewEditor";
@@ -365,6 +365,9 @@ export default function InterviewManagement({ isLoggedIn, onNavigate }: Props) {
                             <div className="iv-kanban__card-interviewers">
                               {(iv.interviewers || []).join("、") || "—"}
                             </div>
+                            <span className="iv-kanban__card-priority" style={{ color: PRIORITY_COLORS[iv.priority] || "#4ade80" }}>
+                              {iv.priority}
+                            </span>
                             {ivTags.length > 0 && (
                               <div className="iv-kanban__card-tags">
                                 {ivTags.slice(0, 2).map((t) => (
@@ -388,7 +391,7 @@ export default function InterviewManagement({ isLoggedIn, onNavigate }: Props) {
       {/* ── Detail drawer ── */}
       {selectedInterview && (
         <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedInterview(null); }}>
-          <div className="dialog iv-detail-dialog">
+          <div className="dialog iv-detail-dialog iv-detail-dialog--enter">
             <InterviewDetail
               interview={selectedInterview}
               tags={tags}
@@ -408,7 +411,7 @@ export default function InterviewManagement({ isLoggedIn, onNavigate }: Props) {
       {/* ── Editor modal ── */}
       {showEditor && (
         <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) { setShowEditor(false); setEditingInterview(null); } }}>
-          <div className="dialog iv-editor-dialog">
+          <div className="dialog iv-editor-dialog iv-editor-dialog--enter">
             <InterviewEditor
               interview={editingInterview}
               candidates={candidates.map((c) => ({ id: c.id, name: c.name }))}

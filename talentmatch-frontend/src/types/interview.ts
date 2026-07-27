@@ -143,6 +143,11 @@ export const KANBAN_COLUMNS: KanbanColumn[] = [
 export const INTERVIEW_FORMATS = ["现场", "电话", "视频"];
 export const INTERVIEW_ROUNDS = ["初试", "技术一面", "技术二面", "HR面", "终面"];
 export const INTERVIEW_PRIORITIES = ["普通", "重要", "紧急"];
+export const PRIORITY_COLORS: Record<string, string> = {
+  普通: "#4ade80",
+  重要: "#facc15",
+  紧急: "#f87171",
+};
 export const CONTACT_STATUS_LABELS: Record<ContactStatus, string> = {
   not_contacted: "未联系",
   contacted: "已联系",
