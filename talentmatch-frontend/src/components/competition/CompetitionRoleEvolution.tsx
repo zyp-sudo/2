@@ -4,14 +4,14 @@ import {
   Clock3, Info, Lightbulb, ListChecks, RefreshCw, Search,
   FileText, SearchIcon, TrendingDown
 } from "lucide-react";
-import { authFetch } from "../auth";
+import { authFetch } from "../../auth";
 import {
   validateRoleVersionsResponse, validateRoleDiffResponse, ValidationError,
   type ValidatedRoleVersionItem, type ValidatedRoleVersionsResponse,
   type ValidatedRoleDiffResponse, type ValidatedDiffSkillItem,
-} from "../utils/competitionValidators";
-import RolePicker from "./RolePicker";
-import { AVAILABLE_ROLES } from "../utils/evidenceHelpers";
+} from "../../utils/competitionValidators";
+import RolePicker from "../job/RolePicker";
+import { AVAILABLE_ROLES } from "../../utils/evidenceHelpers";
 
 // ─── Constants ───────────────────────────────────────────────────
 

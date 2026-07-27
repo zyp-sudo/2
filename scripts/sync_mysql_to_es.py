@@ -134,6 +134,15 @@ def main() -> None:
         isoparse(args.updated_since)
 
     state_path = Path(args.state_file)
+    if not args.recreate_indices and state_path.exists():
+        try:
+            previous = json.loads(state_path.read_text(encoding="utf-8"))
+            current_digest = file_digest(SOURCE_PATH)
+            if previous.get("source_digest") == current_digest:
+                print("Elasticsearch source data unchanged; skipped sync.")
+                return
+        except (json.JSONDecodeError, KeyError, OSError):
+            pass
     with exclusive_lock(state_path.with_suffix(state_path.suffix + ".lock")):
         service = JobPostingElasticsearchSyncService(engine, batch_size=args.batch_size)
         if args.recreate_indices:

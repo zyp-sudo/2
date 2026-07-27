@@ -3,14 +3,14 @@ import {
   AlertTriangle, CheckCircle2, ChevronDown, ChevronUp,
   Clock, Plus, Search, Trash2, FileSearch, RefreshCw, XCircle,
 } from "lucide-react";
-import { authFetch } from "../auth";
+import { authFetch } from "../../auth";
 import {
   validateRagAuditResponse, validateRagGenerateResponse,
   type ValidatedRagAuditResponse,
   type ValidatedRagGenerateResponse,
   type ValidatedEvidenceClaim,
-} from "../utils/competitionValidators";
-import RolePicker from "./RolePicker";
+} from "../../utils/competitionValidators";
+import RolePicker from "../job/RolePicker";
 import {
   AVAILABLE_ROLES,
   getSupportLevel,
@@ -19,7 +19,7 @@ import {
   getReviewStatusLabel,
   getUserFriendlyError,
   formatEvidenceTime,
-} from "../utils/evidenceHelpers";
+} from "../../utils/evidenceHelpers";
 
 const API_BASE = "/api/platform/storage/api/competition/rag";
 

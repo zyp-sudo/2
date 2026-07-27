@@ -3,15 +3,15 @@ import {
   AlertTriangle, Check, ChevronDown, ChevronUp, Clock3,
   Edit3, RefreshCw, Search, ThumbsDown, ThumbsUp, TrendingUp, X
 } from "lucide-react";
-import type { ReviewEditPayload, ReviewRecord } from "../types";
+import type { ReviewEditPayload, ReviewRecord } from "../../types";
 import {
   validateDiscoveriesResponse,
   ValidationError,
   type ValidatedDiscoveryItem,
-} from "../utils/competitionValidators";
-import { authFetch } from "../auth";
-import JobSectionHeader from "./JobSectionHeader";
-import AddJobButton from "./AddJobButton";
+} from "../../utils/competitionValidators";
+import { authFetch } from "../../auth";
+import JobSectionHeader from "../job/JobSectionHeader";
+import AddJobButton from "../job/AddJobButton";
 
 const API_BASE = "/api/platform/storage/api/competition";
 

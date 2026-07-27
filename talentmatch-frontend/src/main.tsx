@@ -4,6 +4,7 @@ import App from './App.tsx';
 import './index.css';
 import './design-repair.css';
 import './reference-theme.css';
+import './ui-polish.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

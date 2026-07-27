@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import CompetitionRoleEvolution from "./CompetitionRoleEvolution";
 import CompetitionEvidence from "./CompetitionEvidence";
-import JobSectionHeader from "./JobSectionHeader";
+import JobSectionHeader from "../job/JobSectionHeader";
 
 type RoleWorkspaceView = "evolution" | "verification";
 

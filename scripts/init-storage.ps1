@@ -39,10 +39,72 @@ if (-not $ready) {
   throw "MySQL/Neo4j/Elasticsearch did not become healthy in time. Run 'docker compose ps' for details."
 }
 
-Write-Host "==> Incrementally synchronizing MySQL and Neo4j snapshots..." -ForegroundColor Cyan
-python scripts/bootstrap_storage.py --sync
-Assert-NativeSuccess "MySQL/Neo4j snapshot synchronization"
-Write-Host "==> Synchronizing MySQL job_postings to Elasticsearch..." -ForegroundColor Cyan
-python scripts/sync_mysql_to_es.py --auto
-Assert-NativeSuccess "Elasticsearch synchronization"
+function Invoke-StorageSyncViaDocker {
+  # Runs Python storage sync scripts inside a temporary container on the
+  # compose network.  This bypasses Docker Desktop port-forwarding issues
+  # (vpnkit hangs with certain protocols) and is the recommended path on
+  # Windows.
+  $network = docker inspect $MySQLContainer --format '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}' 2>$null
+  if (-not $network) { throw "Cannot determine Docker network for $MySQLContainer" }
+  Write-Host "    Running storage sync via Docker (network: $network)..." -ForegroundColor DarkGray
+
+  $syncScript = @"
+import subprocess, sys
+subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-q',
+    'pymysql', 'neo4j', 'sqlalchemy', 'elasticsearch>=8.13,<9',
+    'python-dateutil', 'pydantic', 'pydantic-settings'])
+subprocess.check_call([sys.executable, 'scripts/bootstrap_storage.py', '--sync'])
+subprocess.check_call([sys.executable, 'scripts/sync_mysql_to_es.py', '--auto'])
+"@
+
+  $syncScriptBytes = [System.Text.Encoding]::UTF8.GetBytes($syncScript)
+  $syncScriptBase64 = [Convert]::ToBase64String($syncScriptBytes)
+
+  docker run --rm --network $network `
+    -v "${ProjectRoot}:/workspace" `
+    -w /workspace `
+    -e MYSQL_URL="mysql+pymysql://root:password@$($MySQLContainer):3306/job_kg?charset=utf8mb4" `
+    -e NEO4J_URI="bolt://$($Neo4jContainer):7687" `
+    -e NEO4J_USERNAME="neo4j" `
+    -e NEO4J_PASSWORD="password123" `
+    -e ES_HOST="http://$($ESContainer):9200" `
+    python:3.11-slim `
+    bash -c "echo '$syncScriptBase64' | base64 -d | python3 -"
+  if ($LASTEXITCODE -ne 0) { throw "Storage sync via Docker failed (exit $LASTEXITCODE)" }
+}
+
+# Run storage sync scripts.  Tries the host Python first; if it fails
+# (e.g. Docker Desktop port-forwarding is broken), it retries inside a
+# temporary container on the compose network so inter-container
+# communication bypasses the host port-forwarder entirely.
+$syncViaDocker = $false
+try {
+  Write-Host "==> Incrementally synchronizing MySQL and Neo4j snapshots..." -ForegroundColor Cyan
+  $ErrorActionPreference = "Stop"
+  python scripts/bootstrap_storage.py --sync
+  if ($LASTEXITCODE -ne 0) { throw "exit code $LASTEXITCODE" }
+  Write-Host "    (host path)" -ForegroundColor DarkGray
+} catch {
+  Write-Host "    Host path failed: $_" -ForegroundColor Yellow
+  $syncViaDocker = $true
+}
+
+if (-not $syncViaDocker) {
+  try {
+    Write-Host "==> Synchronizing MySQL job_postings to Elasticsearch..." -ForegroundColor Cyan
+    $ErrorActionPreference = "Stop"
+    python scripts/sync_mysql_to_es.py --auto
+    if ($LASTEXITCODE -ne 0) { throw "exit code $LASTEXITCODE" }
+    Write-Host "    (host path)" -ForegroundColor DarkGray
+  } catch {
+    Write-Host "    Host path failed: $_" -ForegroundColor Yellow
+    $syncViaDocker = $true
+  }
+}
+
+if ($syncViaDocker) {
+  Write-Host "==> Running storage sync via Docker (bypasses host port-forwarding)..." -ForegroundColor Cyan
+  Invoke-StorageSyncViaDocker
+}
+
 Write-Host "    Storage initialization complete." -ForegroundColor Green

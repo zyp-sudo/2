@@ -1,16 +1,16 @@
-import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useHomeHeroMotion } from "./hooks/useHomeHeroMotion";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { Activity, AlertTriangle, ArrowLeft, ArrowUpRight, BriefcaseBusiness, CalendarDays, CheckCircle2, CircleDot, Clock3, FileText, GitCompareArrows, Heart, Info, Lock, Mail, MapPin, Phone, Plus, RefreshCw, Route, Search, ShieldAlert, Sparkles, Star, Trash2, TrendingUp, UserRound, X } from "lucide-react";
 import { authJson, publicJson, getToken, isLoggedIn as checkLoggedIn } from "./auth";
-import SplitText from "./components/SplitText";
-import CompetitionDiscovery from "./components/CompetitionDiscovery";
-import CompetitionRoleEvolution from "./components/CompetitionRoleEvolution";
-import RoleCapabilityGraph from "./components/RoleCapabilityGraph";
-import CompetitionRoleWorkspace from "./components/CompetitionRoleWorkspace";
-import JobSectionHeader from "./components/JobSectionHeader";
-import CompetitionErrorBoundary from "./components/CompetitionErrorBoundary";
-import AddJobButton from "./components/AddJobButton";
+import SplitText from "./components/ui/SplitText";
+import JobSectionHeader from "./components/job/JobSectionHeader";
+import CompetitionErrorBoundary from "./components/competition/CompetitionErrorBoundary";
+import AddJobButton from "./components/job/AddJobButton";
+
+const CompetitionDiscovery = lazy(() => import("./components/competition/CompetitionDiscovery"));
+const RoleCapabilityGraph = lazy(() => import("./components/job/RoleCapabilityGraph"));
+const CompetitionRoleWorkspace = lazy(() => import("./components/competition/CompetitionRoleWorkspace"));
 
 export type PageKey="overview"|"unified"|"graph"|"compare"|"evolution"|"jobs"|"favorites"|"about"|"capability"|"interviews";
 type Json=Record<string,any>;
@@ -194,10 +194,10 @@ function HomePage({onNavigate,isLoggedIn}:{onNavigate?:(page:PageKey|"matching")
           ))}
         </div>
         ) : (
-        <div className="home-stats">
-          <div className="home-stat"><p className="home-stat__label">{'Demo 岗位'} <BriefcaseBusiness/></p><h3 className="home-stat__value">{demoJobs.length}</h3><p className="home-stat__sub">{'MySQL 演示数据'}</p></div>
-          <div className="home-stat"><p className="home-stat__label">{'覆盖城市'} <MapPin/></p><h3 className="home-stat__value mint">{new Set(demoJobs.map(j=>j.city)).size}</h3><p className="home-stat__sub">{'北京·上海·深圳·杭州·广州'}</p></div>
-          <div className="home-stat"><p className="home-stat__label">{'技能标签'} <Sparkles/></p><h3 className="home-stat__value">{new Set(demoJobs.flatMap(j=>j.skills||[])).size}+</h3><p className="home-stat__sub">{'Java·Go·Python·React·K8s…'}</p></div>
+        <div className="home-stats" aria-busy={!demoLoaded}>
+          <div className="home-stat"><p className="home-stat__label">{'Demo 岗位'} <BriefcaseBusiness/></p><h3 className="home-stat__value">{demoLoaded?demoJobs.length:"—"}</h3><p className="home-stat__sub">{demoLoaded?'MySQL 演示数据':'正在同步演示数据'}</p></div>
+          <div className="home-stat"><p className="home-stat__label">{'覆盖城市'} <MapPin/></p><h3 className="home-stat__value mint">{demoLoaded?new Set(demoJobs.map(j=>j.city)).size:"—"}</h3><p className="home-stat__sub">{demoLoaded?'北京·上海·深圳·杭州·广州':'数据加载后显示'}</p></div>
+          <div className="home-stat"><p className="home-stat__label">{'技能标签'} <Sparkles/></p><h3 className="home-stat__value">{demoLoaded?`${new Set(demoJobs.flatMap(j=>j.skills||[])).size}+`:"—"}</h3><p className="home-stat__sub">{demoLoaded?'Java·Go·Python·React·K8s…':'数据加载后显示'}</p></div>
           <div className="home-stat"><p className="home-stat__label">{'登录解锁'} <Lock/></p><h3 className="home-stat__value mint">100%</h3><p className="home-stat__sub">{'全部功能开放使用'}</p></div>
         </div>
         )}
@@ -505,7 +505,8 @@ export default function PlatformPage({page,onNavigate,preferredCandidateName,onO
   if(page==="overview")return <HomePage onNavigate={onNavigate} isLoggedIn={isLoggedIn}/>;
   if(page==="capability")return <CapabilityPage onNavigate={onNavigate}/>;
   if(page==="jobs")return <JobsPage workspace={false} onNavigate={onNavigate} activeJobSection={activeJobSection||"jobs"} onJobSectionChange={onJobSectionChange}/>;
-  return <main className="platform-main"><div className="page-heading" key={page}><div><span className="slide-in-left" style={{"--i":0} as any}>{m.eyebrow}</span><h2 className="slide-in-left" style={{"--i":1} as any}>{m.title}</h2><p className="slide-in-left" style={{"--i":2} as any}>{m.desc}</p></div></div><Fragment>{page==="graph"?<TalentGraphPage onCompare={()=>onNavigate?.("compare")} preferredCandidateName={preferredCandidateName}/>:page==="compare"?<CompareRoute onBack={()=>onNavigate?.("graph")}/>:page==="evolution"?<TrendInsightsPage/>:page==="unified"?<AssessmentPage onOpenGraph={onOpenGraph}/>:page==="favorites"?<FavoritesPage onOpenGraph={onOpenGraph}/>:page==="about"?<AboutPage onBack={()=>onNavigate?.("overview")}/>:null}</Fragment></main>;
+  if(page==="evolution")return <TrendInsightsPage/>;
+  return <main className="platform-main"><div className="page-heading" key={page}><div><span className="slide-in-left" style={{"--i":0} as any}>{m.eyebrow}</span><h2 className="slide-in-left" style={{"--i":1} as any}>{m.title}</h2><p className="slide-in-left" style={{"--i":2} as any}>{m.desc}</p></div></div><Fragment>{page==="graph"?<TalentGraphPage onCompare={()=>onNavigate?.("compare")} preferredCandidateName={preferredCandidateName}/>:page==="compare"?<CompareRoute onBack={()=>onNavigate?.("graph")}/>:page==="unified"?<AssessmentPage onOpenGraph={onOpenGraph}/>:page==="favorites"?<FavoritesPage onOpenGraph={onOpenGraph}/>:page==="about"?<AboutPage onBack={()=>onNavigate?.("overview")}/>:null}</Fragment></main>;
 }
 
 type GraphNode={id:string;label:string;type:"person"|"skill"|"gap"|"job";score:number;x:number;y:number;desc:string};
@@ -711,16 +712,9 @@ function AboutPage({onBack}:{onBack:()=>void}){return <><div className="page-act
 
 function CapabilityPage({onNavigate}:{onNavigate?:(page:PageKey|"matching")=>void}) {
   return (
-    <main className="platform-main">
-      <div className="page-heading">
-        <div>
-          <span className="slide-in-left" style={{"--i":0} as any}>JOB CAPABILITY GRAPH</span>
-          <h2 className="slide-in-left" style={{"--i":1} as any}>岗位能力图谱</h2>
-          <p className="slide-in-left" style={{"--i":2} as any}>展示岗位—技能点—能力维度的全景关系图谱，支持技术栈、级别与版本筛选。</p>
-        </div>
-      </div>
+    <main className="rcg-page">
       <CompetitionErrorBoundary pageName="岗位能力图谱" onNavigateHome={() => onNavigate?.("overview")}>
-        <RoleCapabilityGraph />
+        <Suspense fallback={<div className="rcg-page-loading" aria-busy="true"><RefreshCw className="spin" size={24} /><p>加载中…</p></div>}><RoleCapabilityGraph /></Suspense>
       </CompetitionErrorBoundary>
     </main>
   );
@@ -728,13 +722,58 @@ function CapabilityPage({onNavigate}:{onNavigate?:(page:PageKey|"matching")=>voi
 const TREND_CLIENT_TIMEOUT_MS = 10000;
 
 type TrendPageState = { dataTime: string; loading: boolean; switching: boolean; error: string; roleName: string; cacheStatus: string; isStale: boolean; dataSource: string; mode: "change" | "compare"; summary: { currentDemand: number | null; peakDemand: number | null; recentChange: number | null; changeDirection: "" | "up" | "down"; dataPoints: number; hasTwoPoints: boolean } };
-type TrendSharedData = { evolution: any; role: string; skill: string; months: number; yearA: string; yearB: string };
+type TrendRoleOption = { roleId: string; role: string; recordCount?: number };
+const emptyTrendSummary = (): TrendPageState["summary"] => ({ currentDemand: null, peakDemand: null, recentChange: null, changeDirection: "", dataPoints: 0, hasTwoPoints: false });
+const trendRoleDescriptions: Record<string, string> = {
+  "AI 算法工程师": "负责算法模型的训练、评估、工程化与业务落地，通常需要同时验证建模能力、数据处理能力和上线效果。",
+  "数据工程师": "负责数据采集、清洗、建模与数据管道建设，为分析、算法和业务决策提供稳定的数据基础。",
+  "产品经理": "负责识别业务问题、定义产品方案并推动跨团队交付，需要平衡用户价值、业务目标与实现成本。",
+  "运营": "负责用户、内容或业务活动的持续运营，通过数据分析和策略执行提升增长、留存与转化。",
+  "移动端工程师": "负责移动应用的功能开发、性能优化与稳定性建设，关注多端体验、发布质量和业务迭代效率。",
+  "后端工程师": "负责服务端业务逻辑、接口与数据存储建设，重点保障系统性能、可靠性和可扩展性。",
+  "设计师": "负责用户体验、交互流程与视觉表达，将业务目标转化为清晰、一致且可落地的产品体验。",
+  "云原生 SRE 工程师": "负责云基础设施、可观测性与稳定性治理，通过自动化手段降低故障风险和运维成本。",
+  "测试工程师": "负责测试策略、质量验证与缺陷预防，推动自动化测试和研发流程中的质量闭环。",
+  "前端工程师": "负责 Web 界面、交互与前端工程体系建设，重点关注用户体验、性能和可维护性。",
+};
+const trendSkillDescriptions: Record<string, string> = {
+  LLM: "大语言模型能力通常用于理解、生成、检索增强和智能工作流，是评估模型应用落地经验的重要技能。",
+  Python: "Python 常用于数据处理、算法开发、自动化与服务实现，应结合真实项目验证代码质量和工程化能力。",
+  Java: "Java 常用于稳定的服务端系统与企业级应用，应重点考察并发、框架使用、性能和生产问题处理经验。",
+  Go: "Go 常用于云原生、高并发服务和基础设施工具，应关注并发模型、服务治理与工程实践。",
+  React: "React 是前端界面与复杂交互开发的核心技术之一，应结合组件设计、状态管理和性能优化评估。",
+  NLP: "自然语言处理涉及文本理解、分类、抽取与生成，应结合数据、指标和上线效果验证实际能力。",
+  RAG: "检索增强生成连接知识检索与大模型生成，应关注召回质量、评测方法、引用可靠性和成本控制。",
+  "Machine Learning": "机器学习能力需要同时覆盖特征、训练、评估和部署，不能只依据工具或模型名称判断。",
+  "Deep Learning": "深度学习岗位应结合网络结构、训练调优、数据质量和推理性能验证候选人的完整实践。",
+  Linux: "Linux 是后端、数据与基础设施岗位的重要基础，应结合排障、性能分析和生产环境经验考察。",
+  DevOps: "DevOps 强调研发与交付流程自动化，应关注 CI/CD、环境治理、可观测性和跨团队协作。",
+  Design: "设计能力应通过问题拆解、方案推演、规范一致性和最终业务效果综合判断。",
+  Product: "产品能力需要结合需求判断、优先级、数据分析与协作推进，不宜只看产出文档数量。",
+};
+function TrendRoleSkillBrief({ roleName, skill, summary, isCompare }: { roleName: string; skill: string; summary: TrendPageState["summary"]; isCompare: boolean }) {
+  const safeRole = roleName || "当前岗位";
+  const safeSkill = skill || "所选技能";
+  const roleDescription = trendRoleDescriptions[safeRole] || `${safeRole}需要围绕岗位目标、核心任务和交付结果验证候选人的真实胜任能力。`;
+  const skillDescription = trendSkillDescriptions[safeSkill] || `${safeSkill}是该岗位当前趋势数据中的关注技能，建议结合项目场景、使用深度和可验证成果进行判断。`;
+  const dataSignal = isCompare
+    ? summary.hasTwoPoints ? "当前已有跨年度数据，可结合同比变化调整人才画像和招聘节奏。" : "当前缺少可比年份，不建议根据同比结果调整招聘决策。"
+    : summary.dataPoints >= 3
+      ? `当前有 ${summary.dataPoints} 个真实月份数据，可作为面试题目和人才搜寻关键词的辅助依据。`
+      : `当前仅有 ${summary.dataPoints} 个真实月份数据，适合用于发现方向，不宜单独作为人才筛选门槛。`;
+  return <section className="trends-role-skill-brief" aria-label={`${safeRole}与${safeSkill}解读`}>
+    <header><span>岗位与技能解读</span><h3>{safeRole} · {safeSkill}</h3></header>
+    <div className="trends-role-skill-brief__item"><BriefcaseBusiness size={15} /><div><b>岗位定位</b><p>{roleDescription}</p></div></div>
+    <div className="trends-role-skill-brief__item"><Sparkles size={15} /><div><b>技能作用</b><p>{skillDescription}</p></div></div>
+    <div className="trends-role-skill-brief__item"><Search size={15} /><div><b>HR 关注点</b><p>{dataSignal}</p></div></div>
+  </section>;
+}
 function TrendInsightsPage() {
   const [mode, setMode] = useState<"change" | "compare">("change");
   const [pageState, setPageState] = useState<TrendPageState>({ dataTime: "", loading: false, switching: false, error: "", roleName: "", cacheStatus: "", isStale: false, dataSource: "", mode: "change", summary: { currentDemand: null, peakDemand: null, recentChange: null, changeDirection: "", dataPoints: 0, hasTwoPoints: false } });
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   // ── Shared state lifted from children ──
-  const [sharedRole, setSharedRole] = useState("java-backend-engineer");
+  const [sharedRole, setSharedRole] = useState("ai-algorithm-engineer");
   const [sharedSkill, setSharedSkill] = useState("");
   const [sharedMonths, setSharedMonths] = useState(12);
   const [sharedYearA, setSharedYearA] = useState("");
@@ -761,27 +800,44 @@ function TrendInsightsPage() {
       </section>
       {pageState.error && <div className="trends-error-banner" role="alert"><AlertTriangle size={16} /><span>{pageState.error}</span><button type="button" className="job-actions__secondary" onClick={handleRefresh}>重试</button></div>}
       {pageState.isStale && !pageState.error && <div className="trends-stale-banner" role="status"><Info size={14} /><span>{pageState.cacheStatus === "local-sample" ? "当前显示本地样例数据（非实时趋势）。启动 Java 服务后自动切换。" : "数据已过期，点击上方「获取最新趋势」刷新。"}</span></div>}
-      <section className="trends-summary-grid">
-        {isCompare ? <>
-          <MetricCard label={`${sharedYearB || "对比年"} 合计`} value={s.currentDemand !== null ? s.currentDemand.toLocaleString() : "--"} icon={TrendingUp} tone="blue" description={s.currentDemand !== null ? `${pageState.roleName || "岗位"}全年需求合计` : "暂无可用数据"} />
-          <MetricCard label={`${sharedYearA || "起始年"} 合计`} value={s.peakDemand !== null ? (s.peakDemand - (s.recentChange || 0)).toLocaleString() : "--"} icon={Activity} tone="mint" description={s.peakDemand !== null ? "对比年全年需求合计" : "暂无可用数据"} />
-          <MetricCard label="同比变化" value={s.hasTwoPoints && s.recentChange !== null ? (s.recentChange > 0 ? "+" : "") + s.recentChange.toLocaleString() : "数据不足"} icon={GitCompareArrows} tone={s.changeDirection === "up" ? "mint" : s.changeDirection === "down" ? "blue" : "blue"} description={s.hasTwoPoints && s.recentChange !== null ? (s.recentChange > 0 ? "同比上升" : s.recentChange < 0 ? "同比下降" : "同比持平") : "需两年均有数据"} />
-          <MetricCard label="有效月份" value={s.dataPoints > 0 ? s.dataPoints.toLocaleString() + " 个月" : "--"} icon={CalendarDays} tone="cyan" description={s.dataPoints > 0 ? "两年合计含数据月份数" : "暂无数据"} />
-        </> : <>
-          <MetricCard label="最新月度需求" value={s.currentDemand !== null ? s.currentDemand.toLocaleString() : "--"} icon={TrendingUp} tone="blue" description={s.currentDemand !== null ? `${pageState.roleName || "岗位"}最新真实月需求` : "暂无可用数据"} />
-          <MetricCard label="历史峰值" value={s.peakDemand !== null ? s.peakDemand.toLocaleString() : "--"} icon={Activity} tone="mint" description={s.peakDemand !== null ? "所选范围内最高月需求" : "暂无可用数据"} />
-          <MetricCard label="近期变化" value={s.hasTwoPoints && s.recentChange !== null ? (s.recentChange > 0 ? "+" : "") + s.recentChange.toLocaleString() : "数据不足"} icon={TrendingUp} tone={s.changeDirection === "up" ? "mint" : s.changeDirection === "down" ? "blue" : "blue"} description={s.hasTwoPoints && s.recentChange !== null ? (s.recentChange > 0 ? "较前值上升" : s.recentChange < 0 ? "较前值下降" : "较前值持平") : "需至少两个连续有效数据点"} />
-          <MetricCard label="有效月份" value={s.dataPoints > 0 ? s.dataPoints.toLocaleString() + " 个月" : "--"} icon={CalendarDays} tone="cyan" description={s.dataPoints > 0 ? "含真实数据点的月份数" : "暂无数据"} />
-        </>}
-      </section>
-      <nav className="trends-view-tabs" role="tablist" aria-label="趋势视图切换">
-        <button type="button" role="tab" aria-selected={mode === "change"} className={mode === "change" ? "trends-view-tabs__active" : ""} onClick={() => setMode("change")}><Activity size={14} />时间变化图</button>
-        <button type="button" role="tab" aria-selected={mode === "compare"} className={mode === "compare" ? "trends-view-tabs__active" : ""} onClick={() => setMode("compare")}><GitCompareArrows size={14} />时间对比图</button>
-      </nav>
-      <section className="trends-workspace">
-        {mode === "change"
-          ? <CachedEvolutionPageV2 onStateChange={setPageState} refreshTrigger={refreshTrigger} mode={mode} sharedRole={sharedRole} setSharedRole={setSharedRole} sharedSkill={sharedSkill} setSharedSkill={setSharedSkill} sharedMonths={sharedMonths} setSharedMonths={setSharedMonths} />
-          : <YearComparisonPageV2 onStateChange={setPageState} refreshTrigger={refreshTrigger} mode={mode} sharedRole={sharedRole} setSharedRole={setSharedRole} sharedSkill={sharedSkill} setSharedSkill={setSharedSkill} sharedYearA={sharedYearA} setSharedYearA={setSharedYearA} sharedYearB={sharedYearB} setSharedYearB={setSharedYearB} />}
+      <section className="trends-dashboard">
+        <div className="trends-dashboard__main">
+          <div className="trends-view-bar">
+            <div>
+              <span>分析视图</span>
+              <strong>{isCompare ? "跨年度对比" : "需求变化与估算"}</strong>
+            </div>
+            <nav className="trends-view-tabs" role="tablist" aria-label="趋势视图切换">
+              <button type="button" role="tab" aria-selected={mode === "change"} className={mode === "change" ? "trends-view-tabs__active" : ""} onClick={() => setMode("change")}><Activity size={14} />时间变化图</button>
+              <button type="button" role="tab" aria-selected={mode === "compare"} className={mode === "compare" ? "trends-view-tabs__active" : ""} onClick={() => setMode("compare")}><GitCompareArrows size={14} />时间对比图</button>
+            </nav>
+          </div>
+          <section className="trends-workspace">
+            {mode === "change"
+              ? <CachedEvolutionPageV2 onStateChange={setPageState} refreshTrigger={refreshTrigger} mode={mode} sharedRole={sharedRole} setSharedRole={setSharedRole} sharedSkill={sharedSkill} setSharedSkill={setSharedSkill} sharedMonths={sharedMonths} setSharedMonths={setSharedMonths} />
+              : <YearComparisonPageV2 onStateChange={setPageState} refreshTrigger={refreshTrigger} mode={mode} sharedRole={sharedRole} setSharedRole={setSharedRole} sharedSkill={sharedSkill} setSharedSkill={setSharedSkill} sharedYearA={sharedYearA} setSharedYearA={setSharedYearA} sharedYearB={sharedYearB} setSharedYearB={setSharedYearB} />}
+          </section>
+        </div>
+        <aside className="trends-dashboard__side" aria-label="趋势摘要">
+          <div className="trends-side-heading">
+            <span>关键指标</span>
+            <small>随岗位与技能同步更新</small>
+          </div>
+          <section className="trends-summary-grid">
+            {isCompare ? <>
+              <MetricCard label={`${sharedYearB || "对比年"} 合计`} value={s.currentDemand !== null ? s.currentDemand.toLocaleString() : "--"} icon={TrendingUp} tone="blue" description={s.currentDemand !== null ? `${pageState.roleName || "岗位"}全年需求合计` : "暂无可用数据"} />
+              <MetricCard label={`${sharedYearA || "起始年"} 合计`} value={s.peakDemand !== null ? s.peakDemand.toLocaleString() : "--"} icon={Activity} tone="mint" description={s.peakDemand !== null ? "起始年全年需求合计" : "暂无可用数据"} />
+              <MetricCard label="同比变化" value={s.hasTwoPoints && s.recentChange !== null ? (s.recentChange > 0 ? "+" : "") + s.recentChange.toLocaleString() : "数据不足"} icon={GitCompareArrows} tone={s.changeDirection === "up" ? "mint" : s.changeDirection === "down" ? "blue" : "blue"} description={s.hasTwoPoints && s.recentChange !== null ? (s.recentChange > 0 ? "同比上升" : s.recentChange < 0 ? "同比下降" : "同比持平") : "需两年均有数据"} />
+              <MetricCard label="有效月份" value={s.dataPoints > 0 ? s.dataPoints.toLocaleString() + " 个月" : "--"} icon={CalendarDays} tone="cyan" description={s.dataPoints > 0 ? "两年合计含数据月份数" : "暂无数据"} />
+            </> : <>
+              <MetricCard label="最新月度需求" value={s.currentDemand !== null ? s.currentDemand.toLocaleString() : "--"} icon={TrendingUp} tone="blue" description={s.currentDemand !== null ? `${pageState.roleName || "岗位"}最新真实月需求` : "暂无可用数据"} />
+              <MetricCard label="历史峰值" value={s.peakDemand !== null ? s.peakDemand.toLocaleString() : "--"} icon={Activity} tone="mint" description={s.peakDemand !== null ? "所选范围内最高月需求" : "暂无可用数据"} />
+              <MetricCard label="近期变化" value={s.hasTwoPoints && s.recentChange !== null ? (s.recentChange > 0 ? "+" : "") + s.recentChange.toLocaleString() : "数据不足"} icon={TrendingUp} tone={s.changeDirection === "up" ? "mint" : s.changeDirection === "down" ? "blue" : "blue"} description={s.hasTwoPoints && s.recentChange !== null ? (s.recentChange > 0 ? "较前值上升" : s.recentChange < 0 ? "较前值下降" : "较前值持平") : "需至少两个有效数据点"} />
+              <MetricCard label="有效月份" value={s.dataPoints > 0 ? s.dataPoints.toLocaleString() + " 个月" : "--"} icon={CalendarDays} tone="cyan" description={s.dataPoints > 0 ? "含真实数据点的月份数" : "暂无数据"} />
+            </>}
+          </section>
+          <TrendRoleSkillBrief roleName={pageState.roleName} skill={sharedSkill} summary={s} isCompare={isCompare} />
+        </aside>
       </section>
     </div>
   </main>;
@@ -823,13 +879,12 @@ function gapPolylines(values: (number | null)[], xFor: (i: number) => number, yF
 }
 
 /** Return number of consecutive real (non-null, >=0) values at the tail. */
-function consecutiveTail(values: (number | null)[], minCount: number): number {
+function consecutiveTail(values: (number | null)[]): number {
   let count = 0;
   for (let i = values.length - 1; i >= 0; i--) {
     const v = values[i];
     if (v !== null && isFinite(v) && v >= 0) count++;
     else break;
-    if (count >= minCount) break;
   }
   return count;
 }
@@ -850,18 +905,29 @@ function YearComparisonPageV2({ onStateChange, refreshTrigger, mode, sharedRole,
   const [cacheStatus, setCacheStatus] = useState("");
   const [isStale, setIsStale] = useState(false);
   const [dataSourceState, setDataSourceState] = useState("");
+  const [roleOptions, setRoleOptions] = useState<TrendRoleOption[]>([]);
   const roleRef = useRef(sharedRole);
   const abortRef = useRef<AbortController | null>(null);
+  const requestSeqRef = useRef(0);
   const load = async (force: boolean) => {
     if (abortRef.current) abortRef.current.abort();
     const controller = new AbortController();
     abortRef.current = controller;
+    const requestedRole = sharedRole;
+    const requestSeq = ++requestSeqRef.current;
     setLoading(true); setError("");
     try {
-      const payload = await json(`/api/trends?jobId=${encodeURIComponent(sharedRole)}&refresh=${force ? 1 : 0}`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(TREND_CLIENT_TIMEOUT_MS)]) });
-      if (controller.signal.aborted) return;
+      const payload = await json(`/api/trends?jobId=${encodeURIComponent(requestedRole)}&refresh=${force ? 1 : 0}`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(TREND_CLIENT_TIMEOUT_MS)]) });
+      if (controller.signal.aborted || requestSeq !== requestSeqRef.current || roleRef.current !== requestedRole) return;
       const evolution = payload.evolution || {};
-      if (roleRef.current !== sharedRole) return;
+      const nextRoleOptions = Array.isArray(evolution.roleOptions) ? evolution.roleOptions as TrendRoleOption[] : [];
+      if (nextRoleOptions.length) setRoleOptions(nextRoleOptions);
+      if (nextRoleOptions.length && !nextRoleOptions.some(item => item.roleId === requestedRole)) {
+        setData(null);
+        setSwitching(true);
+        setSharedRole(nextRoleOptions[0].roleId);
+        return;
+      }
       setData(evolution);
       setDataTime(payload.generatedAt || payload.cachedAt || "");
       setCacheStatus(payload.cacheStatus || "");
@@ -871,35 +937,48 @@ function YearComparisonPageV2({ onStateChange, refreshTrigger, mode, sharedRole,
       const years = Array.from(new Set((evolution.series || []).map((row: any) => String(row.period).slice(0, 4)))).sort() as string[];
       const selSkill = sharedSkill && availableSkills.includes(sharedSkill) ? sharedSkill : availableSkills[0] || "";
       setSharedSkill(selSkill);
-      const selYearA = sharedYearA && years.includes(sharedYearA) ? sharedYearA : years.at(-2) || years[0] || "";
-      setSharedYearA(selYearA);
-      const selYearB = sharedYearB && years.includes(sharedYearB) ? sharedYearB : years.at(-1) || years[0] || "";
-      setSharedYearB(selYearB);
+      if (years.length < 2) {
+        setSharedYearA("");
+        setSharedYearB("");
+      } else {
+        const selYearA = sharedYearA && years.includes(sharedYearA) ? sharedYearA : years.at(-2) || "";
+        setSharedYearA(selYearA);
+        const selYearB = sharedYearB && years.includes(sharedYearB) ? sharedYearB : years.at(-1) || "";
+        setSharedYearB(selYearB);
+      }
     } catch (e: any) {
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || requestSeq !== requestSeqRef.current) return;
       setError(e?.message || "数据加载失败，请检查网络后重试");
     } finally {
-      if (!controller.signal.aborted) { setLoading(false); setSwitching(false); }
+      if (!controller.signal.aborted && requestSeq === requestSeqRef.current) { setLoading(false); setSwitching(false); }
     }
   };
   useEffect(() => {
-    setSwitching(roleRef.current !== sharedRole && !!data);
+    setSwitching(roleRef.current !== sharedRole);
     roleRef.current = sharedRole;
     load(false);
     return () => { abortRef.current?.abort(); };
   }, [sharedRole]);
   useEffect(() => { if (refreshTrigger !== undefined && refreshTrigger > 0) load(true); }, [refreshTrigger]);
+  const displayRoleOptions = ((data?.roleOptions?.length ? data.roleOptions : roleOptions) || []) as TrendRoleOption[];
+  const selectedRoleName = displayRoleOptions.find(item => item.roleId === sharedRole)?.role || "";
   const years = Array.from(new Set((data?.series || []).map((row: any) => String(row.period).slice(0, 4)))).sort() as string[];
   const skills = Array.from(new Set((data?.series || []).map((row: any) => row.skill))) as string[];
+  const effectiveSkill = sharedSkill && skills.includes(sharedSkill) ? sharedSkill : skills[0] || "";
+  const skillYears = Array.from(new Set((data?.series || [])
+    .filter((row: any) => row.skill === effectiveSkill)
+    .map((row: any) => String(row.period).slice(0, 4)))).sort() as string[];
+  const effectiveYearA = sharedYearA && skillYears.includes(sharedYearA) ? sharedYearA : skillYears.at(-2) || skillYears[0] || "";
+  const effectiveYearB = sharedYearB && skillYears.includes(sharedYearB) ? sharedYearB : skillYears.at(-1) || skillYears[0] || "";
   // valuesFor with null for missing months
   const valuesForNullable = (year: string) => Array.from({ length: 12 }, (_, index) => {
     const monthPeriod = `${year}-${String(index + 1).padStart(2, "0")}`;
-    const matches = (data?.series || []).filter((row: any) => row.skill === sharedSkill && monthKey(String(row.period)) === monthPeriod);
+    const matches = (data?.series || []).filter((row: any) => row.skill === effectiveSkill && monthKey(String(row.period)) === monthPeriod);
     if (!matches.length) return null as number | null;
     return matches.reduce((sum: number, row: any) => sum + (Number(row.demand) || 0), 0);
   });
-  const valuesA = valuesForNullable(sharedYearA);
-  const valuesB = valuesForNullable(sharedYearB);
+  const valuesA = valuesForNullable(effectiveYearA);
+  const valuesB = valuesForNullable(effectiveYearB);
   const numericA = valuesA.filter((v): v is number => v !== null);
   const numericB = valuesB.filter((v): v is number => v !== null);
   const allNumeric = [...numericA, ...numericB];
@@ -907,58 +986,73 @@ function YearComparisonPageV2({ onStateChange, refreshTrigger, mode, sharedRole,
   const totalA = numericA.reduce((sum, v) => sum + v, 0);
   const totalB = numericB.reduce((sum, v) => sum + v, 0);
   const difference = totalB - totalA;
-  const roleName = (data?.roleOptions || []).find((item: any) => item.roleId === sharedRole)?.role || data?.title || "岗位";
+  const roleName = selectedRoleName || data?.title || "岗位";
   const months = Array.from({ length: 12 }, (_, index) => `${String(index + 1).padStart(2, "0")}月`);
   const dataForA = numericA.length > 0; const dataForB = numericB.length > 0;
+  const hasComparableYears = skillYears.length >= 2 && effectiveYearA !== effectiveYearB;
   const safeX = (i: number) => 20 + i * (960 / 11); // 12 points, 11 gaps
   const safeY = (v: number) => 315 - (v / max) * 280;
   const polyA = gapPolylines(valuesA.map(v => v === null ? null : v), safeX, safeY);
   const polyB = gapPolylines(valuesB.map(v => v === null ? null : v), safeX, safeY);
-  const totalAForSummary = sharedYearA ? totalA : 0;
+  const totalAForSummary = effectiveYearA ? totalA : 0;
   const realMonthsA = numericA.length; const realMonthsB = numericB.length;
+  const isEmptyRole = data?.isEmpty === true;
+  const showSwitching = switching && loading;
   useEffect(() => {
     if (!onStateChange) return;
+    if (showSwitching || (loading && !data)) {
+      onStateChange({ dataTime: "", loading: true, switching: showSwitching, error: "", roleName, cacheStatus: "", isStale: false, dataSource: "", mode, summary: emptyTrendSummary() });
+      return;
+    }
     onStateChange({
       dataTime: dataTime ? timeText(new Date(dataTime)) : "", loading, switching: switching && loading, error, roleName, cacheStatus, isStale, dataSource: dataSourceState, mode,
       summary: {
-        currentDemand: totalB,
-        peakDemand: totalAForSummary,
-        recentChange: sharedYearA && sharedYearB ? difference : null,
-        changeDirection: difference > 0 ? "up" : difference < 0 ? "down" : "",
-        dataPoints: realMonthsA + realMonthsB,
-        hasTwoPoints: !!(dataForA && dataForB),
+        currentDemand: hasComparableYears ? totalB : null,
+        peakDemand: hasComparableYears ? totalAForSummary : null,
+        recentChange: hasComparableYears && dataForA && dataForB ? difference : null,
+        changeDirection: hasComparableYears && difference > 0 ? "up" : hasComparableYears && difference < 0 ? "down" : "",
+        dataPoints: hasComparableYears ? realMonthsA + realMonthsB : 0,
+        hasTwoPoints: !!(hasComparableYears && dataForA && dataForB),
       },
     });
-  }, [dataTime, loading, switching, error, roleName, cacheStatus, isStale, totalB, difference, sharedYearA, sharedYearB, dataForA, dataForB, realMonthsA, realMonthsB, valuesA.join(","), valuesB.join(",")]);
-  const showSwitching = switching && loading;
-  return <div className="trends-chart-card">
-    <header className="trends-toolbar trends-toolbar--four">
-      <label className="trends-toolbar__field"><span>特定岗位</span><select value={sharedRole} onChange={e => setSharedRole(e.target.value)}>{(data?.roleOptions || []).map((item: any) => <option value={item.roleId} key={item.roleId}>{item.role}</option>)}</select></label>
-      <label className="trends-toolbar__field"><span>技能趋势</span><select value={sharedSkill} onChange={e => setSharedSkill(e.target.value)}>{skills.map((item: string) => <option key={item}>{item}</option>)}</select></label>
-      <label className="trends-toolbar__field"><span>起始年份</span><select value={sharedYearA} onChange={e => setSharedYearA(e.target.value)}>{years.map((year: string) => <option key={year}>{year}</option>)}</select></label>
-      <label className="trends-toolbar__field"><span>对比年份</span><select value={sharedYearB} onChange={e => setSharedYearB(e.target.value)}>{years.map((year: string) => <option key={year}>{year}</option>)}</select></label>
-    </header>
-    {showSwitching ? <div className="trends-empty"><div className="trends-spinner" /><p>正在切换到 {roleName}...</p></div>
+  }, [dataTime, loading, switching, error, roleName, cacheStatus, isStale, totalB, difference, effectiveYearA, effectiveYearB, hasComparableYears, dataForA, dataForB, realMonthsA, realMonthsB, valuesA.join(","), valuesB.join(",")]);
+  const handleRoleChange = (nextRole: string) => {
+    if (nextRole === sharedRole) return;
+    setSwitching(true);
+    setError("");
+    setData(null);
+    setSharedRole(nextRole);
+  };
+  return <div className="trends-chart-card" aria-busy={loading}>
+    <div className="trends-toolbar trends-toolbar--four" role="group" aria-label="趋势对比筛选">
+      <label className="trends-toolbar__field"><span>特定岗位</span><select value={sharedRole} onChange={e => handleRoleChange(e.target.value)}>{displayRoleOptions.map(item => <option value={item.roleId} key={item.roleId}>{item.role}</option>)}</select></label>
+      <label className="trends-toolbar__field"><span>技能趋势</span><select value={effectiveSkill} disabled={loading} onChange={e => setSharedSkill(e.target.value)}>{skills.map((item: string) => <option key={item}>{item}</option>)}</select></label>
+      <label className="trends-toolbar__field"><span>起始年份</span><select value={effectiveYearA} disabled={loading || skillYears.length < 2} onChange={e => setSharedYearA(e.target.value)}>{skillYears.map((year: string) => <option key={year}>{year}</option>)}</select></label>
+      <label className="trends-toolbar__field"><span>对比年份</span><select value={effectiveYearB} disabled={loading || skillYears.length < 2} onChange={e => setSharedYearB(e.target.value)}>{skillYears.map((year: string) => <option key={year}>{year}</option>)}</select></label>
+    </div>
+    {data?.qualityLevel === "limited" && <div className="trends-quality-banner" role="status"><Info size={15} /><span>{data.qualityNote}</span></div>}
+    {showSwitching ? <div className="trends-empty trends-empty--switching" role="status" aria-live="polite"><div className="trends-spinner" /><p>正在加载“{roleName}”的招聘趋势...</p><small>岗位列表仍可切换，页面只会显示最后一次选择的结果</small></div>
       : loading && !data ? <div className="trends-empty"><div className="trends-spinner" /><p>正在读取月度趋势...</p></div>
         : !data && error ? <div className="trends-empty" role="alert"><AlertTriangle size={20} /><p>{error}</p><button type="button" className="job-actions__secondary" onClick={() => load(true)}>重试</button></div>
+          : isEmptyRole ? <div className="trends-empty"><CalendarDays size={20} /><p>{data?.emptyReason || "该岗位暂无可对比的趋势数据"}</p></div>
           : !data && years.length < 2 ? <div className="trends-empty"><CalendarDays size={20} /><p>当前数据不足两个年份，暂时无法进行时间对比。</p></div>
             : !data ? <div className="trends-empty"><CalendarDays size={20} /><p>暂无对比数据。</p></div>
               : <>
                 {error && <div className="trends-error-banner" role="alert" style={{ marginBottom: 16 }}><AlertTriangle size={14} /><span>{error}</span><button type="button" className="job-actions__secondary" onClick={() => load(true)} style={{ marginLeft: "auto" }}>重试</button></div>}
-                {years.length < 2 ? <div className="trends-empty"><CalendarDays size={20} /><p>当前数据不足两个年份，暂时无法进行时间对比。</p></div>
+                {skillYears.length < 2 ? <div className="trends-empty trends-empty--explain"><CalendarDays size={22} /><p>当前没有可用的跨年度对比数据</p><small>“{effectiveSkill || "所选技能"}”目前仅覆盖 {skillYears[0] || "一个"} 年。时间对比需要同一技能至少覆盖两个不同年份；系统不会用 0 补齐缺失年份，以免误导招聘判断。</small></div>
                   : <>
-                    <div className="trends-chart-header"><div><h3 className="trends-chart-title">{sharedSkill || "技能"} · {roleName}</h3><span className="trends-chart-subtitle">按月对齐比较 · {sharedYearA} 合计 <b>{totalA.toLocaleString()}</b>（{numericA.length}个月）· {sharedYearB} 合计 <b>{totalB.toLocaleString()}</b>（{numericB.length}个月）</span></div><div className="trends-chart-legend"><span className="trends-legend-year-a"><i />{sharedYearA}</span><span className="trends-legend-year-b"><i />{sharedYearB}</span></div></div>
+                    <div className="trends-chart-header"><div><h3 className="trends-chart-title">{effectiveSkill || "技能"} · {roleName}</h3><span className="trends-chart-subtitle">按月对齐比较 · {effectiveYearA} 合计 <b>{totalA.toLocaleString()}</b>（{numericA.length}个月）· {effectiveYearB} 合计 <b>{totalB.toLocaleString()}</b>（{numericB.length}个月）</span></div><div className="trends-chart-legend"><span className="trends-legend-year-a"><i />{effectiveYearA}</span><span className="trends-legend-year-b"><i />{effectiveYearB}</span></div></div>
                     <div className="trends-canvas trends-canvas--compare">
                       <div className="trends-canvas__axis"><span>{max}</span><span>{Math.round(max * .66)}</span><span>{Math.round(max * .33)}</span><span>0</span></div>
-                      <svg viewBox="0 0 1000 340" preserveAspectRatio="none" aria-label={`${sharedYearA}年与${sharedYearB}年${sharedSkill || "技能"}月度需求对比`}>
+                      <svg viewBox="0 0 1000 340" preserveAspectRatio="none" aria-label={`${effectiveYearA}年与${effectiveYearB}年${effectiveSkill || "技能"}月度需求对比`}>
                         {polyA.map((pts, i) => <polyline key={`a-${i}`} points={pts} fill="none" stroke="#075ECC" strokeWidth="3" />)}
                         {polyB.map((pts, i) => <polyline key={`b-${i}`} points={pts} fill="none" stroke="#C00072" strokeWidth="3" />)}
-                        {valuesA.map((value, index) => value !== null ? <circle key={`a-${index}`} cx={safeX(index)} cy={safeY(value)} r="5" fill="#FFFFFF" stroke="#075ECC" strokeWidth="3"><title>{sharedYearA}年{months[index]}：{value}</title></circle> : null)}
-                        {valuesB.map((value, index) => value !== null ? <circle key={`b-${index}`} cx={safeX(index)} cy={safeY(value)} r="5" fill="#FFFFFF" stroke="#C00072" strokeWidth="3"><title>{sharedYearB}年{months[index]}：{value}</title></circle> : null)}
+                        {valuesA.map((value, index) => value !== null ? <circle key={`a-${index}`} cx={safeX(index)} cy={safeY(value)} r="5" fill="#FFFFFF" stroke="#075ECC" strokeWidth="3"><title>{effectiveYearA}年{months[index]}：{value}</title></circle> : null)}
+                        {valuesB.map((value, index) => value !== null ? <circle key={`b-${index}`} cx={safeX(index)} cy={safeY(value)} r="5" fill="#FFFFFF" stroke="#C00072" strokeWidth="3"><title>{effectiveYearB}年{months[index]}：{value}</title></circle> : null)}
                       </svg>
                     </div>
-                    <div className="trends-canvas__timeaxis">{months.map((month: string) => <span key={month}>{month}</span>)}</div>
-                    <div className="trends-insight"><GitCompareArrows size={16} /><p>{difference > 0 ? `${sharedYearB} 年全年需求比 ${sharedYearA} 年增加 ${difference.toLocaleString()}` : difference < 0 ? `${sharedYearB} 年全年需求比 ${sharedYearA} 年减少 ${Math.abs(difference).toLocaleString()}` : `两个年份全年需求总量一致`}；含数据月份：{sharedYearA} 年 {numericA.length}/12、{sharedYearB} 年 {numericB.length}/12。</p></div>
+                    <div className="trends-canvas__timeaxis" style={{ "--trend-columns": months.length } as CSSProperties}>{months.map((month: string) => <span key={month}>{month}</span>)}</div>
+                    <div className="trends-insight"><GitCompareArrows size={16} /><p>{difference > 0 ? `${effectiveYearB} 年全年需求比 ${effectiveYearA} 年增加 ${difference.toLocaleString()}` : difference < 0 ? `${effectiveYearB} 年全年需求比 ${effectiveYearA} 年减少 ${Math.abs(difference).toLocaleString()}` : `两个年份全年需求总量一致`}；含数据月份：{effectiveYearA} 年 {numericA.length}/12、{effectiveYearB} 年 {numericB.length}/12。</p></div>
                     {loading && data && <div className="trends-chart-card__busy" aria-live="polite">更新中...</div>}
                   </>}
               </>}
@@ -981,18 +1075,29 @@ function CachedEvolutionPageV2({ onStateChange, refreshTrigger, mode, sharedRole
   const [cacheStatus, setCacheStatus] = useState("");
   const [isStale, setIsStale] = useState(false);
   const [dataSourceState, setDataSourceState] = useState("");
+  const [roleOptions, setRoleOptions] = useState<TrendRoleOption[]>([]);
   const roleRef = useRef(sharedRole);
   const abortRef = useRef<AbortController | null>(null);
+  const requestSeqRef = useRef(0);
   const load = async (force: boolean) => {
     if (abortRef.current) abortRef.current.abort();
     const controller = new AbortController();
     abortRef.current = controller;
+    const requestedRole = sharedRole;
+    const requestSeq = ++requestSeqRef.current;
     setLoading(true); setError("");
     try {
-      const payload = await json(`/api/trends?jobId=${encodeURIComponent(sharedRole)}&refresh=${force ? 1 : 0}`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(TREND_CLIENT_TIMEOUT_MS)]) });
-      if (controller.signal.aborted) return;
+      const payload = await json(`/api/trends?jobId=${encodeURIComponent(requestedRole)}&refresh=${force ? 1 : 0}`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(TREND_CLIENT_TIMEOUT_MS)]) });
+      if (controller.signal.aborted || requestSeq !== requestSeqRef.current || roleRef.current !== requestedRole) return;
       const evolution = payload.evolution || {};
-      if (roleRef.current !== sharedRole) return;
+      const nextRoleOptions = Array.isArray(evolution.roleOptions) ? evolution.roleOptions as TrendRoleOption[] : [];
+      if (nextRoleOptions.length) setRoleOptions(nextRoleOptions);
+      if (nextRoleOptions.length && !nextRoleOptions.some(item => item.roleId === requestedRole)) {
+        setData(null);
+        setSwitching(true);
+        setSharedRole(nextRoleOptions[0].roleId);
+        return;
+      }
       setData(evolution);
       setDataTime(payload.generatedAt || payload.cachedAt || "");
       setCacheStatus(payload.cacheStatus || "");
@@ -1002,32 +1107,35 @@ function CachedEvolutionPageV2({ onStateChange, refreshTrigger, mode, sharedRole
       const selSkill = sharedSkill && available.includes(sharedSkill) ? sharedSkill : available[0] || "";
       setSharedSkill(selSkill);
     } catch (e: any) {
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || requestSeq !== requestSeqRef.current) return;
       setError(e?.message || "数据加载失败，请检查网络后重试");
     } finally {
-      if (!controller.signal.aborted) { setLoading(false); setSwitching(false); }
+      if (!controller.signal.aborted && requestSeq === requestSeqRef.current) { setLoading(false); setSwitching(false); }
     }
   };
   useEffect(() => {
-    setSwitching(roleRef.current !== sharedRole && !!data);
+    setSwitching(roleRef.current !== sharedRole);
     roleRef.current = sharedRole;
     load(false);
     return () => { abortRef.current?.abort(); };
   }, [sharedRole]);
   useEffect(() => { if (refreshTrigger !== undefined && refreshTrigger > 0) load(true); }, [refreshTrigger]);
+  const displayRoleOptions = ((data?.roleOptions?.length ? data.roleOptions : roleOptions) || []) as TrendRoleOption[];
+  const selectedRoleName = displayRoleOptions.find(item => item.roleId === sharedRole)?.role || "";
   const skills = Array.from(new Set((data?.series || []).map((x: any) => x.skill))) as string[];
-  const all = (data?.series || []).filter((x: any) => x.skill === sharedSkill);
+  const effectiveSkill = sharedSkill && skills.includes(sharedSkill) ? sharedSkill : skills[0] || "";
+  const all = (data?.series || []).filter((x: any) => x.skill === effectiveSkill);
   const rows = monthlyRows(all, sharedMonths);
   const historicalValues = rows.map((row: any) => row.demand === null ? null : Number(row.demand)) as (number | null)[];
   const validValues = historicalValues.filter((v): v is number => v !== null && isFinite(v) && v >= 0);
   const last = validValues.length ? validValues[validValues.length - 1] : 0;
   // Prediction: require ≥3 CONSECUTIVE real months at tail
   const FORECAST_MIN_CONSECUTIVE = 3;
-  const consecutiveReal = consecutiveTail(historicalValues, FORECAST_MIN_CONSECUTIVE);
+  const consecutiveReal = consecutiveTail(historicalValues);
   const canForecast = consecutiveReal >= FORECAST_MIN_CONSECUTIVE;
   let forecast: Array<{ period: string; demand: number }> = [];
   if (canForecast) {
-    const tail = validValues.slice(-4);
+    const tail = historicalValues.slice(-Math.min(4, consecutiveReal)).filter((value): value is number => value !== null);
     const rawStep = tail.length > 1 ? (tail.slice(1).reduce((sum, v, i) => sum + v - tail[i], 0) / (tail.length - 1)) : 0;
     const stepLimit = Math.max(1, last * 0.2);
     const step = Math.max(-stepLimit, Math.min(stepLimit, rawStep));
@@ -1055,7 +1163,7 @@ function CachedEvolutionPageV2({ onStateChange, refreshTrigger, mode, sharedRole
   }
   const predictionStart = lastRealIndex >= 0 ? safeX(lastRealIndex) : 0;
   const axisRows = [...rows, ...(canForecast ? forecast : [])];
-  const roleName = data?.title || "岗位";
+  const roleName = selectedRoleName || data?.title || "岗位";
   const hasData = validValues.length > 0;
   const hasMultiple = validValues.length >= 2;
   const isEmptyRole = data?.isEmpty === true;
@@ -1068,6 +1176,10 @@ function CachedEvolutionPageV2({ onStateChange, refreshTrigger, mode, sharedRole
     const prev = hasTwo ? validValues[validValues.length - 2] : null;
     const curr = hasTwo ? validValues[validValues.length - 1] : null;
     const diff = hasTwo && prev !== null && curr !== null ? curr - prev : null;
+    if (showSwitching || (loading && !data)) {
+      onStateChange({ dataTime: "", loading: true, switching: showSwitching, error: "", roleName, cacheStatus: "", isStale: false, dataSource: "", mode, summary: emptyTrendSummary() });
+      return;
+    }
     onStateChange({
       dataTime: dataTime ? timeText(new Date(dataTime)) : "", loading, switching: showSwitching, error, roleName, cacheStatus, isStale, dataSource: dataSourceState, mode,
       summary: {
@@ -1080,27 +1192,34 @@ function CachedEvolutionPageV2({ onStateChange, refreshTrigger, mode, sharedRole
       },
     });
   }, [dataTime, loading, switching, error, roleName, cacheStatus, isStale, historicalValues.map(v => String(v)).join(","), sharedMonths, mode]);
-  return <div className="trends-chart-card">
-    <header className="trends-toolbar">
-      <label className="trends-toolbar__field"><span>特定岗位</span><select value={sharedRole} onChange={e => setSharedRole(e.target.value)}>{(data?.roleOptions || []).map((x: any) => <option key={x.roleId} value={x.roleId}>{x.role}（{x.recordCount}）</option>)}</select></label>
-      <label className="trends-toolbar__field"><span>技能趋势</span><select value={sharedSkill} onChange={e => setSharedSkill(e.target.value)}>{skills.map((x: string) => <option key={x}>{x}</option>)}</select></label>
-      <div className="trends-toolbar__range"><span>历史范围</span><div className="trends-toolbar__pills">{[["6", "6个月"], ["12", "12个月"], ["24", "24个月"]].map(([n, l]) => <button type="button" className={sharedMonths === Number(n) ? "trends-pill--active" : ""} onClick={() => setSharedMonths(Number(n))} key={n}>{l}</button>)}</div></div>
-    </header>
-    {showSwitching ? <div className="trends-empty"><div className="trends-spinner" /><p>正在切换到 {roleName}...</p></div>
+  const handleRoleChange = (nextRole: string) => {
+    if (nextRole === sharedRole) return;
+    setSwitching(true);
+    setError("");
+    setData(null);
+    setSharedRole(nextRole);
+  };
+  return <div className="trends-chart-card" aria-busy={loading}>
+    <div className="trends-toolbar" role="group" aria-label="趋势变化筛选">
+      <label className="trends-toolbar__field"><span>特定岗位</span><select value={sharedRole} onChange={e => handleRoleChange(e.target.value)}>{displayRoleOptions.map(item => <option key={item.roleId} value={item.roleId}>{item.role}{typeof item.recordCount === "number" ? `（${item.recordCount}）` : ""}</option>)}</select></label>
+      <label className="trends-toolbar__field"><span>技能趋势</span><select value={effectiveSkill} disabled={loading} onChange={e => setSharedSkill(e.target.value)}>{skills.map((x: string) => <option key={x}>{x}</option>)}</select></label>
+      <div className="trends-toolbar__range"><span>历史范围</span><div className="trends-toolbar__pills">{[["6", "6个月"], ["12", "12个月"], ["24", "24个月"]].map(([n, l]) => <button type="button" disabled={loading} className={sharedMonths === Number(n) ? "trends-pill--active" : ""} onClick={() => setSharedMonths(Number(n))} key={n}>{l}</button>)}</div></div>
+    </div>
+    {data?.qualityLevel === "limited" && <div className="trends-quality-banner" role="status"><Info size={15} /><span>{data.qualityNote}</span></div>}
+    {showSwitching ? <div className="trends-empty trends-empty--switching" role="status" aria-live="polite"><div className="trends-spinner" /><p>正在加载“{roleName}”的招聘趋势...</p><small>岗位列表仍可切换，页面只会显示最后一次选择的结果</small></div>
       : isEmptyRole ? <div className="trends-empty"><CalendarDays size={20} /><p>{data?.emptyReason || "该岗位无趋势数据"}</p></div>
         : loading && !data ? <div className="trends-empty"><div className="trends-spinner" /><p>正在读取趋势数据...</p></div>
           : !hasData && error ? <div className="trends-empty" role="alert"><AlertTriangle size={20} /><p>{error}</p><button type="button" className="job-actions__secondary" onClick={() => load(true)}>重试</button></div>
             : !hasData ? <div className="trends-empty"><CalendarDays size={20} /><p>暂无趋势数据，请切换岗位或技能后重试。</p></div>
               : <>
                 {error && <div className="trends-error-banner" role="alert" style={{ marginBottom: 16 }}><AlertTriangle size={14} /><span>{error}</span><button type="button" className="job-actions__secondary" onClick={() => load(true)} style={{ marginLeft: "auto" }}>重试</button></div>}
-                <div className="trends-chart-header"><div><h3 className="trends-chart-title">{sharedSkill || "技能"} · {roleName}</h3><span className="trends-chart-subtitle">最新月度需求 <b>{last.toLocaleString()}</b> · 有效数据 {validValues.length} 个月{canForecast ? " · 基于" + consecutiveReal + "个连续真实月估算" : " · 连续真实月不足" + FORECAST_MIN_CONSECUTIVE + "个，无法估算"}</span></div><div className="trends-chart-legend"><span className="trends-legend-history"><i />历史数据</span>{canForecast && <span className="trends-legend-forecast"><i />估算参考</span>}</div></div>
+                <div className="trends-chart-header"><div><h3 className="trends-chart-title">{effectiveSkill || "技能"} · {roleName}</h3><span className="trends-chart-subtitle">最新月度需求 <b>{last.toLocaleString()}</b> · 有效数据 {validValues.length} 个月{canForecast ? " · 基于" + consecutiveReal + "个连续真实月估算" : " · 连续真实月不足" + FORECAST_MIN_CONSECUTIVE + "个，无法估算"}</span></div><div className="trends-chart-legend"><span className="trends-legend-history"><i />历史数据</span>{canForecast && <span className="trends-legend-forecast"><i />估算参考</span>}</div></div>
                 <div className="trends-canvas trends-canvas--forecast">
                   <div className="trends-canvas__axis"><span>{max}</span><span>{Math.round(max * .66)}</span><span>{Math.round(max * .33)}</span><span>0</span></div>
-                  <svg viewBox="0 0 1000 340" preserveAspectRatio="none" aria-label={`${sharedSkill || "技能"}历史趋势${canForecast ? "与未来6个月估算" : ""}`}>
+                  <svg viewBox="0 0 1000 340" preserveAspectRatio="none" aria-label={`${effectiveSkill || "技能"}历史趋势${canForecast ? "与未来6个月估算" : ""}`}>
                     <defs><linearGradient id="trendsArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#075ECC" stopOpacity=".14" /><stop offset="1" stopColor="#075ECC" stopOpacity="0" /></linearGradient></defs>
                     {canForecast && predictionStart > 0 && <rect x={predictionStart} y="0" width={1000 - predictionStart} height="340" fill="#E8F1FD" opacity=".5" />}
                     {historySegments.map((pts, i) => <polyline key={`h-${i}`} points={pts} fill="none" stroke="#075ECC" strokeWidth="3" />)}
-                    {!hasMultiple && hasData && validValues[0] !== null && <circle cx={safeX(0)} cy={safeY(validValues[0])} r="6" fill="#075ECC"><title>{rows[0]?.period}：{validValues[0]}</title></circle>}
                     {forecastSegments.map((pts, i) => <polyline key={`f-${i}`} className="trends-forecast-line" points={pts} fill="none" stroke="#C00072" strokeWidth="3" strokeDasharray="12 8" />)}
                     {canForecast && predictionStart > 0 && <line x1={predictionStart} y1="10" x2={predictionStart} y2="330" stroke="#C00072" strokeWidth="1.5" strokeDasharray="4 6" opacity=".4" />}
                     {canForecast && predictionStart > 0 && <text x={Math.min(900, predictionStart + 12)} y="22" fill="#C00072" fontSize="12" fontFamily="'Noto Sans SC',sans-serif">估算区间</text>}
@@ -1108,7 +1227,7 @@ function CachedEvolutionPageV2({ onStateChange, refreshTrigger, mode, sharedRole
                     {canForecast && forecast.map((row, index) => <circle key={row.period} cx={safeX(rows.length + index)} cy={safeY(row.demand)} r="5" fill="#FDE8F2" stroke="#C00072" strokeWidth="2.5"><title>{row.period} 估算参考：{row.demand}</title></circle>)}
                   </svg>
                 </div>
-                <div className="trends-canvas__timeaxis">{axisRows.map((row: any, index: number) => <span className={canForecast && index >= rows.length ? "trends-timeaxis--predicted" : ""} key={row.period}>{row.period.slice(2)}{canForecast && index === rows.length ? <b>估算</b> : null}</span>)}</div>
+                <div className="trends-canvas__timeaxis" style={{ "--trend-columns": axisRows.length } as CSSProperties}>{axisRows.map((row: any, index: number) => <span className={canForecast && index >= rows.length ? "trends-timeaxis--predicted" : ""} key={row.period}>{row.period.slice(2)}{canForecast && index === rows.length ? <b>估算</b> : null}</span>)}</div>
                 <div className="trends-insight"><TrendingUp size={16} /><p>{canForecast ? `基于最后 ${consecutiveReal} 个连续真实月份的线性趋势外推，仅作参考，不代表确定性预测。` : `连续真实数据点不足 ${FORECAST_MIN_CONSECUTIVE} 个月（当前最后连续 ${consecutiveReal} 个月），无法进行趋势外推。`}</p></div>
                 {loading && data && <div className="trends-chart-card__busy" aria-live="polite">更新中...</div>}
               </>}
@@ -1210,18 +1329,18 @@ function JobsPage({workspace,onNavigate,activeJobSection,onJobSectionChange}:{wo
           {!hasMore&&filtered.length>0&&!workspace&&<p className="all-jobs-end">没有更多岗位</p>}
           <div ref={loadMoreRef} className="all-jobs-sentinel" aria-hidden="true"/>
         </section>
-      </>:jobsTab==="discovery"?<CompetitionErrorBoundary pageName="新岗位发现" onNavigateHome={()=>{setJobsTab("jobs");sessionStorage.setItem("talentmatch-jobsTab","jobs")}}><CompetitionDiscovery/></CompetitionErrorBoundary>
-      :jobsTab==="evolution"?<CompetitionErrorBoundary pageName="岗位能力管理" onNavigateHome={()=>{setJobsTab("jobs");sessionStorage.setItem("talentmatch-jobsTab","jobs")}}><CompetitionRoleWorkspace/></CompetitionErrorBoundary>
+      </>:jobsTab==="discovery"?<CompetitionErrorBoundary pageName="新岗位发现" onNavigateHome={()=>{setJobsTab("jobs");sessionStorage.setItem("talentmatch-jobsTab","jobs")}}><Suspense fallback={<div className="comp-empty" aria-busy="true"><RefreshCw className="spin" size={24} /><p>加载中…</p></div>}><CompetitionDiscovery/></Suspense></CompetitionErrorBoundary>
+      :jobsTab==="evolution"?<CompetitionErrorBoundary pageName="岗位能力管理" onNavigateHome={()=>{setJobsTab("jobs");sessionStorage.setItem("talentmatch-jobsTab","jobs")}}><Suspense fallback={<div className="comp-empty" aria-busy="true"><RefreshCw className="spin" size={24} /><p>加载中…</p></div>}><CompetitionRoleWorkspace/></Suspense></CompetitionErrorBoundary>
       :<>{/* fallback to jobs overview */}</>}
     </div>
     {selected&&<JobDialog job={selected} close={()=>setSelected(null)} onDelete={deleteLocalJob}/>} {adding&&<AddJobDialog close={()=>setAdding(false)} save={add}/>} {candidatePanel&&<CandidateDialog candidates={candidates} close={()=>setCandidatePanel(false)} onChange={load}/>} {interviewPanel&&<InterviewDialog candidates={candidates} interviews={interviews} jobs={jobs} close={()=>setInterviewPanel(false)} onChange={load}/>}
   </main>;
 }
 
-function JobDialog({job,close,onDelete,isReadonly}:{job:JobRow;close:()=>void;onDelete?:(id:string)=>void;isReadonly?:boolean}){return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)close()}}><div className="dialog job-dialog"><div className="dialog-head"><div><span>JOB DETAIL</span><h3>{job.name}</h3></div><button onClick={close}><X/></button></div><div className="job-meta"><span><BriefcaseBusiness/>{job.company}</span><span><MapPin/>{job.city}</span><span><CalendarDays/>{job.type}</span></div><section><h4>岗位职责与说明</h4><p>{job.description}</p></section>{job.requirement&&<section><h4>任职要求</h4><p>{job.requirement}</p></section>}<section><h4>核心能力要求</h4><div className="skill-tags">{(job.skills?.length?job.skills:["沟通协作","项目经验","专业能力"]).map(x=><i key={x}>{x}</i>)}</div></section><div className="dialog-summary"><span>薪资范围<b>{job.salary||"面议"}</b></span><span>岗位更新时间<b>{job.updatedAt?timeText(new Date(job.updatedAt)):"未标注"}</b></span></div>{!isReadonly&&job.source==="HR手动创建"&&onDelete&&<button className="ghost-action" style={{color:"#ff6b6b",marginBottom:12}} onClick={()=>{if(confirm("确认删除该岗位？此操作不可恢复。"))onDelete(job.id)}}><Trash2/>删除岗位</button>}{job.sourceUrl&&<a className="job-source-link" href={job.sourceUrl} target="_blank" rel="noreferrer">查看原始招聘页面 <ArrowUpRight/></a>}{isReadonly?<p style={{fontSize:12,color:"rgba(196,199,200,.35)",textAlign:"center",marginTop:16}}>登录后可管理此岗位</p>:<button className="primary" onClick={close}>关闭详情</button>}</div></div>}
-function AddJobDialog({close,save}:{close:()=>void;save:(j:JobRow)=>void}){const [form,setForm]=useState({name:"",company:"",city:"",description:"",skills:"",salary:""});const submit=()=>{if(!form.name.trim())return;save({id:`local-${Date.now()}`,name:form.name,company:form.company||"招聘团队",city:form.city||"不限",description:form.description||"暂无岗位说明",skills:form.skills.split(/[,，、]/).filter(Boolean),salary:form.salary||"面议",type:"社会招聘",score:85,updatedAt:new Date().toISOString()})};return <div className="modal-backdrop"><div className="dialog"><div className="dialog-head"><div><span>CREATE JOB</span><h3>新增招聘岗位</h3></div><button onClick={close}><X/></button></div>{[["岗位名称","name","例如：高级后端工程师"],["所属部门","company","例如：核心技术部"],["工作城市","city","例如：上海"],["薪资范围","salary","例如：30K-45K"],["核心技能","skills","使用逗号分隔"]].map(([label,key,placeholder])=><label className="field" key={key}><span>{label}</span><input value={(form as any)[key]} onChange={e=>setForm({...form,[key]:e.target.value})} placeholder={placeholder}/></label>)}<label className="field"><span>岗位说明</span><textarea value={form.description} onChange={e=>setForm({...form,description:e.target.value})} placeholder="填写岗位职责和候选人要求..."/></label><button className="primary" disabled={!form.name.trim()} onClick={submit}>发布岗位</button></div></div>}
+function JobDialog({job,close,onDelete,isReadonly}:{job:JobRow;close:()=>void;onDelete?:(id:string)=>void;isReadonly?:boolean}){return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)close()}}><div className="dialog job-dialog"><div className="dialog-head"><div><span>JOB DETAIL</span><h3>{job.name}</h3></div><button onClick={close} aria-label="关闭"><X/></button></div><div className="job-meta"><span><BriefcaseBusiness/>{job.company}</span><span><MapPin/>{job.city}</span><span><CalendarDays/>{job.type}</span></div><section><h4>岗位职责与说明</h4><p>{job.description}</p></section>{job.requirement&&<section><h4>任职要求</h4><p>{job.requirement}</p></section>}<section><h4>核心能力要求</h4><div className="skill-tags">{(job.skills?.length?job.skills:["沟通协作","项目经验","专业能力"]).map(x=><i key={x}>{x}</i>)}</div></section><div className="dialog-summary"><span>薪资范围<b>{job.salary||"面议"}</b></span><span>岗位更新时间<b>{job.updatedAt?timeText(new Date(job.updatedAt)):"未标注"}</b></span></div>{!isReadonly&&job.source==="HR手动创建"&&onDelete&&<button className="ghost-action" style={{color:"#ff6b6b",marginBottom:12}} onClick={()=>{if(confirm("确认删除该岗位？此操作不可恢复。"))onDelete(job.id)}}><Trash2/>删除岗位</button>}{job.sourceUrl&&<a className="job-source-link" href={job.sourceUrl} target="_blank" rel="noreferrer">查看原始招聘页面 <ArrowUpRight/></a>}{isReadonly?<p style={{fontSize:12,color:"rgba(196,199,200,.35)",textAlign:"center",marginTop:16}}>登录后可管理此岗位</p>:<button className="primary" onClick={close}>关闭详情</button>}</div></div>}
+function AddJobDialog({close,save}:{close:()=>void;save:(j:JobRow)=>void}){const [form,setForm]=useState({name:"",company:"",city:"",description:"",skills:"",salary:""});const submit=()=>{if(!form.name.trim())return;save({id:`local-${Date.now()}`,name:form.name,company:form.company||"招聘团队",city:form.city||"不限",description:form.description||"暂无岗位说明",skills:form.skills.split(/[,，、]/).filter(Boolean),salary:form.salary||"面议",type:"社会招聘",score:85,updatedAt:new Date().toISOString()})};return <div className="modal-backdrop"><div className="dialog"><div className="dialog-head"><div><span>CREATE JOB</span><h3>新增招聘岗位</h3></div><button onClick={close} aria-label="关闭"><X/></button></div>{[["岗位名称","name","例如：高级后端工程师"],["所属部门","company","例如：核心技术部"],["工作城市","city","例如：上海"],["薪资范围","salary","例如：30K-45K"],["核心技能","skills","使用逗号分隔"]].map(([label,key,placeholder])=><label className="field" key={key}><span>{label}</span><input value={(form as any)[key]} onChange={e=>setForm({...form,[key]:e.target.value})} placeholder={placeholder}/></label>)}<label className="field"><span>岗位说明</span><textarea value={form.description} onChange={e=>setForm({...form,description:e.target.value})} placeholder="填写岗位职责和候选人要求..."/></label><button className="primary" disabled={!form.name.trim()} onClick={submit}>发布岗位</button></div></div>}
 
-function CandidateDialog({candidates,close,onChange}:{candidates:CandidateRow[];close:()=>void;onChange:()=>void}){const [form,setForm]=useState({name:"",email:"",phone:""});const add=async()=>{await json("/api/hr/candidates",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(form)});setForm({name:"",email:"",phone:""});onChange()};return <div className="modal-backdrop"><div className="dialog large-dialog"><div className="dialog-head"><div><span>CANDIDATE PIPELINE</span><h3>候选人管理</h3></div><button onClick={close}><X/></button></div><div className="inline-form"><input value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="候选人姓名（可留空）"/><input value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} placeholder="手机"/><input value={form.email} onChange={e=>setForm({...form,email:e.target.value})} placeholder="邮箱"/><button onClick={add}><Plus/>添加</button></div><div className="candidate-list">{candidates.map(c=><div key={c.id}><div className="candidate-avatar">{(c.name||"匿").slice(0,1)}</div><span><b>{c.name||"匿名候选人"}</b><small>{c.phone||"未填写手机"} · {c.email||"未填写邮箱"}</small></span><em>{c.stage}</em></div>)}</div></div></div>}
+function CandidateDialog({candidates,close,onChange}:{candidates:CandidateRow[];close:()=>void;onChange:()=>void}){const [form,setForm]=useState({name:"",email:"",phone:""});const add=async()=>{await json("/api/hr/candidates",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(form)});setForm({name:"",email:"",phone:""});onChange()};return <div className="modal-backdrop"><div className="dialog large-dialog"><div className="dialog-head"><div><span>CANDIDATE PIPELINE</span><h3>候选人管理</h3></div><button onClick={close} aria-label="关闭"><X/></button></div><div className="inline-form"><input value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="候选人姓名（可留空）"/><input value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} placeholder="手机"/><input value={form.email} onChange={e=>setForm({...form,email:e.target.value})} placeholder="邮箱"/><button onClick={add}><Plus/>添加</button></div><div className="candidate-list">{candidates.map(c=><div key={c.id}><div className="candidate-avatar">{(c.name||"匿").slice(0,1)}</div><span><b>{c.name||"匿名候选人"}</b><small>{c.phone||"未填写手机"} · {c.email||"未填写邮箱"}</small></span><em>{c.stage}</em></div>)}</div></div></div>}
 function InterviewDialog({candidates,interviews,jobs,close,onChange}:{candidates:CandidateRow[];interviews:InterviewRow[];jobs:JobRow[];close:()=>void;onChange:()=>void}){
   const [form,setForm]=useState({candidateId:candidates[0]?.id||"",jobTitle:jobs[0]?.name||"",scheduledAt:"",interviewer:"",location:"",tags:"",notes:""});
   const [focused,setFocused]=useState(()=>sessionStorage.getItem("talentmatch-focus-entity")||interviews[0]?.id||"");
@@ -1230,10 +1349,10 @@ function InterviewDialog({candidates,interviews,jobs,close,onChange}:{candidates
   const add=async()=>{const c=candidates.find(x=>x.id===form.candidateId);await json("/api/hr/interviews",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form,tags:form.tags.split(/[,，、]/).map(x=>x.trim()).filter(Boolean),candidateName:c?.name||"匿名候选人"})});setForm({...form,scheduledAt:"",tags:"",notes:""});await onChange()};
   const patch=async(id:string,body:Record<string,unknown>)=>{await json(`/api/hr/interviews/${id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});await onChange()};
   const toggleFavorite=async(candidateId:string)=>{const state=await json("/api/hr/state");const active=(state.favorites||[]).includes(candidateId);await json(`/api/hr/favorites/${candidateId}`,{method:active?"DELETE":"PUT"});await onChange()};
-  return <div className="modal-backdrop"><div className="dialog large-dialog interview-workbench"><div className="dialog-head"><div><span>INTERVIEW WORKBENCH</span><h3>面试安排与人才跟进</h3></div><button onClick={close}><X/></button></div>
+  return <div className="modal-backdrop"><div className="dialog large-dialog interview-workbench"><div className="dialog-head"><div><span>INTERVIEW WORKBENCH</span><h3>面试安排与人才跟进</h3></div><button onClick={close} aria-label="关闭"><X/></button></div>
     <div className="interview-form"><label><span>候选人</span><select value={form.candidateId} onChange={e=>setForm({...form,candidateId:e.target.value})}>{candidates.map(c=><option value={c.id} key={c.id}>{c.name||"匿名候选人"}</option>)}</select></label><label><span>目标岗位</span><select value={form.jobTitle} onChange={e=>setForm({...form,jobTitle:e.target.value})}>{jobs.slice(0,30).map(j=><option value={j.name} key={j.id}>{j.name}</option>)}</select></label><label><span>面试时间</span><input type="datetime-local" value={form.scheduledAt} onChange={e=>setForm({...form,scheduledAt:e.target.value})}/></label><label><span>面试官</span><input value={form.interviewer} onChange={e=>setForm({...form,interviewer:e.target.value})} placeholder="姓名或团队"/></label><label><span>地点 / 会议链接</span><input value={form.location} onChange={e=>setForm({...form,location:e.target.value})} placeholder="会议室或在线链接"/></label><label><span>标签</span><input value={form.tags} onChange={e=>setForm({...form,tags:e.target.value})} placeholder="技术面、优先、需复核"/></label><label className="interview-notes"><span>备注</span><input value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})} placeholder="面试重点与联系记录"/></label><button className="primary" disabled={!form.candidateId||!form.scheduledAt} onClick={add}>安排面试</button></div>
     <div className="interview-list">{interviews.map(x=>{const c=candidates.find(row=>row.id===x.candidateId);const active=focused===x.id;return <div key={x.id} className={active?"focused":""} onClick={()=>setFocused(x.id)}><CalendarDays/><span><b>{x.candidateName} · {x.jobTitle}</b><small>{timeText(new Date(x.scheduledAt))} · {x.interviewer||"待分配"}{x.location?` · ${x.location}`:""}</small><span className="interview-tags">{(x.tags||[]).map(tag=><i key={tag}>{tag}</i>)}</span>{active&&<span className="interview-actions"><button onClick={e=>{e.stopPropagation();toggleFavorite(x.candidateId)}}><Star/>关注</button>{c?.phone&&<a href={`tel:${c.phone}`} onClick={e=>e.stopPropagation()}><Phone/>电话</a>}{c?.email&&<a href={`mailto:${c.email}`} onClick={e=>e.stopPropagation()}><Mail/>邮件</a>}<button onClick={e=>{e.stopPropagation();setResumeCandidate(c||null)}}><FileText/>查看简历</button><button onClick={e=>{e.stopPropagation();patch(x.id,{status:x.status==="已完成"?"待进行":"已完成"})}}><CheckCircle2/>{x.status==="已完成"?"恢复待办":"标记完成"}</button></span>}</span><em>{x.status}</em></div>})}</div>
-    {resumeCandidate&&<div className="resume-preview"><div className="dialog-head"><div><span>RESUME</span><h3>{resumeCandidate.name} 的简历</h3></div><button onClick={()=>setResumeCandidate(null)}><X/></button></div><p><Mail/> {resumeCandidate.email||"未填写邮箱"}　<Phone/> {resumeCandidate.phone||"未填写电话"}</p><div className="skill-tags">{(resumeCandidate.skills||[]).map(x=><i key={x}>{x}</i>)}</div><pre>{resumeCandidate.profileText||"暂无完整简历正文，可先通过电话或邮件联系候选人补充。"}</pre></div>}
+    {resumeCandidate&&<div className="resume-preview"><div className="dialog-head"><div><span>RESUME</span><h3>{resumeCandidate.name} 的简历</h3></div><button onClick={()=>setResumeCandidate(null)} aria-label="关闭简历预览"><X/></button></div><p><Mail/> {resumeCandidate.email||"未填写邮箱"}　<Phone/> {resumeCandidate.phone||"未填写电话"}</p><div className="skill-tags">{(resumeCandidate.skills||[]).map(x=><i key={x}>{x}</i>)}</div><pre>{resumeCandidate.profileText||"暂无完整简历正文，可先通过电话或邮件联系候选人补充。"}</pre></div>}
   </div></div>
 }
 
@@ -1251,7 +1370,7 @@ function AssessmentPage({onOpenGraph}:{onOpenGraph?:(name:string)=>void}){
   return <><div className="page-actions"><span><Clock3/>更新时间：{updated}</span><button className="ghost-action spring-hover" onClick={load}><RefreshCw className={loading?"spin":""}/>刷新记录</button></div><section className="stats-grid"><Stat label="已评估候选人" value={items.length} onClick={()=>setCategory("all")} help="查看全部候选人及信息"/><Stat label="优秀匹配" value={items.filter(x=>x.score>=85).length} tone="mint" onClick={()=>setCategory("excellent")} help="查看优秀匹配候选人"/><Stat label="待复核" value={items.filter(x=>x.score<85).length} tone="cyan" onClick={()=>setCategory("review")} help="查看需要复核的候选人"/><Stat label="平均匹配度" value={items.length?`${average}%`:"--"} onClick={()=>setCategory("average")} help="查看每个人的匹配度"/></section><section className="wide-panel"><div className="table-toolbar"><div><h3>候选人评估记录</h3><span>记录来自人岗匹配页面的真实评估结果</span></div></div>{items.length?<div className="assessment-list">{items.map(item=>{const candidate=candidateFor(item);const favorite=Boolean(candidate&&favorites.includes(candidate.id));return <div className="assessment-row" key={item.id}><button className="assessment-main spring-hover" onClick={()=>setSelected(item)}><div className="candidate-avatar">{(item.candidateName||"匿名").slice(0,1)}</div><span><b>{item.candidateName?.trim()||"匿名候选人"}</b><small>{item.jobTitle||"未指定岗位"} · {timeText(new Date(item.createdAt))}</small></span><em className={item.score>=85?"high":"normal"}>{item.score}</em><i>{item.matchLevel}</i><ArrowUpRight/></button><button className={`row-favorite ${favorite?"active":""}`} disabled={!candidate} onClick={()=>toggleFavorite(candidate)} aria-label={`特别关注 ${item.candidateName||"匿名候选人"}`}><Heart fill={favorite?"currentColor":"none"}/></button></div>})}</div>:<div className="empty-records"><UserRound/><h3>还没有候选人评估记录</h3><p>完成人岗匹配评估后，候选人姓名、目标岗位和匹配结果会显示在这里。</p></div>}</section>{selected&&<AssessmentDialog item={selected} close={()=>setSelected(null)}/>}</>
 }
 
-function AssessmentDialog({item,close}:{item:AssessmentRow;close:()=>void}){return <div className="modal-backdrop"><div className="dialog"><div className="dialog-head"><div><span>ASSESSMENT DETAIL</span><h3>{item.candidateName||"匿名候选人"}</h3></div><button onClick={close}><X/></button></div><div className="result-hero"><span>{item.score}</span><div><b>{item.matchLevel}</b><small>{item.jobTitle}</small></div></div><section><h4>技能缺口</h4><div className="skill-tags">{(item.skillGaps||[]).map(x=><i key={x}>{x}</i>)}</div></section><section><h4>匹配亮点</h4>{(item.highlights||[]).map(x=><p className="highlight-line" key={x}><CheckCircle2/>{x}</p>)}</section></div></div>}
+function AssessmentDialog({item,close}:{item:AssessmentRow;close:()=>void}){return <div className="modal-backdrop"><div className="dialog"><div className="dialog-head"><div><span>ASSESSMENT DETAIL</span><h3>{item.candidateName||"匿名候选人"}</h3></div><button onClick={close} aria-label="关闭"><X/></button></div><div className="result-hero"><span>{item.score}</span><div><b>{item.matchLevel}</b><small>{item.jobTitle}</small></div></div><section><h4>技能缺口</h4><div className="skill-tags">{(item.skillGaps||[]).map(x=><i key={x}>{x}</i>)}</div></section><section><h4>匹配亮点</h4>{(item.highlights||[]).map(x=><p className="highlight-line" key={x}><CheckCircle2/>{x}</p>)}</section></div></div>}
 
 function FavoritesPage({onOpenGraph}:{onOpenGraph?:(name:string)=>void}){
   const [items,setItems]=useState<Array<CandidateRow&{latestAssessment?:AssessmentRow|null}>>([]);const [loading,setLoading]=useState(true);

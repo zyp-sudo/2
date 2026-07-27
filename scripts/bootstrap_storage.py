@@ -248,6 +248,9 @@ def load_mysql(
     batch_size: int,
     changed_tables: set[str] | None = None,
 ) -> dict[str, int]:
+    if changed_tables is not None and not changed_tables:
+        print("MySQL data files unchanged; skipped import.")
+        return {}
     url = make_url(mysql_url)
     database = url.database or "job_kg"
     server = pymysql.connect(
@@ -344,14 +347,14 @@ def load_neo4j(
     batch_size: int,
     changed: bool = True,
 ) -> dict[str, int]:
+    if not changed:
+        print("Neo4j graph inputs unchanged; skipped import.")
+        return {"nodes": 0, "edges": 0}
     driver = GraphDatabase.driver(uri, auth=(username, password))
     counts: dict[str, int] = {}
     try:
         driver.verify_connectivity()
         with driver.session(database=database) as session:
-            if not changed:
-                print("Neo4j graph inputs unchanged; skipped import.")
-                return {"nodes": 0, "edges": 0}
             session.run("CREATE CONSTRAINT kg_node_id IF NOT EXISTS FOR (n:KgNode) REQUIRE n.id IS UNIQUE").consume()
             session.run("CREATE CONSTRAINT role_alias_id IF NOT EXISTS FOR (n:RoleAlias) REQUIRE n.id IS UNIQUE").consume()
             session.run("CREATE CONSTRAINT skill_trend_id IF NOT EXISTS FOR (n:SkillTrend) REQUIRE n.id IS UNIQUE").consume()

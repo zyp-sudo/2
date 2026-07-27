@@ -1293,7 +1293,6 @@ nav:not(header nav) button.active::after {
   min-height: 420px;
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.05), 0 2px 6px rgba(15, 23, 42, 0.03);
   overflow: visible;
-  min-height: 420px;
 }
 
 /* ── Header: title group + breakout icon ── */
@@ -5625,14 +5624,22 @@ textarea::placeholder {
    34. RECRUITMENT TRENDS — Matching JobsPage design system
    ============================================================ */
 .trends-page {
+  display: block !important;
   background: var(--ent-bg);
   color: var(--ent-text);
   min-height: calc(100vh - var(--ent-nav-height));
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0 !important;
+  box-sizing: border-box;
 }
 .trends-page__inner {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 0 32px 32px;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0 clamp(24px, 2.5vw, 48px) 32px;
+  box-sizing: border-box;
 }
 
 /* ── Heading (mirrors jobs-page-heading) ── */
@@ -5737,13 +5744,150 @@ textarea::placeholder {
   border: 1px solid rgba(245, 158, 11, .2);
 }
 
-/* ── Summary metrics grid (4 cols matching jobs-overview-metrics) ── */
+/* ── Desktop analysis workspace: primary chart + structured summary rail ── */
+.trends-dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(330px, 380px);
+  gap: 24px;
+  align-items: start;
+  width: 100%;
+}
+.trends-dashboard__main {
+  min-width: 0;
+}
+.trends-dashboard__side {
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  position: sticky;
+  top: calc(var(--ent-nav-height) + 20px);
+}
+.trends-view-bar {
+  min-height: 68px;
+  padding: 12px 16px 12px 20px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  border: 1px solid var(--ent-border);
+  border-radius: var(--ent-radius-md);
+  background: var(--ent-surface);
+  box-shadow: var(--ent-shadow-xs);
+}
+.trends-view-bar > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.trends-view-bar > div > span,
+.trends-side-heading > span {
+  color: var(--ent-text-muted);
+  font: 600 10px/1 "JetBrains Mono", monospace;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.trends-view-bar > div > strong {
+  color: var(--ent-text);
+  font: 700 15px/1.3 "Noto Sans SC", sans-serif;
+}
+.trends-side-heading {
+  padding: 2px 2px 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.trends-side-heading small {
+  color: var(--ent-text-muted);
+  font-size: 11px;
+}
+
+/* ── Summary metrics: deliberate 2 × 2 rail, not one stretched row ── */
 .trends-summary-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 20px;
-  margin: 0 0 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
   padding: 0;
+}
+.trends-summary-grid .job-stat-card {
+  min-height: 156px;
+  padding: 18px 16px 16px !important;
+  cursor: default;
+  box-shadow: var(--ent-shadow-xs) !important;
+}
+.trends-summary-grid .job-stat-card:hover {
+  transform: none !important;
+  box-shadow: var(--ent-shadow-xs) !important;
+}
+.trends-summary-grid .job-stat-card__label {
+  margin-bottom: 12px;
+  font-size: 10px !important;
+}
+.trends-summary-grid .job-stat-card__value {
+  margin-bottom: 9px;
+  font-size: clamp(24px, 2vw, 32px) !important;
+  overflow-wrap: anywhere;
+}
+.trends-summary-grid .job-stat-card__sub {
+  font-size: 11px;
+  line-height: 1.55;
+}
+.trends-role-skill-brief {
+  padding: 20px;
+  display: grid;
+  gap: 16px;
+  border: 1px solid var(--ent-border);
+  border-radius: var(--ent-radius-lg);
+  background: var(--ent-surface);
+  box-shadow: var(--ent-shadow-xs);
+}
+.trends-role-skill-brief header {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--ent-border);
+}
+.trends-role-skill-brief header > span {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--ent-text-muted);
+  font: 600 10px/1 "JetBrains Mono", monospace;
+  letter-spacing: .12em;
+}
+.trends-role-skill-brief h3 {
+  margin: 0;
+  color: var(--ent-text);
+  font: 700 16px/1.45 "Noto Sans SC", sans-serif;
+}
+.trends-role-skill-brief__item {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.trends-role-skill-brief__item > svg {
+  width: 28px;
+  height: 28px;
+  padding: 6px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: #EEF5FF;
+  color: var(--ent-primary);
+}
+.trends-role-skill-brief__item b {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--ent-text);
+  font-size: 12px;
+  font-weight: 650;
+}
+.trends-role-skill-brief__item p {
+  margin: 0;
+  color: var(--ent-text-secondary);
+  font-size: 11px;
+  line-height: 1.65;
 }
 
 /* ── View tabs (mirrors job-tabs pill pattern) ── */
@@ -5761,7 +5905,7 @@ textarea::placeholder {
   overflow-x: auto;
   position: static !important;
   box-shadow: none !important;
-  margin-bottom: 20px;
+  margin: 0;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -5815,12 +5959,16 @@ textarea::placeholder {
 /* ── Workspace ── */
 .trends-workspace {
   position: relative;
+  width: 100%;
 }
 
 /* ── Chart card (white surface matching job-stat-card) ── */
 .trends-chart-card {
   position: relative;
-  padding: 26px;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 650px;
+  padding: 28px;
   border-radius: var(--ent-radius-lg) !important;
   background: var(--ent-surface) !important;
   -webkit-backdrop-filter: none !important;
@@ -5832,12 +5980,52 @@ textarea::placeholder {
 /* ── Toolbar ── */
 .trends-toolbar {
   display: grid;
-  grid-template-columns: 1fr 1fr minmax(200px, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
-  margin-bottom: 22px;
+  margin-bottom: 28px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--ent-border);
+}
+.trends-quality-banner {
+  margin: -8px 0 22px;
+  padding: 11px 13px;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  border: 1px solid #F5D38A;
+  border-radius: var(--ent-radius-sm);
+  background: #FFFAEB;
+  color: #7A4B00;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.trends-quality-banner svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+.trends-empty.trends-empty--explain {
+  max-width: 620px;
+  min-height: 0;
+  margin: 0 auto;
+  padding: 0 32px 20px;
+  justify-content: flex-start;
+  gap: 8px;
+  text-align: center;
+}
+.trends-empty.trends-empty--explain p {
+  margin: 8px 0 4px;
+  color: var(--ent-text);
+  font-size: 17px;
+  font-weight: 700;
+}
+.trends-empty.trends-empty--explain small {
+  max-width: 500px;
+  color: var(--ent-text-secondary);
+  font-size: 13px;
+  line-height: 1.75;
 }
 .trends-toolbar--four {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .trends-toolbar__field {
   margin: 0;
@@ -5859,7 +6047,14 @@ textarea::placeholder {
   font: 14px/1 "Noto Sans SC", sans-serif;
   cursor: pointer;
 }
+.trends-toolbar__field select:disabled,
+.trends-toolbar__pills button:disabled {
+  cursor: wait;
+  opacity: .62;
+  background: #F2F4F7 !important;
+}
 .trends-toolbar__range {
+  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -5956,19 +6151,23 @@ textarea::placeholder {
 
 /* ── Chart canvas (SVG container) ── */
 .trends-canvas {
-  height: 340px;
-  min-height: 340px;
-  padding: 12px 14px 8px 46px;
+  height: clamp(430px, 49vh, 560px);
+  min-height: 430px;
+  padding: 18px 18px 12px 54px;
   position: relative;
   overflow: hidden;
   border: 1px solid var(--ent-border) !important;
   border-radius: var(--ent-radius-md);
-  background: #FAFBFC !important;
+  background-color: #FBFCFE !important;
+  background-image:
+    linear-gradient(to bottom, rgba(152, 162, 179, .12) 1px, transparent 1px),
+    linear-gradient(to right, rgba(152, 162, 179, .07) 1px, transparent 1px) !important;
+  background-size: 100% 25%, 10% 100% !important;
 }
 .trends-canvas svg {
   width: 100%;
   height: 100%;
-  min-height: 300px;
+  min-height: 0;
   overflow: visible;
   filter: none !important;
 }
@@ -5980,7 +6179,7 @@ textarea::placeholder {
 }
 .trends-canvas__axis {
   position: absolute;
-  inset: 14px auto 16px 11px;
+  inset: 20px auto 20px 13px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -5988,15 +6187,14 @@ textarea::placeholder {
   font: 10px "JetBrains Mono", monospace;
 }
 .trends-canvas__timeaxis {
-  margin-top: 10px;
-  padding-left: 46px;
+  margin-top: 12px;
+  padding: 0 18px 0 54px;
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(52px, 1fr);
+  grid-template-columns: repeat(var(--trend-columns, 12), minmax(0, 1fr));
   gap: 0;
-  overflow-x: auto;
+  overflow: hidden;
   color: var(--ent-text-muted);
-  font: 9px "JetBrains Mono", monospace;
+  font: 10px "JetBrains Mono", monospace;
   text-align: center;
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -6042,6 +6240,13 @@ textarea::placeholder {
   margin: 0;
   font: 14px/1.6 "Noto Sans SC", sans-serif;
   color: var(--ent-text-muted);
+}
+.trends-empty small {
+  color: #98A2B3;
+  font: 12px/1.6 "Noto Sans SC", sans-serif;
+}
+.trends-empty--switching {
+  min-height: 390px;
 }
 .trends-spinner {
   width: 32px;
@@ -6128,20 +6333,34 @@ textarea::placeholder {
 /* ════════════════════════════════════════════════════════
    TRENDS RESPONSIVE
    ════════════════════════════════════════════════════════ */
-@media (max-width: 1024px) {
+@media (max-width: 1180px) {
+  .trends-dashboard {
+    grid-template-columns: 1fr;
+  }
+  .trends-dashboard__side {
+    grid-column: 1;
+    position: static;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .trends-side-heading,
   .trends-summary-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .trends-toolbar,
-  .trends-toolbar--four {
-    grid-template-columns: 1fr 1fr;
-  }
-  .trends-chart-card {
-    padding: 20px;
+    grid-column: 1;
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
+  .trends-chart-card {
+    padding: 20px;
+  }
+  .trends-canvas {
+    height: 440px;
+    min-height: 420px;
+  }
+}
+
+@media (max-width: 720px) {
   .trends-page__inner {
     padding: 0 16px 24px;
   }
@@ -6157,21 +6376,30 @@ textarea::placeholder {
     font-size: 14px;
   }
   .trends-summary-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .trends-dashboard__side {
+    display: flex;
+  }
+  .trends-view-bar {
+    align-items: flex-start;
+    flex-direction: column;
   }
   .trends-toolbar,
   .trends-toolbar--four {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .trends-chart-card {
+    min-height: 0;
     padding: 16px;
   }
   .trends-canvas {
-    height: 280px;
-    padding: 10px 10px 6px 38px;
+    height: 380px;
+    min-height: 360px;
+    padding: 12px 12px 8px 42px;
   }
   .trends-canvas__timeaxis {
-    padding-left: 38px;
+    padding: 0 12px 0 42px;
   }
   .trends-chart-header {
     flex-direction: column;
@@ -6179,7 +6407,7 @@ textarea::placeholder {
   }
 }
 
-@media (max-width: 390px) {
+@media (max-width: 520px) {
   .trends-page__inner {
     padding: 0 12px 20px;
   }
@@ -6194,22 +6422,28 @@ textarea::placeholder {
   }
   .trends-chart-card {
     padding: 12px;
-    overflow-x: auto;
   }
   .trends-canvas {
-    height: 240px;
-    padding: 8px 8px 4px 34px;
+    height: 340px;
+    min-height: 320px;
+    padding: 10px 8px 6px 36px;
     min-width: 300px;
   }
   .trends-canvas__timeaxis {
-    padding-left: 34px;
+    padding: 0 8px 0 36px;
     min-width: 300px;
   }
   .trends-toolbar,
   .trends-toolbar--four {
     grid-template-columns: 1fr;
   }
-  .trends-toolbar__pills {
+  .trends-summary-grid {
     grid-template-columns: 1fr;
+  }
+  .trends-summary-grid .job-stat-card {
+    min-height: 132px;
+  }
+  .trends-toolbar__pills {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

@@ -7,7 +7,7 @@ import {
   sendPasswordResetCode,
   resetPassword,
   type AuthUser,
-} from "../auth";
+} from "../../auth";
 
 type AuthMode = "login" | "register" | "forgot-password";
 

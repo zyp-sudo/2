@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { ShieldAlert, Loader2 } from "lucide-react";
-import { getToken, getSavedUser, proxyAuthFetch, type AuthUser } from "../auth";
+import { getToken, getSavedUser, proxyAuthFetch, type AuthUser } from "../../auth";
 
 /**
  * Access level for a page or feature.

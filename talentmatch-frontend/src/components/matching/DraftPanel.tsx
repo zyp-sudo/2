@@ -31,6 +31,7 @@ interface DraftPanelProps {
   onEditTextChange: (text: string) => void;
   onCommitText: (id: string) => void;
   onStartEdit: (id: string, currentText: string) => void;
+  onAddTextBox: () => void;
 }
 
 export default function DraftPanel({
@@ -46,6 +47,7 @@ export default function DraftPanel({
   onEditTextChange,
   onCommitText,
   onStartEdit,
+  onAddTextBox,
 }: DraftPanelProps) {
   const [collapsed, setCollapsed] = useState(() => {
     try {
@@ -108,7 +110,8 @@ export default function DraftPanel({
               <button
                 type="button"
                 className={`match-draft-panel__tool-btn${mode === "select" ? " active" : ""}`}
-                onClick={() => onModeChange("select")}
+                onPointerDown={event=>{event.preventDefault();onModeChange("select")}}
+                onClick={()=>onModeChange("select")}
                 title="选择与移动卡片（默认）"
                 aria-pressed={mode === "select"}
               >
@@ -118,7 +121,8 @@ export default function DraftPanel({
               <button
                 type="button"
                 className={`match-draft-panel__tool-btn${mode === "draw" ? " active" : ""}`}
-                onClick={() => onModeChange("draw")}
+                onPointerDown={event=>{event.preventDefault();onModeChange("draw")}}
+                onClick={()=>onModeChange("draw")}
                 title="画笔"
                 aria-pressed={mode === "draw"}
               >
@@ -128,7 +132,8 @@ export default function DraftPanel({
               <button
                 type="button"
                 className={`match-draft-panel__tool-btn${mode === "text" ? " active" : ""}`}
-                onClick={() => onModeChange("text")}
+                onPointerDown={event=>{event.preventDefault();onModeChange("text")}}
+                onClick={()=>onModeChange("text")}
                 title="文字（点击画布添加）"
                 aria-pressed={mode === "text"}
               >
@@ -138,7 +143,8 @@ export default function DraftPanel({
               <button
                 type="button"
                 className={`match-draft-panel__tool-btn${mode === "erase" ? " active" : ""}`}
-                onClick={() => onModeChange("erase")}
+                onPointerDown={event=>{event.preventDefault();onModeChange("erase")}}
+                onClick={()=>onModeChange("erase")}
                 title="橡皮擦"
                 aria-pressed={mode === "erase"}
               >
@@ -146,6 +152,14 @@ export default function DraftPanel({
                 <span>橡皮</span>
               </button>
             </div>
+            <button
+              type="button"
+              className="match-draft-panel__add-text"
+              onClick={onAddTextBox}
+            >
+              <Type size={15}/>
+              添加文本框
+            </button>
           </div>
 
           {/* ── Color picker ── */}

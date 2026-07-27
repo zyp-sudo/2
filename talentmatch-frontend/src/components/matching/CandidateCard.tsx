@@ -8,8 +8,6 @@ import {
 } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
-  Check,
-  ChevronDown,
   GripHorizontal,
   Loader2,
   Menu,
@@ -17,7 +15,7 @@ import {
   Trash2,
   UserRound,
 } from "lucide-react";
-import type { AssessmentViewModel } from "../types";
+import type { AssessmentViewModel } from "../../types";
 
 /* ================================================================
    CardData — per-candidate card state
@@ -30,6 +28,8 @@ export interface CardData {
   education: string;
   experience: string;
   resumeText: string;
+  rawResumeText?: string;
+  sourceCandidateId?: string;
   targetJobId: string;
   targetJobTitle: string;
   x: number;
@@ -72,9 +72,6 @@ export default function CandidateCard({
   zoom = 1,
 }: CandidateCardProps) {
   const [expanded, setExpanded] = useState(false);
-  const [jobPickerOpen, setJobPickerOpen] = useState(false);
-  const [customJobTitle, setCustomJobTitle] = useState("");
-  const jobPickerRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef({
     active: false,
@@ -85,22 +82,26 @@ export default function CandidateCard({
   });
   const [deleting, setDeleting] = useState(false);
 
-  /* ── Generate resume text from quick-fill fields ── */
-  const generateResume = useCallback(() => {
-    const text = [
+  /* ── Organize quick fields while preserving the original resume ── */
+  const organizeResume = useCallback(() => {
+    const structured = [
       `姓名：${card.name || "未填写"}`,
       `核心技能：${card.skills || "未填写"}`,
       `相关经验：${card.years || "未填写"}年`,
       `学历：${card.education}`,
       `项目/工作经历：${card.experience || "未填写"}`,
     ].join("\n");
-    onUpdate(card.id, { resumeText: text });
+    const original=(card.rawResumeText||card.resumeText).trim();
+    const text=original?`${structured}\n\n原始简历：\n${original}`:structured;
+    onUpdate(card.id, { resumeText: text, rawResumeText: original });
   }, [card, onUpdate]);
 
-  /* ── Drag: pointerdown on header ── */
-  const onHeaderPointerDown = useCallback(
+  /* ── Drag: pointerdown anywhere except interactive controls ── */
+  const onCardPointerDown = useCallback(
     (e: ReactPointerEvent) => {
       if (!cardRef.current) return;
+      const target=e.target as HTMLElement;
+      if(target.closest("button,input,textarea,select,a,label,[contenteditable='true']"))return;
       e.preventDefault();
       // Use the workspace (unscaled) as coordinate reference, not the
       // scaled canvas parent — avoids transform-offset issues.
@@ -223,21 +224,20 @@ export default function CandidateCard({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.85, y: 10 }}
           transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+          onPointerDown={onCardPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
         >
           {/* ── Header bar (drag handle) ── */}
           <div
             className="candidate-card__header"
-            onPointerDown={onHeaderPointerDown}
           >
-            <button
+            <span
               className="candidate-card__grip"
-              aria-label="拖拽移动卡片"
-              tabIndex={-1}
+              aria-hidden="true"
             >
               <GripHorizontal />
-            </button>
+            </span>
 
             <div className="candidate-card__name">
               {card.evaluating ? (
@@ -296,78 +296,52 @@ export default function CandidateCard({
                   {/* ── Per-card job selector ── */}
                   <label className="candidate-card__field">
                     <span>目标岗位</span>
-                    <div className="candidate-card__job-picker" ref={jobPickerRef}>
-                      <div className="candidate-card__job-row">
-                        <button
-                          type="button"
-                          className="candidate-card__job-trigger"
-                          onClick={() => setJobPickerOpen(prev => !prev)}
-                          onBlur={() => setTimeout(() => setJobPickerOpen(false), 150)}
-                          onPointerDown={e => e.stopPropagation()}
-                        >
-                          <span>
-                            {card.targetJobId === "_custom"
-                              ? (card.targetJobTitle || "自定义岗位…")
-                              : (jobOptions.find(j => j.id === card.targetJobId)?.name || "选择岗位…")}
-                          </span>
-                          <ChevronDown size={12} />
-                        </button>
-                        {jobPickerOpen && (
-                          <div className="candidate-card__job-menu">
-                            {jobOptions.map(j => (
-                              <button
-                                key={j.id}
-                                type="button"
-                                className={`candidate-card__job-menu-item${card.targetJobId === j.id ? " active" : ""}`}
-                                onPointerDown={e => e.stopPropagation()}
-                                onClick={() => {
-                                  onUpdate(card.id, { targetJobId: j.id, targetJobTitle: j.name });
-                                  setJobPickerOpen(false);
-                                }}
-                              >
-                                {j.name}
-                                {card.targetJobId === j.id && <Check size={11} />}
-                              </button>
-                            ))}
-                            <div className="candidate-card__job-menu-divider" />
-                            <button
-                              type="button"
-                              className={`candidate-card__job-menu-item${card.targetJobId === "_custom" ? " active" : ""}`}
-                              onPointerDown={e => e.stopPropagation()}
-                              onClick={() => {
-                                onUpdate(card.id, { targetJobId: "_custom", targetJobTitle: "" });
-                                setCustomJobTitle("");
-                                setJobPickerOpen(false);
-                              }}
-                            >
-                              ＋ 自定义岗位…
-                            </button>
-                          </div>
-                        )}
-                      </div>
+                    <div className="candidate-card__job-picker">
+                      <select
+                        className="candidate-card__job-select"
+                        value={jobOptions.some(j=>j.id===card.targetJobId)?card.targetJobId:"_custom"}
+                        onChange={event=>{
+                          const value=event.target.value;
+                          const selected=jobOptions.find(item=>item.id===value);
+                          if(selected){
+                            onUpdate(card.id,{targetJobId:selected.id,targetJobTitle:selected.name});
+                          }else{
+                            onUpdate(card.id,{targetJobId:"_custom",targetJobTitle:""});
+                          }
+                        }}
+                        onPointerDown={e=>e.stopPropagation()}
+                        aria-label="候选人目标岗位"
+                        style={{marginBottom:(card.targetJobId==="_custom"||!jobOptions.some(j=>j.id===card.targetJobId))?6:0}}
+                      >
+                        {jobOptions.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
+                        <option value="_custom">✏️ 自定义岗位…</option>
+                      </select>
                       {(card.targetJobId === "_custom" || (!jobOptions.some(j => j.id === card.targetJobId) && card.targetJobId)) && (
-                        <div className="candidate-card__job-custom">
+                        <div className="candidate-card__job-custom" style={{display:"flex",gap:6,alignItems:"center"}}>
                           <input
-                            value={card.targetJobId === "_custom" ? (card.targetJobTitle || customJobTitle) : card.targetJobTitle}
+                            value={card.targetJobTitle}
                             onChange={e => {
-                              setCustomJobTitle(e.target.value);
                               onUpdate(card.id, { targetJobId: "_custom", targetJobTitle: e.target.value });
                             }}
-                            placeholder="输入岗位名称，如：算法工程师"
+                            placeholder="输入岗位名称，如：前端开发工程师"
                             onPointerDown={e => e.stopPropagation()}
-                            style={{ flex: 1 }}
+                            style={{ flex: 1, minWidth: 0, marginTop: 0 }}
                           />
-                          {onAutoFillJob && card.targetJobId === "_custom" && card.targetJobTitle && card.targetJobTitle.length >= 2 && (
+                          {onAutoFillJob && card.targetJobTitle && card.targetJobTitle.length >= 2 && (
                             <button
+                              type="button"
                               className="candidate-card__autofill-btn"
                               onClick={async (e) => {
                                 e.stopPropagation();
+                                e.preventDefault();
                                 const result = await onAutoFillJob(card.targetJobTitle);
-                                if (result?.id) {
+                                if (result?.id && result.id !== "_custom") {
                                   onUpdate(card.id, { targetJobId: result.id, targetJobTitle: result.name });
                                 }
                               }}
+                              onPointerDown={e => e.stopPropagation()}
                               title="AI 自动补全岗位信息"
+                              style={{flex:"none",border:"1px solid #EFF6FF",borderRadius:8,background:"#EFF6FF",color:"#075ECC",cursor:"pointer",padding:"6px 10px"}}
                             ><Sparkles size={12}/></button>
                           )}
                         </div>
@@ -433,39 +407,37 @@ export default function CandidateCard({
                       onChange={(e) =>
                         onUpdate(card.id, { resumeText: e.target.value })
                       }
-                      placeholder="粘贴完整简历，或点击上方「生成评估内容」从快捷字段生成…"
+                      placeholder="粘贴完整简历，或点击下方「整理」生成结构化评估内容…"
                       rows={5}
                       onPointerDown={(e) => e.stopPropagation()}
                     />
                   </label>
                 </div>
 
-                <div className="candidate-card__actions">
-                  <button
-                    className="candidate-card__generate"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      generateResume();
-                    }}
-                  >
-                    <Sparkles />
-                    生成评估内容
-                  </button>
-                  <button
-                    className="candidate-card__delete"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDelete();
-                    }}
-                  >
-                    <Trash2 />
-                  </button>
+                  {/* ── Card actions inside expanded body ── */}
+                  <div className="candidate-card__actions" style={{display:"flex",gap:8,paddingTop:4}}>
+                    <button
+                      className="candidate-card__generate"
+                      onClick={(e)=>{e.stopPropagation();organizeResume()}}
+                      title="按姓名、技能、经验和学历整理评估内容"
+                      aria-label="整理评估内容"
+                    >
+                      <Sparkles/> 整理
+                    </button>
+                    <button
+                      className="candidate-card__delete"
+                      onClick={(e)=>{e.stopPropagation();handleDelete()}}
+                      aria-label="删除候选人卡片"
+                      title="删除候选人卡片"
+                    >
+                      <Trash2/>
+                    </button>
                 </div>
               </motion.div>
             )}
           </AnimatePresence>
 
-          {/* ── Footer: evaluate button ── */}
+          {/* ── Footer: evaluate button, always visible ── */}
           <div className="candidate-card__footer">
             {/* quick summary when collapsed */}
             {!expanded && hasContent && (
@@ -482,6 +454,7 @@ export default function CandidateCard({
                 onEvaluate(card.id);
               }}
               disabled={card.evaluating || card.resumeText.length < 30}
+              aria-label="智能评估候选人"
             >
               {card.evaluating ? (
                 <>

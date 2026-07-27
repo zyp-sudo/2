@@ -119,12 +119,24 @@ export default function MatchWhiteboard({
     return () => observer.disconnect();
   }, [drawSnapshot]);
 
-  /* ── Reset stroke when mode changes ── */
+  /* ── Reset stroke when mode changes: save in-progress drawing first ── */
   useEffect(() => {
-    drawingRef.current = false;
+    if (drawingRef.current) {
+      drawingRef.current = false;
+      const canvas = canvasRef.current;
+      const context = canvas?.getContext("2d");
+      context?.closePath();
+      if (context) context.globalCompositeOperation = "source-over";
+      if (canvas) {
+        const drawing = canvas.toDataURL("image/png");
+        latestDrawingRef.current = drawing;
+        onSave({ drawing, texts });
+      }
+    }
     const canvas = canvasRef.current;
     const context = canvas?.getContext("2d");
     if (context) context.globalCompositeOperation = "source-over";
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
 
   /* ── Restore saved drawing ── */
@@ -155,6 +167,7 @@ export default function MatchWhiteboard({
   const onPointerDown = useCallback(
     (event: ReactPointerEvent<HTMLCanvasElement>) => {
       if (mode === "text") {
+        event.preventDefault();
         const position = getCanvasPosition(event);
         onAddText(position.x, position.y, penColor);
         return;
@@ -269,7 +282,7 @@ export default function MatchWhiteboard({
 
       {/* ── Inline text input (when editing on canvas) ── */}
       {editingId && (
-        <input
+        <textarea
           autoFocus
           className="match-whiteboard__text-input"
           style={{
@@ -281,9 +294,11 @@ export default function MatchWhiteboard({
           onChange={(event) => onEditTextChange(event.target.value)}
           onBlur={() => onCommitText(editingId)}
           onKeyDown={(event) => {
-            if (event.key === "Enter") onCommitText(editingId);
+            if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) onCommitText(editingId);
+            if (event.key === "Escape") onCommitText(editingId);
           }}
-          placeholder="输入文字，回车完成"
+          rows={2}
+          placeholder="输入批注，Ctrl+Enter 完成"
           onPointerDown={(event) => event.stopPropagation()}
         />
       )}

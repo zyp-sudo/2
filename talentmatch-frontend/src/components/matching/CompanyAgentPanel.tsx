@@ -9,13 +9,13 @@ import {
   Sparkles,
   XCircle,
 } from "lucide-react";
-import type { CompanyAgentHealth, CompanyAgentResult } from "../types";
+import type { CompanyAgentHealth, CompanyAgentResult } from "../../types";
 import {
   evaluateWithAgent,
   fetchAgentHealth,
   type EvaluateResult,
   type HealthCheckResult,
-} from "../utils/companyAgent";
+} from "../../utils/companyAgent";
 
 /* ── Props ─────────────────────────────────────────────────────────── */
 

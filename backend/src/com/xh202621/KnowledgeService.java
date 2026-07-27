@@ -357,26 +357,34 @@ public class KnowledgeService {
             }
             // Composite: evidence * sqrt(months) — evidence counts more than months
             record SkillScore(String skill, int evidence, int months, int demand) {}
+            List<SkillScore> allScored = new ArrayList<>();
             List<SkillScore> scored = new ArrayList<>();
             for (String skill : skillTotalEvidence.keySet()) {
                 int ev = skillTotalEvidence.getOrDefault(skill, 0);
                 int mths = skillMonths.getOrDefault(skill, Set.of()).size();
                 int dm = skillTotalDemand.getOrDefault(skill, 0);
+                SkillScore skillScore = new SkillScore(skill, ev, mths, dm);
+                allScored.add(skillScore);
                 // Gate: at least MIN_EVIDENCE_JOBS evidence AND MIN_SKILL_MONTHS months
                 if (ev >= MIN_EVIDENCE_JOBS && mths >= MIN_SKILL_MONTHS) {
-                    scored.add(new SkillScore(skill, ev, mths, dm));
+                    scored.add(skillScore);
                 }
             }
-            scored.sort((a, b) -> {
+            Comparator<SkillScore> skillComparator = (a, b) -> {
                 // Primary: evidence count; secondary: months; tiebreak: demand
                 int cmp = Integer.compare(b.evidence(), a.evidence());
                 if (cmp != 0) return cmp;
                 cmp = Integer.compare(b.months(), a.months());
                 if (cmp != 0) return cmp;
                 return Integer.compare(b.demand(), a.demand());
-            });
-            Set<String> topSkills = scored.stream()
-                    .limit(MAX_SKILLS_PER_ROLE)
+            };
+            scored.sort(skillComparator);
+            allScored.sort(skillComparator);
+            boolean lowEvidenceFallback = scored.isEmpty() && !allScored.isEmpty();
+            List<SkillScore> displaySkills = lowEvidenceFallback ? allScored : scored;
+            int displaySkillLimit = lowEvidenceFallback ? 8 : MAX_SKILLS_PER_ROLE;
+            Set<String> topSkills = displaySkills.stream()
+                    .limit(displaySkillLimit)
                     .map(SkillScore::skill)
                     .collect(LinkedHashSet::new, LinkedHashSet::add, LinkedHashSet::addAll);
 
@@ -418,6 +426,10 @@ public class KnowledgeService {
                     "servedAt", servedAt,
                     "datasetVersion", cachedDatasetVersion,
                     "dataSource", "kg/skill_trends.csv",
+                    "qualityLevel", lowEvidenceFallback ? "limited" : "standard",
+                    "qualityNote", lowEvidenceFallback
+                            ? "当前岗位样本较少，展示的是已有真实技能证据，未达到常规趋势筛选门槛，仅供招聘方向参考。"
+                            : "",
                     "isEmpty", false
             );
         }
