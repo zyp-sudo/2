@@ -7,6 +7,7 @@ import InterviewEditor from "../components/interviews/InterviewEditor";
 import InterviewDetail from "../components/interviews/InterviewDetail";
 import InterviewFiltersBar from "../components/interviews/InterviewFilters";
 import { authFetch } from "../auth";
+import SplitText from "../components/ui/SplitText";
 import { Plus, RefreshCw, CalendarDays, Clock3, CheckCircle2, XCircle, Pin, AlertCircle, Star, LayoutList, Kanban, Columns3 } from "lucide-react";
 
 interface Props {
@@ -256,9 +257,9 @@ export default function InterviewManagement({ isLoggedIn, onNavigate }: Props) {
       {/* ── Page header ── */}
       <div className="page-heading">
         <div>
-          <span className="slide-in-left" style={{ "--i": 0 } as React.CSSProperties}>INTERVIEW MANAGEMENT</span>
-          <h2 className="slide-in-left" style={{ "--i": 1 } as React.CSSProperties}>面试管理</h2>
-          <p className="slide-in-left" style={{ "--i": 2 } as React.CSSProperties}>集中管理面试安排、候选人跟进、面试状态与标签，支持日历、列表和看板视图。</p>
+          <SplitText text="INTERVIEW MANAGEMENT" tag="span" splitType="chars" delay={35} duration={0.8} ease="power3.out" from={{opacity:0,y:24}} to={{opacity:1,y:0}} />
+          <SplitText text="面试管理" tag="h2" splitType="chars" delay={45} duration={0.9} ease="power3.out" from={{opacity:0,y:36,scale:.94}} to={{opacity:1,y:0,scale:1}} />
+          <SplitText text="集中管理面试安排、候选人跟进、面试状态与标签，支持日历、列表和看板视图。" tag="p" splitType="words" delay={60} duration={0.7} ease="power3.out" from={{opacity:0,y:20}} to={{opacity:1,y:0}} />
         </div>
         <div className="page-actions">
           <button className="ghost-action spring-hover" onClick={load} disabled={loading}>

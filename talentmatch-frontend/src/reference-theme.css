@@ -178,7 +178,6 @@ body {
 .page-actions,
 .workspace-shortcuts > *,
 .job-card-grid > *,
-.candidate-detail-grid > *,
 .favorite-grid > *,
 .about-grid > *,
 .assessment-list > *,
@@ -2072,6 +2071,49 @@ nav:not(header nav) button.active::after {
   border-color: #CDD5E0 !important;
 }
 
+/* Stat card label tones */
+.stat-card__label {
+  display: block;
+  font-size: 13px;
+  color: var(--ent-text-muted);
+}
+.stat-card__label--dark {
+  color: #101828 !important;
+  font-weight: 600 !important;
+}
+.stat-card__label--blue {
+  color: #075ECC !important;
+  font-weight: 700 !important;
+}
+
+/* Stat card value row — centre value + unit */
+.stat-card__value-wrap {
+  margin-top: 8px;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+}
+.stat-card__value-wrap b {
+  display: inline-flex;
+  align-items: baseline;
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.stat-card__unit {
+  font-size: 18px;
+  font-weight: 600;
+  color: inherit;
+  margin-left: 2px;
+}
+.stat-card__help {
+  display: block;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--ent-text-muted);
+}
+
 .wide-panel {
   padding: 24px;
 }
@@ -2222,6 +2264,30 @@ nav:not(header nav) button.active::after {
   color: var(--ent-text-muted) !important;
   line-height: 1.7;
 }
+
+/* SplitText in page-heading: prevent the monospace span/h2/p rules from
+   leaking into SplitText inner characters; everything inherits from tag. */
+.page-heading .split-parent { overflow: visible; }
+.page-heading h2.split-parent { display: inline !important; }
+.page-heading h2 .split-char,
+.page-heading h2 .split-word { font: inherit !important; letter-spacing: inherit; color: inherit !important; }
+.page-heading p .split-char,
+.page-heading p .split-word { font: inherit; letter-spacing: inherit; }
+.page-heading span .split-char,
+.page-heading span .split-word { font: inherit !important; letter-spacing: inherit; color: inherit !important; }
+
+/* ── Assessment page heading overrides ── */
+.page-heading__eyebrow.split-parent,
+.page-heading__eyebrow.split-parent .split-char { color: #075ECC !important; }
+.page-heading__title.split-parent .split-char,
+.page-heading__title.split-parent .split-word { font: 850 clamp(30px, 3.5vw, 42px)/1.15 "Noto Sans SC", sans-serif !important; color: #101828 !important; }
+
+/* ── Interview page heading overrides ── */
+.iv-management .page-heading span .split-char,
+.iv-management .page-heading span .split-word { color: #075ECC !important; }
+.iv-management .page-heading h2.split-parent { text-align: left !important; }
+.iv-management .page-heading h2 .split-char,
+.iv-management .page-heading h2 .split-word { font: 850 clamp(38px, 4vw, 52px)/1.15 "Noto Sans SC", sans-serif !important; color: #101828 !important; }
 
 /* ── Page actions ── */
 .page-actions {
@@ -2580,10 +2646,16 @@ textarea::placeholder {
   color: var(--ent-success) !important;
 }
 .assessment-main > i {
-  color: var(--ent-text-muted) !important;
+  color: #DC2626 !important;
   font-size: 12px;
   font-style: normal;
+  font-weight: 600;
 }
+
+/* ── Candidate detail card info highlights ── */
+.candidate-info .candidate-info__match b { color: #DC2626 !important; font-weight: 700; }
+.candidate-info b.candidate-info__highlight { color: #DC2626 !important; font-weight: 700; }
+.candidate-info b.candidate-info__pending { color: #F97316 !important; font-weight: 600; }
 
 .row-favorite {
   width: 32px;
@@ -4363,6 +4435,15 @@ textarea::placeholder {
   backdrop-filter: none !important;
   box-shadow: var(--ent-shadow-xs) !important;
   border-radius: var(--ent-radius-lg);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.candidate-detail-grid article:hover {
+  transform: translateY(-4px) !important;
+  box-shadow: 0 22px 50px rgba(7, 94, 204, 0.06) !important;
 }
 
 .candidate-card-head > em,
@@ -4386,6 +4467,9 @@ textarea::placeholder {
   background: var(--ent-surface) !important;
   color: var(--ent-text-muted) !important;
 }
+.candidate-card-actions button:first-child { color: #DC2626 !important; border-color: rgba(220,38,38,0.25) !important; }
+.candidate-card-actions button:first-child:hover { color: #DC2626 !important; border-color: #DC2626 !important; background: #FEF2F2 !important; }
+.candidate-card-actions button:first-child.active { color: #DC2626 !important; border-color: #DC2626 !important; background: #FEF2F2 !important; }
 .candidate-card-actions button:hover,
 .candidate-card-actions button.active {
   color: var(--ent-primary) !important;

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -64,7 +64,7 @@ class AuditRecord(BaseModel):
     """Immutable audit trail entry written to rag_audit.jsonl."""
 
     audit_id: str
-    timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+    timestamp: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
     mode: str = "offline"
     request_summary: dict[str, Any] = Field(default_factory=dict)
     sources_used: list[str] = Field(default_factory=list)

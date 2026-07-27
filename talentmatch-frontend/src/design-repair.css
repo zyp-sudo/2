@@ -2289,9 +2289,8 @@ nav {
 .workspace-shortcuts > :nth-child(2) { --wi: 1; }
 .workspace-shortcuts > :nth-child(3) { --wi: 2; }
 
-/* ── job-card-grid / candidate-detail-grid / favorite-grid 子元素错层 ── */
+/* ── job-card-grid / favorite-grid / about-grid / assessment-list 子元素错层 ── */
 .job-card-grid > *,
-.candidate-detail-grid > *,
 .favorite-grid > *,
 .about-grid > *,
 .assessment-list > * {
@@ -2299,6 +2298,12 @@ nav {
   transform: translateX(60px);
   animation: slideInRight 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   animation-delay: calc(0.30s + 0.06s * var(--ci, 0));
+}
+/* candidate-detail-grid uses opacity-only fadeIn to keep hover transform smooth */
+.candidate-detail-grid > * {
+  opacity: 0;
+  animation: fadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation-delay: calc(0.30s + 0.08s * var(--ci, 0));
 }
 .job-card-grid > :nth-child(1),
 .candidate-detail-grid > :nth-child(1),
