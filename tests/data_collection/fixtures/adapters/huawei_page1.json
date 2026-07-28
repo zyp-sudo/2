@@ -1,0 +1,49 @@
+{
+  "result": [
+    {
+      "positionReqCode": "fixture-hw-001",
+      "advertisementCode": "",
+      "jobId": "HW001",
+      "jobname": "5G Algorithm Engineer",
+      "nameCn": "",
+      "externalJobName": "",
+      "jobFamilyName": "R&D",
+      "categoryName": "",
+      "jobArea": "Shanghai/Pudong",
+      "jobAddress": "",
+      "jobType": "full_time",
+      "workYear": "3-5",
+      "releaseDate": "2026-07-12",
+      "creationDate": "2026-07-01",
+      "mainBusiness": "Design and optimize 5G communication algorithms for base station products.",
+      "jobRequire": "Master degree in EE/CS. Experience with wireless communication protocols and MATLAB.",
+      "deptName": "Wireless Network",
+      "dataSource": "1"
+    },
+    {
+      "positionReqCode": "",
+      "advertisementCode": "fixture-hw-002",
+      "jobId": "HW002",
+      "jobname": "",
+      "nameCn": "Cloud Platform Architect",
+      "externalJobName": "",
+      "jobFamilyName": "",
+      "categoryName": "Cloud",
+      "jobArea": "",
+      "jobAddress": "Shenzhen; Guangdong",
+      "jobType": "",
+      "workYear": "",
+      "releaseDate": "",
+      "creationDate": "2026-06-20",
+      "mainBusiness": "",
+      "jobRequire": "Architect Huawei Cloud solutions. Experience with Kubernetes and OpenStack.",
+      "deptName": "",
+      "dataSource": "2"
+    }
+  ],
+  "pageVO": {
+    "totalPages": 1,
+    "pageSize": 100,
+    "pageNo": 1
+  }
+}

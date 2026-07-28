@@ -1,0 +1,98 @@
+{
+  "generated_at": "2026-07-27T17:25:53+08:00",
+  "input_files": [
+    "data\\collected_jobs.csv",
+    "data\\collected_job_skills.csv",
+    "data\\source_registry.csv"
+  ],
+  "output_files": [
+    "data\\etl\\unified_jobs.csv",
+    "data\\etl\\unified_job_skills.csv",
+    "data\\etl\\data_quality_report.csv",
+    "data\\etl\\job_candidate_scores.csv",
+    "data\\benchmarks\\field_coverage_report.json"
+  ],
+  "unified_job_records": 546,
+  "unified_skill_records": 1604,
+  "candidate_score_records": 1092,
+  "registered_sources": 17,
+  "registered_source_types": [
+    "ats_public_api",
+    "local_file_import",
+    "official_enterprise_api",
+    "official_enterprise_site",
+    "public_employment_service",
+    "public_job_board_api",
+    "remote_job_board_api"
+  ],
+  "active_sources": [
+    "baidu_careers",
+    "huawei_careers",
+    "meituan_careers",
+    "tencent_careers"
+  ],
+  "active_source_types": [
+    "official_enterprise_api",
+    "official_enterprise_site"
+  ],
+  "category_counts": {
+    "data_engineering": 67,
+    "ai_algorithm": 109,
+    "product_operation": 182,
+    "cloud_infra": 17,
+    "other": 90,
+    "frontend_client": 30,
+    "backend_engineering": 15,
+    "testing_quality": 6,
+    "design": 20,
+    "security": 10
+  },
+  "searchable_field_coverage": {
+    "education": {
+      "non_null": 334,
+      "total": 546,
+      "method": "explicit requirement-text extraction"
+    },
+    "salary": {
+      "non_null": 0,
+      "total": 546,
+      "method": "explicit RMB monthly/annual range extraction; normalized to monthly RMB"
+    }
+  },
+  "quality_rules": {
+    "base_score": 100,
+    "penalties": {
+      "missing_title": 25,
+      "missing_source_url": 15,
+      "missing_collected_at": 15,
+      "missing_published_at": 10,
+      "missing_city": 5,
+      "missing_company": 5,
+      "missing_origin_record_id": 5,
+      "short_responsibility": 12,
+      "short_requirement": 12,
+      "no_skill_hit": 10,
+      "duplicate_content": 20,
+      "unknown_source": 10
+    },
+    "levels": {
+      "A": ">=85",
+      "B": "70-84",
+      "C": "55-69",
+      "D": "<55"
+    }
+  },
+  "application_scoring": {
+    "input_candidates": "data\\resume_samples.csv",
+    "optional_outcomes": "data\\application_outcomes.csv",
+    "output": "data\\etl\\job_candidate_scores.csv",
+    "features": [
+      "skill_match_rate",
+      "dimension_match_rate",
+      "experience_match_score",
+      "education_match_score",
+      "job_quality_score"
+    ],
+    "formula": "relative ability = 45% skill + 20% dimension + 20% experience + 10% education + 5% data quality; success probability = sigmoid(relative ability)"
+  }
+}

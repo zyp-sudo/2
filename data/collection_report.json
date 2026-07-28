@@ -1,0 +1,43 @@
+{
+  "generated_at": "2026-07-27T17:25:53+08:00",
+  "target": 1000,
+  "write_mode": "merge",
+  "existing_records_before_run": 250,
+  "new_records_this_run": 546,
+  "actual_records": 546,
+  "actual_skill_records": 1602,
+  "active_sources": [
+    "Baidu Careers",
+    "Huawei Careers",
+    "Meituan Careers",
+    "Tencent Careers"
+  ],
+  "active_source_count": 4,
+  "active_source_types": [
+    "official_enterprise_api",
+    "official_enterprise_site"
+  ],
+  "active_source_type_count": 2,
+  "source_counts": {
+    "Tencent Careers": 250,
+    "Huawei Careers": 36,
+    "Baidu Careers": 10,
+    "Meituan Careers": 250
+  },
+  "region_counts": {
+    "china": 546,
+    "foreign": 0
+  },
+  "gap": 454,
+  "target_met": false,
+  "source_errors": [],
+  "outputs": {
+    "jobs": "data\\collected_jobs.csv",
+    "china_jobs": "data\\china_jobs.csv",
+    "foreign_jobs": "data\\foreign_jobs.csv",
+    "skills": "data\\collected_job_skills.csv",
+    "sources": "data\\collected_sources.csv",
+    "etl_manifest": "data/etl/etl_manifest.json"
+  },
+  "note": "The pipeline never duplicates postings just to hit 100k. If target_met is false, add more lawful source adapters or CSV imports under data/imports/."
+}

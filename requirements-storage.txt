@@ -1,0 +1,2 @@
+# Backward-compatible alias retained for existing scripts and documentation.
+-r requirements.txt

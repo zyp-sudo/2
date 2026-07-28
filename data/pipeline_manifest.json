@@ -1,0 +1,48 @@
+{
+  "generated_at": "2026-07-15T19:11:31+08:00",
+  "status": "ok",
+  "steps": [
+    {
+      "name": "etl",
+      "command": "C:\\Users\\周羿澎\\AppData\\Local\\Programs\\Python\\Python312\\python.exe scripts/etl_unify_jobs.py",
+      "returncode": 0,
+      "stdout_tail": "s\": 69291,\n  \"candidate_score_records\": 50000,\n  \"registered_sources\": 17,\n  \"registered_source_types\": [\n    \"ats_public_api\",\n    \"local_file_import\",\n    \"official_enterprise_api\",\n    \"official_enterprise_site\",\n    \"public_employment_service\",\n    \"public_job_board_api\",\n    \"remote_job_board_api\"\n  ],\n  \"active_sources\": [\n    \"baidu_careers\",\n    \"huawei_careers\",\n    \"jobonline_public_employment_service\",\n    \"meituan_careers\",\n    \"national_college_student_employment_service\",\n    \"tencent_careers\"\n  ],\n  \"active_source_types\": [\n    \"official_enterprise_api\",\n    \"official_enterprise_site\",\n    \"public_employment_service\"\n  ],\n  \"category_counts\": {\n    \"ai_algorithm\": 1870,\n    \"frontend_client\": 333,\n    \"data_engineering\": 954,\n    \"product_operation\": 2775,\n    \"cloud_infra\": 423,\n    \"testing_quality\": 1049,\n    \"design\": 1553,\n    \"other\": 260,\n    \"backend_engineering\": 45134,\n    \"security\": 759\n  },\n  \"quality_rules\": {\n    \"base_score\": 100,\n    \"penalties\": {\n      \"missing_title\": 25,\n      \"missing_source_url\": 15,\n      \"missing_collected_at\": 15,\n      \"missing_published_at\": 10,\n      \"missing_city\": 5,\n      \"missing_company\": 5,\n      \"missing_origin_record_id\": 5,\n      \"short_responsibility\": 12,\n      \"short_requirement\": 12,\n      \"no_skill_hit\": 10,\n      \"duplicate_content\": 20,\n      \"unknown_source\": 10\n    },\n    \"levels\": {\n      \"A\": \">=85\",\n      \"B\": \"70-84\",\n      \"C\": \"55-69\",\n      \"D\": \"<55\"\n    }\n  },\n  \"application_scoring\": {\n    \"input_candidates\": \"data\\\\resume_samples.csv\",\n    \"optional_outcomes\": \"data\\\\application_outcomes.csv\",\n    \"output\": \"data\\\\etl\\\\job_candidate_scores.csv\",\n    \"features\": [\n      \"skill_match_rate\",\n      \"dimension_match_rate\",\n      \"experience_match_score\",\n      \"education_match_score\",\n      \"job_quality_score\"\n    ],\n    \"formula\": \"relative ability = 45% skill + 20% dimension + 20% experience + 10% education + 5% data quality; success probability = sigmoid(relative ability)\"\n  }\n}\n",
+      "stderr_tail": ""
+    },
+    {
+      "name": "knowledge_graph",
+      "command": "C:\\Users\\周羿澎\\AppData\\Local\\Programs\\Python\\Python312\\python.exe scripts/build_knowledge_graph.py",
+      "returncode": 0,
+      "stdout_tail": "{\n  \"generated_at\": \"2026-07-15T19:11:25+08:00\",\n  \"input\": \"data\\\\etl\\\\unified_jobs.csv\",\n  \"outputs\": [\n    \"data\\\\kg\\\\nodes.csv\",\n    \"data\\\\kg\\\\edges.csv\",\n    \"data\\\\kg\\\\role_aliases.csv\",\n    \"data\\\\kg\\\\skill_trends.csv\",\n    \"data\\\\kg\\\\graph_versions.csv\"\n  ],\n  \"job_records_read\": 55110,\n  \"nodes\": 907,\n  \"edges\": 1806,\n  \"role_aliases\": 34094,\n  \"trend_rows\": 2934,\n  \"versions\": 22,\n  \"entity_disambiguation\": [\n    \"Normalize role titles by removing seniority/recruitment modifiers.\",\n    \"Map aliases such as Java开发、Java工程师、后端开发 into canonical role nodes.\",\n    \"Keep data/kg/role_aliases.csv as auditable evidence for role merging.\"\n  ],\n  \"relationship_inference\": [\n    \"Infer role -> skill requires edges from extracted skill mentions.\",\n    \"Infer skill -> capability belongs_to edges from skill taxonomy.\",\n    \"Infer capability -> parent capability part_of edges from hierarchy rules.\"\n  ],\n  \"temporal_model\": [\n    \"Use monthly period from published_at, falling back to collected_at.\",\n    \"Write graph_versions.csv for versioned graph snapshots.\",\n    \"Write skill_trends.csv for queries like demand in the past N months.\"\n  ]\n}\n",
+      "stderr_tail": ""
+    },
+    {
+      "name": "architecture_exports",
+      "command": "C:\\Users\\周羿澎\\AppData\\Local\\Programs\\Python\\Python312\\python.exe scripts/export_architecture_artifacts.py",
+      "returncode": 0,
+      "stdout_tail": "{\n  \"generated_at\": \"2026-07-15T19:11:29+08:00\",\n  \"inputs\": {\n    \"unified_jobs\": \"data/etl/unified_jobs.csv\",\n    \"unified_skills\": \"data/etl/unified_job_skills.csv\",\n    \"kg_nodes\": \"data/kg/nodes.csv\",\n    \"kg_edges\": \"data/kg/edges.csv\",\n    \"skill_trends\": \"data/kg/skill_trends.csv\",\n    \"quality_report\": \"data/etl/data_quality_report.csv\"\n  },\n  \"counts\": {\n    \"jobs\": 55110,\n    \"skill_evidence\": 69291,\n    \"kg_nodes\": 907,\n    \"kg_edges\": 1806,\n    \"skill_trends\": 2934,\n    \"quality_sources\": 6\n  },\n  \"outputs\": {\n    \"mysql_schema\": \"data/warehouse/mysql_schema.sql\",\n    \"mysql_load\": \"data/warehouse/mysql_load.sql\",\n    \"elasticsearch_ndjson\": \"data/warehouse/elasticsearch_jobs.ndjson\",\n    \"chroma_documents\": \"data/warehouse/chroma_documents.jsonl\",\n    \"neo4j_cypher\": \"data/warehouse/neo4j_import.cypher\"\n  },\n  \"notes\": [\n    \"CSV remains the local source of truth for the prototype.\",\n    \"MySQL, Elasticsearch, Neo4j and ChromaDB artifacts are generated for production migration.\",\n    \"Neo4j import uses a generic KG_RELATION type and stores the semantic relation in r.type.\"\n  ]\n}\n",
+      "stderr_tail": ""
+    },
+    {
+      "name": "deepseek_extraction",
+      "command": "C:\\Users\\周羿澎\\AppData\\Local\\Programs\\Python\\Python312\\python.exe scripts/deepseek_extract.py",
+      "returncode": 0,
+      "stdout_tail": "{\n  \"generated_at\": \"2026-07-15T19:11:30+08:00\",\n  \"mode\": \"dry_run\",\n  \"model\": \"rule_based\",\n  \"input\": \"data/etl/unified_jobs.csv\",\n  \"output\": \"data/ai/deepseek_extractions.jsonl\",\n  \"requested_records\": 30,\n  \"success\": 30,\n  \"failed\": 0,\n  \"notes\": [\n    \"Set DEEPSEEK_API_KEY to call the real DeepSeek API.\",\n    \"Without a key the script writes deterministic dry-run JSON so the pipeline remains runnable.\"\n  ]\n}\n",
+      "stderr_tail": ""
+    },
+    {
+      "name": "local_resume_parse",
+      "command": "C:\\Users\\周羿澎\\AppData\\Local\\Programs\\Python\\Python312\\python.exe scripts/parse_resume_local.py",
+      "returncode": 0,
+      "stdout_tail": "{\n  \"generated_at\": \"2026-07-15T19:11:31+08:00\",\n  \"mode\": \"local_only\",\n  \"input_count\": 2,\n  \"parsed_count\": 2,\n  \"output\": \"data/resumes/parsed_resumes.jsonl\",\n  \"ocr_engines\": {\n    \"paddleocr_importable\": false,\n    \"tesseract_cli\": false,\n    \"pdftotext_cli\": false\n  },\n  \"notes\": [\n    \"No resume content is sent to any remote API.\",\n    \"Text PDF and DOCX are parsed locally.\",\n    \"Images use local PaddleOCR first, then local Tesseract if installed.\"\n  ]\n}\n",
+      "stderr_tail": ""
+    }
+  ],
+  "outputs": [
+    "data/etl/unified_jobs.csv",
+    "data/kg/nodes.csv",
+    "data/warehouse/architecture_manifest.json",
+    "data/ai/deepseek_extractions.jsonl",
+    "data/resumes/parsed_resumes.jsonl"
+  ]
+}

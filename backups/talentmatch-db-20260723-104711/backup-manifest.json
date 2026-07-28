@@ -1,0 +1,35 @@
+{
+  "created_at": "2026-07-23T10:47:11+08:00",
+  "workspace": "F:\\20260706\\talentmatch-two",
+  "mysql": {
+    "image": "mysql:8.4",
+    "container": "xh-job-mysql",
+    "compose_project": "talentmatch-two",
+    "database": "job_kg",
+    "tables": 12,
+    "approximate_size_mb": 13.77,
+    "backup_file": "mysql-job_kg.sql",
+    "backup_bytes": 7929921,
+    "sha256": "2035B548AABFB3E11DA4DC5211DA3F7A57E1ABFD24942E4B8C0059F1749AAA15",
+    "verification": "mysqldump completed successfully"
+  },
+  "neo4j": {
+    "image": "neo4j:5.26-community",
+    "container": "xh-job-neo4j",
+    "compose_project": "talentmatch",
+    "compose_working_dir": "F:\\talentmatch\\talentmatch",
+    "source_volume": "talentmatch_neo4j_data",
+    "database": "neo4j",
+    "nodes": 37955,
+    "relationships": 1806,
+    "backup_file": "neo4j.dump",
+    "backup_bytes": 14049779,
+    "sha256": "9E30D85ABF8BB749386A94612E52484D99AB684F9619DF576AAA93E3905236B4",
+    "verification": "loaded into an isolated temporary volume and queried successfully"
+  },
+  "notes": [
+    "MySQL belongs to the current talentmatch-two Compose project.",
+    "The active xh-job-neo4j container belongs to the older talentmatch Compose project; its graph counts match the active TalentMatch dataset and the source identity is preserved here for traceability.",
+    "The original Neo4j container was restarted and returned to healthy status after the dump."
+  ]
+}

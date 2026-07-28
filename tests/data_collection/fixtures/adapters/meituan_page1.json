@@ -1,0 +1,47 @@
+{
+  "code": 0,
+  "data": {
+    "list": [
+      {
+        "jobUnionId": "fixture-mt-001",
+        "name": "Java Backend Developer",
+        "jobFamily": "Engineering",
+        "jobFamilyGroup": "Technology",
+        "cityList": [{"name": "Beijing"}, {"name": "Shanghai"}],
+        "department": [{"name": "Delivery Platform"}, {"name": "Infrastructure"}],
+        "jobDuty": "Develop and maintain backend services for Meituan delivery platform.",
+        "desc": "",
+        "jobRequirement": "5+ years Java experience, Spring Boot, MySQL, Redis.",
+        "highLight": "",
+        "otherInfo": "",
+        "firstPostTime": 1750000000000,
+        "refreshTime": null,
+        "jobType": "full_time",
+        "workYear": "5-10"
+      },
+      {
+        "jobUnionId": "fixture-mt-002",
+        "name": "Data Engineer",
+        "jobFamily": "Data",
+        "jobFamilyGroup": "",
+        "cityList": [],
+        "department": [],
+        "jobDuty": "",
+        "desc": "Build data pipelines for Meituan's big data platform.",
+        "jobRequirement": "",
+        "highLight": "Experience with Spark and Flink",
+        "otherInfo": "Familiar with data warehouse modeling",
+        "firstPostTime": null,
+        "refreshTime": 1749000000000,
+        "jobType": "",
+        "workYear": ""
+      }
+    ],
+    "page": {
+      "pageNo": 1,
+      "pageSize": 100,
+      "totalPage": 1,
+      "totalCount": 120
+    }
+  }
+}

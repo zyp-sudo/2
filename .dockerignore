@@ -1,0 +1,17 @@
+.git
+.github
+.idea
+.pytest_cache
+.venv
+node_modules
+dist
+logs
+tmp*
+e2e-screenshots
+
+# Raw crawl responses and pre-generated search/vector exports are not needed
+# to build or run the application images. Keeping them out cuts the Docker
+# build context by hundreds of megabytes.
+data/raw
+data/warehouse/elasticsearch_jobs.ndjson
+data/warehouse/chroma_documents.jsonl

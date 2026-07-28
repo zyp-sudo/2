@@ -1,0 +1,31 @@
+{
+  "generated_at": "2026-07-15T20:53:40+08:00",
+  "inputs": {
+    "unified_jobs": "data/etl/unified_jobs.csv",
+    "unified_skills": "data/etl/unified_job_skills.csv",
+    "kg_nodes": "data/kg/nodes.csv",
+    "kg_edges": "data/kg/edges.csv",
+    "skill_trends": "data/kg/skill_trends.csv",
+    "quality_report": "data/etl/data_quality_report.csv"
+  },
+  "counts": {
+    "jobs": 55110,
+    "skill_evidence": 69291,
+    "kg_nodes": 907,
+    "kg_edges": 1806,
+    "skill_trends": 2932,
+    "quality_sources": 6
+  },
+  "outputs": {
+    "mysql_schema": "data/warehouse/mysql_schema.sql",
+    "mysql_load": "data/warehouse/mysql_load.sql",
+    "elasticsearch_ndjson": "data/warehouse/elasticsearch_jobs.ndjson",
+    "chroma_documents": "data/warehouse/chroma_documents.jsonl",
+    "neo4j_cypher": "data/warehouse/neo4j_import.cypher"
+  },
+  "notes": [
+    "CSV remains the local source of truth for the prototype.",
+    "MySQL, Elasticsearch, Neo4j and ChromaDB artifacts are generated for production migration.",
+    "Neo4j import uses a generic KG_RELATION type and stores the semantic relation in r.type."
+  ]
+}

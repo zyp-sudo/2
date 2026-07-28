@@ -1,0 +1,16 @@
+{
+  "Data": {
+    "PostId": "fixture-tc-001",
+    "RecruitPostName": "Senior Backend Engineer",
+    "ComName": "Tencent",
+    "BGName": "CSIG",
+    "ProductName": "Tencent Cloud",
+    "CategoryName": "Engineering",
+    "LocationName": "Shenzhen",
+    "RequireWorkYearsName": "5-10 Years",
+    "LastUpdateTime": "2026-07-15",
+    "Responsibility": "Design and implement cloud-native backend services for Tencent Cloud platform. Build distributed systems handling millions of QPS.",
+    "Requirement": "Proficient in Java, Go, Kubernetes. Experience with microservices architecture and cloud-native development. Familiar with Docker containerization.",
+    "PostURL": "http://careers.tencent.com/jobdesc.html?postId=fixture-tc-001"
+  }
+}

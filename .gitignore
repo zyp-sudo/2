@@ -1,0 +1,64 @@
+backend/out/
+backend/runtime-out/
+tmp/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.class
+node_modules/
+dist/
+*.tsbuildinfo
+.coverage
+htmlcov/
+e2e-screenshots/
+data/sync/
+scripts/local-env.ps1
+.env
+.env.local
+
+# Local Python environments and tooling
+.venv/
+venv/
+.idea/
+.vscode/
+.claude/settings.local.json
+
+# Runtime state, logs and local databases
+logs/
+*.log
+*.out.log
+*.err.log
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+data/hr_state.json
+talentmatch-frontend/data/
+
+# Generated builds, exports and local scratch projects
+out/
+release/
+docx_render_check/
+leaf_report_assets/
+model_training_assets/
+/202676/
+
+# Newly collected raw responses can be regenerated and may be very large.
+# Files already tracked in Git remain tracked; this protects future additions.
+data/raw/
+
+# Large database backups and oversize data files — use Git LFS or external storage.
+database-backup/
+data/etl/unified_jobs.csv
+
+# Competition runtime logs — regenerated on each run.
+/data/competition/rag_audit.jsonl
+
+# Pytest temporary directories — may have restricted permissions on Windows.
+/.pytest-tmp*/
+/pytest-temp-*/
+/tmp*.html
+
+# Keep shareable environment templates, never real credentials.
+.env.*
+!.env.example
+!talentmatch-frontend/.env.example
