@@ -216,6 +216,41 @@ def me(user: dict = Depends(get_current_user_header_or_cookie)) -> dict:
 
 
 # ====================================================================
+# GET /api/auth/members
+# ====================================================================
+
+@router.get("/members")
+def members(user: dict = Depends(get_current_user_header_or_cookie)) -> dict:
+    """Return active registered accounts that can be assigned recruitment work.
+
+    Only the minimum profile needed by assignment controls is exposed. Password,
+    session and personal profile fields are intentionally excluded.
+    """
+    with engine.connect() as conn:
+        rows = conn.execute(
+            text(
+                "SELECT id, name, email, role "
+                "FROM users WHERE is_active = TRUE "
+                "ORDER BY CASE WHEN id = :current_id THEN 0 ELSE 1 END, "
+                "name ASC, id ASC"
+            ),
+            {"current_id": user["user_id"]},
+        ).fetchall()
+
+    return {
+        "items": [
+            {
+                "id": row.id,
+                "name": row.name,
+                "email": row.email,
+                "role": row.role,
+            }
+            for row in rows
+        ]
+    }
+
+
+# ====================================================================
 # POST /api/auth/logout
 # ====================================================================
 

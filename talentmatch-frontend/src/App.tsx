@@ -3,6 +3,7 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import PlatformPage, { type PageKey, type JobSectionKey, TalentGraphPage } from "./PlatformPages";
 
 const InterviewManagement = lazy(() => import("./pages/InterviewManagement"));
+const DevelopmentPlans = lazy(() => import("./pages/DevelopmentPlans"));
 import { BriefcaseBusiness, LogOut, AlertTriangle, ArrowUpRight, Bell, CalendarDays, Check, ChevronDown, FileImage, FileText, FileUp, Handshake, Minimize2, Plus, RefreshCw, Sparkles, UserRound, X } from "lucide-react";
 import TalentMatchCard, { ScoreDisplay, MatchMetricBar, AIRecommendation } from "./components/matching/TalentMatchCard";
 import CandidateCard, { type CardData } from "./components/matching/CandidateCard";
@@ -215,6 +216,7 @@ const jobs:Job[]=[
 const nav:Array<{label:string;key:PageKey|"matching"}>=[
   {label:"主页",key:"overview"},{label:"岗位管理",key:"jobs"},{label:"人岗匹配",key:"matching"},
   {label:"岗位能力图谱",key:"capability"},{label:"评估结果",key:"unified"},{label:"面试管理",key:"interviews"},{label:"特别关注",key:"favorites"},{label:"招聘趋势",key:"evolution"},
+  {label:"人才培养",key:"development"},
 ];
 const radarLabels=["技术能力","项目经验","团队协作","教育背景","软技能"];
 
@@ -230,7 +232,7 @@ function Radar({values}:{values:number[]}){
 
 export default function App(){
   const [jobOptions,setJobOptions]=useState(jobs);
-  const getInitialPage=():PageKey|"matching"=>{const stored=sessionStorage.getItem("talentmatch-activePage");if(stored==="competition"){sessionStorage.setItem("talentmatch-activePage","jobs");return"jobs"}if(stored==="graph"){sessionStorage.setItem("talentmatch-activePage","matching");sessionStorage.setItem("talentmatch-matchingTab","graph");return"matching"}const valid=["overview","jobs","matching","capability","unified","interviews","favorites","evolution"];if(stored&&valid.includes(stored)){const isProtected=stored!=="overview";if(isProtected&&!isLoggedIn()){sessionStorage.removeItem("talentmatch-activePage");return"overview"}return stored as PageKey|"matching"}return "overview";};
+  const getInitialPage=():PageKey|"matching"=>{const stored=sessionStorage.getItem("talentmatch-activePage");if(stored==="competition"){sessionStorage.setItem("talentmatch-activePage","jobs");return"jobs"}if(stored==="graph"){sessionStorage.setItem("talentmatch-activePage","matching");sessionStorage.setItem("talentmatch-matchingTab","graph");return"matching"}const valid=["overview","jobs","matching","capability","unified","interviews","favorites","evolution","development"];if(stored&&valid.includes(stored)){const isProtected=stored!=="overview";if(isProtected&&!isLoggedIn()){sessionStorage.removeItem("talentmatch-activePage");return"overview"}return stored as PageKey|"matching"}return "overview";};
   const [activePage,setActivePage]=useState<PageKey|"matching">(getInitialPage);
   const [matchingTab,setMatchingTab]=useState<"match"|"graph">(()=>{const stored=sessionStorage.getItem("talentmatch-matchingTab");return stored==="graph"?"graph":"match";});
   /* ── Job management sub-section ── */
@@ -406,10 +408,31 @@ export default function App(){
     authFetch("/api/hr/state")
       .then(r=>r.json())
       .then(data=>{
-        setExistingCandidates(Array.isArray(data.candidates)?data.candidates:[]);
+        const rows=Array.isArray(data.candidates)?data.candidates:[];
+        setExistingCandidates(rows);
+        const requestedId=sessionStorage.getItem("talentmatch-matching-candidate-id")||"";
+        if(requestedId&&rows.some((item:ExistingCandidate)=>item.id===requestedId)){
+          setExistingCandidateId(requestedId);
+        }
+        sessionStorage.removeItem("talentmatch-matching-candidate-id");
       })
       .catch(()=>setExistingCandidates([]));
   },[activePage,authUser?.id,matchingTab]);
+
+  useEffect(()=>{
+    if(activePage!=="matching"||matchingTab!=="match"||!jobOptions.length)return;
+    const requestedId=sessionStorage.getItem("talentmatch-matching-job-id")||"";
+    const requestedTitle=sessionStorage.getItem("talentmatch-matching-job-title")||"";
+    const target=jobOptions.find(item=>item.id===requestedId)
+      ||jobOptions.find(item=>normalizeJobTitle(item.name)===normalizeJobTitle(requestedTitle));
+    if(target){
+      setJob(target);
+      setJobText(target.name);
+      setAssessment(null);
+    }
+    sessionStorage.removeItem("talentmatch-matching-job-id");
+    sessionStorage.removeItem("talentmatch-matching-job-title");
+  },[activePage,jobOptions,matchingTab]);
 
   /* Mouse tracking removed — enterprise theme does not use glow effects */
   /* ── Auth: listen for session-expired events (kicked out by another login) ── */
@@ -806,7 +829,7 @@ export default function App(){
       <nav>{nav.map(item=>{if(item.key==="jobs")return <div key="jobs" className="nav-dropdown" ref={jobsMenuRef} onMouseEnter={openJobsMenu} onMouseLeave={scheduleCloseJobsMenu} onFocusCapture={openJobsMenu}><button ref={jobsMenuBtnRef} className={isJobActive?"active":""} aria-haspopup="menu" aria-expanded={jobsMenuOpen} onClick={openJobsMenu}>{item.label}<ChevronDown size={13} className="nav-dropdown__chevron"/></button>{jobsMenuOpen&&<div className="nav-dropdown__menu" role="menu" onMouseEnter={openJobsMenu} onMouseLeave={scheduleCloseJobsMenu}>{jobSections.map(s=><button key={s.key} role="menuitem" className={activeJobSection===s.key?"nav-dropdown__menuitem--active":""} onClick={()=>navigateJobSection(s.key)} aria-label={s.label}>{s.label}{activeJobSection===s.key&&<Check size={13} className="nav-dropdown__check"/>}</button>)}</div>}</div>;if(item.key==="matching")return <div key="matching" className="nav-dropdown" ref={matchingMenuRef} onMouseEnter={openMatchingMenu} onMouseLeave={scheduleCloseMatchingMenu} onFocusCapture={openMatchingMenu}><button ref={matchingMenuBtnRef} className={isMatchingActive?"active":""} aria-haspopup="menu" aria-expanded={matchingMenuOpen} onClick={openMatchingMenu}>{item.label}<ChevronDown size={13} className="nav-dropdown__chevron"/></button>{matchingMenuOpen&&<div className="nav-dropdown__menu" role="menu" onMouseEnter={openMatchingMenu} onMouseLeave={scheduleCloseMatchingMenu}>{matchingSections.map(s=><button key={s.key} role="menuitem" className={matchingTab===s.key?"nav-dropdown__menuitem--active":""} onClick={()=>navigateMatchingTab(s.key)} aria-label={s.label}>{s.label}{matchingTab===s.key&&<Check size={13} className="nav-dropdown__check"/>}</button>)}</div>}</div>;return <button className={activePage===item.key?"active":""} key={item.key} onClick={()=>{if(!authUser&&item.key!=="overview"){loginRedirectTargetRef.current=item.key;setLoginRedirectTarget(item.key);setLoginModalOpen(true);notify("请先登录后查看")}else{handleNavigate(item.key)}}}>{item.label}</button>})}</nav>
       <div className="header-actions"><div className="notification-wrap"><button className="notification-button" aria-label="通知" onClick={()=>{setNoticeOpen(x=>!x);loadNotices(true)}}><Bell/>{unread>0&&<i>{Math.min(unread,99)}</i>}</button>{noticeOpen&&<div className="notification-panel" role="dialog" aria-label="通知面板"><div className="notification-head"><span><b>招聘通知</b><small>面试安排与新简历</small></span><button onClick={()=>setNoticeOpen(false)} aria-label="关闭通知面板"><X/></button></div><div className="notification-list">{notices.length?notices.map(item=>{const target=(item as any).target;return <button key={item.id} onClick={()=>{if(target?.page==="interviews"){if(target.interviewId)sessionStorage.setItem("talentmatch-focus-interview",target.interviewId);setActivePage("interviews");sessionStorage.setItem("talentmatch-activePage","interviews")}else if(item.type==="interview"){if(target?.interviewId)sessionStorage.setItem("talentmatch-focus-interview",target.interviewId);else if((item as any).entityId)sessionStorage.setItem("talentmatch-focus-interview",(item as any).entityId);setActivePage("interviews");sessionStorage.setItem("talentmatch-activePage","interviews")}else{sessionStorage.setItem("talentmatch-open-hr-panel","candidates");if((item as any).entityId)sessionStorage.setItem("talentmatch-focus-entity",(item as any).entityId);setActivePage("jobs");sessionStorage.setItem("talentmatch-activePage","jobs")}setNoticeOpen(false);authFetch(`/api/notifications/${item.id}/read`,{method:"PATCH"}).catch(()=>undefined);loadNotices()}}>{item.type==="interview"?<CalendarDays/>:<FileText/>}<span><b>{item.title}</b><small>{item.detail}</small><time>{new Intl.DateTimeFormat("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(item.time))}</time></span></button>}):<p>暂时没有新通知</p>}</div></div>}</div>{authUser?<div className="user-menu-wrap" ref={userMenuRef}><button className="user-menu-avatar" aria-label={`用户菜单, ${authUser.name}`} aria-expanded={userMenuOpen} aria-haspopup="true" onClick={()=>setUserMenuOpen(x=>!x)}>{authUser.name[0]}</button>{userMenuOpen&&<div className="user-menu-dropdown"><div className="user-menu-dropdown__info"><span className="user-menu-dropdown__avatar">{authUser.name[0]}</span><div><b>{authUser.name}</b><small>{authUser.email||""}</small></div></div><div className="user-menu-dropdown__divider"/><button className="user-menu-dropdown__logout" onClick={async()=>{setUserMenuOpen(false);await logout();setAuthUser(null);setNotices([]);setUnread(0);setActivePage("overview");sessionStorage.removeItem("talentmatch-activePage");notify("已退出登录")}}><LogOut size={15}/>退出登录</button></div>}</div>:<button className="header-login-btn spring-hover" onClick={()=>setLoginModalOpen(true)}>登录</button>}</div>
     </header>
-    {activePage==="overview"?<PlatformPage key="overview" page="overview" onNavigate={handleNavigate} isLoggedIn={!!authUser} activeJobSection={activeJobSection} onJobSectionChange={navigateJobSection} onOpenGraph={name=>{setGraphCandidateName(name);setActivePage("matching");setMatchingTab("graph");sessionStorage.setItem("talentmatch-activePage","matching");sessionStorage.setItem("talentmatch-matchingTab","graph")}}/>:activePage==="interviews"?<AuthGuard required="user" onLoginRequired={()=>{loginRedirectTargetRef.current="interviews";setLoginRedirectTarget("interviews");setLoginModalOpen(true)}}><Suspense fallback={<div className="iv-empty-state" aria-busy="true"><RefreshCw className="spin" /><p>加载中…</p></div>}><InterviewManagement isLoggedIn={!!authUser} onNavigate={handleNavigate} onFocusInterviewId={()=>sessionStorage.getItem("talentmatch-focus-interview")||undefined}/></Suspense></AuthGuard>:activePage==="matching"?<AuthGuard required="user" onLoginRequired={()=>{loginRedirectTargetRef.current="matching";setLoginRedirectTarget("matching");setLoginModalOpen(true)}}><>
+    {activePage==="overview"?<PlatformPage key="overview" page="overview" onNavigate={handleNavigate} isLoggedIn={!!authUser} activeJobSection={activeJobSection} onJobSectionChange={navigateJobSection} onOpenGraph={name=>{setGraphCandidateName(name);setActivePage("matching");setMatchingTab("graph");sessionStorage.setItem("talentmatch-activePage","matching");sessionStorage.setItem("talentmatch-matchingTab","graph")}}/>:activePage==="interviews"?<AuthGuard required="user" onLoginRequired={()=>{loginRedirectTargetRef.current="interviews";setLoginRedirectTarget("interviews");setLoginModalOpen(true)}}><Suspense fallback={<div className="iv-empty-state" aria-busy="true"><RefreshCw className="spin" /><p>加载中…</p></div>}><InterviewManagement isLoggedIn={!!authUser} currentUserName={authUser?.name} onNavigate={handleNavigate} onFocusInterviewId={()=>sessionStorage.getItem("talentmatch-focus-interview")||undefined}/></Suspense></AuthGuard>:activePage==="development"?<AuthGuard required="user" onLoginRequired={()=>{loginRedirectTargetRef.current="development";setLoginRedirectTarget("development");setLoginModalOpen(true)}}><Suspense fallback={<div className="development-empty" aria-busy="true"><RefreshCw className="spin"/><h2>加载人才培养模块…</h2></div>}><DevelopmentPlans/></Suspense></AuthGuard>:activePage==="matching"?<AuthGuard required="user" onLoginRequired={()=>{loginRedirectTargetRef.current="matching";setLoginRedirectTarget("matching");setLoginModalOpen(true)}}><>
       {matchingTab==="match"?<>
       <main className="match-canvas-layout">
       {/* ════════ Left sidebar — job selector + controls ════════ */}

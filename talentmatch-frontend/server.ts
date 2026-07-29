@@ -167,7 +167,15 @@ const latestTrend = database.prepare(
 const saveTrend = database.prepare(
   "INSERT OR REPLACE INTO trend_snapshots (job_id, dataset_version, data_source, fetched_at, payload_json) VALUES (?, ?, ?, ?, ?)"
 );
-type HrState = { candidates:Array<Record<string,any>>; interviews:Array<Record<string,any>>; jobs:Array<Record<string,any>>; favorites:string[]; interviewTags?:Array<Record<string,any>>; notifications?:Array<Record<string,any>> };
+type HrState = {
+  candidates:Array<Record<string,any>>;
+  interviews:Array<Record<string,any>>;
+  jobs:Array<Record<string,any>>;
+  favorites:string[];
+  interviewTags?:Array<Record<string,any>>;
+  notifications?:Array<Record<string,any>>;
+  developmentPlans?:Array<Record<string,any>>;
+};
 // ── Write lock to prevent concurrent hr_state.json writes ──
 let writeLock = Promise.resolve();
 function lockedWrite(fn:()=>Promise<void>){writeLock=writeLock.then(fn,fn);return writeLock}
@@ -177,7 +185,7 @@ const initialHrState:HrState = {
     {id:"candidate-zhouning",name:"周宁",email:"zhouning@example.com",phone:"139****3078",stage:"待面试",skills:["Python","LLM","RAG","PyTorch","SQL"],experienceYears:4,education:"硕士",projectScore:92,collaborationScore:80,createdAt:new Date().toISOString()},
     {id:"candidate-anonymous",name:"匿名候选人",email:"",phone:"",stage:"待评估",skills:["React","TypeScript","可视化"],experienceYears:3,education:"本科",projectScore:76,collaborationScore:86,createdAt:new Date().toISOString()},
   ],
-  interviews:[{id:"interview-1",candidateId:"candidate-zhouning",candidateName:"周宁",jobId:"ai",jobTitle:"AI 算法工程师",title:"周宁 · 技术一面",startsAt:new Date(Date.now()+86400000).toISOString(),endsAt:new Date(Date.now()+86400000+3600000).toISOString(),timezone:"Asia/Shanghai",format:"视频",customFormat:"",location:"",meetingUrl:"",interviewers:["技术面试官"],round:"技术一面",customRound:"",status:"scheduled",priority:"important",customPriority:"",tagIds:[],focusAreas:["系统设计","项目深度"],questions:[],internalNotes:"",candidateNotes:"",contactStatus:"not_contacted",reminderMinutes:30,isPinned:false,createdAt:new Date(Date.now()-86400000).toISOString(),updatedAt:new Date().toISOString()}],
+  interviews:[{id:"interview-1",candidateId:"candidate-zhouning",candidateName:"周宁",jobId:"ai",jobTitle:"AI 算法工程师",title:"周宁 · 技术一面",startsAt:new Date(Date.now()+86400000).toISOString(),endsAt:new Date(Date.now()+86400000+3600000).toISOString(),timezone:"Asia/Shanghai",format:"视频",customFormat:"",location:"",meetingUrl:"",recruiterOwner:"王悦",coordinator:"李欣",interviewers:["技术面试官"],round:"技术一面",customRound:"",status:"scheduled",priority:"重要",customPriority:"",tagIds:[],focusAreas:["系统设计","项目深度"],questions:[],internalNotes:"",candidateNotes:"",contactStatus:"not_contacted",reminderMinutes:30,isPinned:false,createdAt:new Date(Date.now()-86400000).toISOString(),updatedAt:new Date().toISOString()}],
   jobs:[],
   favorites:[],
   interviewTags:[
@@ -188,8 +196,9 @@ const initialHrState:HrState = {
     {id:"tag-urgent",name:"紧急",color:"#dc2626",createdAt:new Date().toISOString()},
   ],
   notifications:[],
+  developmentPlans:[],
 };
-async function readHrState():Promise<HrState>{try{const raw=JSON.parse(await fs.readFile(hrStatePath,"utf8"));const saved={...initialHrState,...raw,favorites:Array.isArray(raw.favorites)?raw.favorites:[],candidates:(raw.candidates||initialHrState.candidates).map((c:any)=>({...initialHrState.candidates.find(x=>x.id===c.id),...c})),interviewTags:raw.interviewTags||initialHrState.interviewTags||[],notifications:raw.notifications||initialHrState.notifications||[]};// Normalize interviews
+async function readHrState():Promise<HrState>{try{const raw=JSON.parse(await fs.readFile(hrStatePath,"utf8"));const saved={...initialHrState,...raw,favorites:Array.isArray(raw.favorites)?raw.favorites:[],candidates:(raw.candidates||initialHrState.candidates).map((c:any)=>({...initialHrState.candidates.find(x=>x.id===c.id),...c})),interviewTags:raw.interviewTags||initialHrState.interviewTags||[],notifications:raw.notifications||initialHrState.notifications||[],developmentPlans:Array.isArray(raw.developmentPlans)?raw.developmentPlans:[]};// Normalize interviews
 saved.interviews=(saved.interviews||[]).map((iv:any)=>normalizeInterview(iv,saved.candidates));// Rebuild notifications
 saved.notifications=buildNotifications(saved.interviews,saved.candidates,saved.notifications);return saved}catch{return initialHrState}}
 async function writeHrState(state:HrState){await fs.mkdir(path.dirname(hrStatePath),{recursive:true});await fs.writeFile(hrStatePath,JSON.stringify(state,null,2),"utf8")}
@@ -217,6 +226,11 @@ function normalizeInterview(raw:Record<string,any>,candidates:Array<Record<strin
     customFormat:raw.customFormat||"",
     location:raw.location||"",
     meetingUrl:raw.meetingUrl||"",
+    recruiterOwnerId:raw.recruiterOwnerId??null,
+    recruiterOwner:raw.recruiterOwner||raw.owner||"待分配",
+    coordinatorId:raw.coordinatorId??null,
+    coordinator:raw.coordinator||"",
+    interviewerIds:Array.isArray(raw.interviewerIds)?raw.interviewerIds.map(Number).filter(Number.isFinite):[],
     interviewers,
     round:raw.round||"初试",
     customRound:raw.customRound||"",
@@ -722,6 +736,69 @@ async function startServer() {
 
   const STORAGE_API = process.env.STORAGE_API_URL || "http://127.0.0.1:8080";
   const JAVA_API = process.env.JAVA_API_URL || "http://127.0.0.1:8081";
+  type AssignableMember = { id: number; name: string; email: string; role: string };
+  const memberDirectoryPath = path.join(runtimeDataDir, "registered_members.json");
+  const verifiedMembers = new Map<number, AssignableMember>();
+  let memberDirectoryLoaded = false;
+
+  async function ensureMemberDirectoryLoaded() {
+    if (memberDirectoryLoaded) return;
+    memberDirectoryLoaded = true;
+    try {
+      const rows = JSON.parse(await fs.readFile(memberDirectoryPath, "utf8"));
+      if (Array.isArray(rows)) {
+        rows.forEach((row: AssignableMember) => {
+          if (Number.isFinite(Number(row.id)) && row.name) {
+            verifiedMembers.set(Number(row.id), { ...row, id: Number(row.id) });
+          }
+        });
+      }
+    } catch {
+      // The directory is created after the first verified account is observed.
+    }
+  }
+
+  async function rememberVerifiedMember(raw: Record<string, unknown>) {
+    await ensureMemberDirectoryLoaded();
+    const id = Number(raw.id || raw.user_id);
+    const name = String(raw.name || "").trim();
+    if (!Number.isFinite(id) || !name) return;
+    const next = {
+      id,
+      name,
+      email: String(raw.email || ""),
+      role: String(raw.role || "user"),
+    };
+    const previous = verifiedMembers.get(id);
+    if (previous && JSON.stringify(previous) === JSON.stringify(next)) return;
+    verifiedMembers.set(id, next);
+    await fs.mkdir(path.dirname(memberDirectoryPath), { recursive: true });
+    await fs.writeFile(
+      memberDirectoryPath,
+      JSON.stringify(Array.from(verifiedMembers.values()), null, 2),
+      "utf8",
+    );
+  }
+
+  async function loadRegisteredMembers(token: string): Promise<AssignableMember[]> {
+    await ensureMemberDirectoryLoaded();
+    try {
+      const response = await fetch(`${STORAGE_API}/api/auth/members`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+        signal: AbortSignal.timeout(3000),
+      });
+      if (response.ok) {
+        const payload = await response.json() as { items?: AssignableMember[] };
+        if (Array.isArray(payload.items)) {
+          for (const member of payload.items) await rememberVerifiedMember(member);
+          return payload.items;
+        }
+      }
+    } catch {
+      // Backwards-compatible fallback for an older auth service.
+    }
+    return Array.from(verifiedMembers.values()).sort((a, b) => a.name.localeCompare(b.name, "zh-CN"));
+  }
 
   // ── JWT auth middleware ─────────────────────────────────────────────────
   // Verifies tokens by forwarding to FastAPI GET /api/auth/me.
@@ -735,7 +812,9 @@ async function startServer() {
         signal: AbortSignal.timeout(3000),
       });
       if (!resp.ok) return null;
-      return await resp.json() as Record<string, unknown>;
+      const user = await resp.json() as Record<string, unknown>;
+      await rememberVerifiedMember(user);
+      return user;
     } catch {
       return null; // FastAPI unreachable → reject (fail closed)
     }
@@ -753,6 +832,28 @@ async function startServer() {
       if (match) return match[1];
     }
     return null;
+  }
+
+  async function getAssignableMembers(req: express.Request): Promise<AssignableMember[]> {
+    const token = _extractToken(req);
+    if (!token) throw Object.assign(new Error("请先登录"), { status: 401 });
+    return loadRegisteredMembers(token);
+  }
+
+  function resolveMember(
+    members: AssignableMember[],
+    rawId: unknown,
+    fieldLabel: string,
+    required = false,
+  ): AssignableMember | null {
+    if (rawId === undefined || rawId === null || rawId === "") {
+      if (required) throw Object.assign(new Error(`请选择${fieldLabel}`), { status: 400 });
+      return null;
+    }
+    const id = Number(rawId);
+    const member = members.find((item) => item.id === id);
+    if (!member) throw Object.assign(new Error(`${fieldLabel}必须是已注册且启用的账号`), { status: 400 });
+    return member;
   }
 
   function requireAuth(role?: string): express.RequestHandler {
@@ -1304,6 +1405,14 @@ async function startServer() {
       }
     }
   };
+  app.get("/api/auth/members", async (req, res) => {
+    const token = _extractToken(req);
+    if (!token) return res.status(401).json({ error: "请先登录" });
+    const user = await verifyToken(token);
+    if (!user) return res.status(401).json({ error: "登录已过期，请重新登录" });
+    const items = await loadRegisteredMembers(token);
+    res.json({ items });
+  });
   app.use("/api/auth", authProxyHandler);
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -1356,7 +1465,8 @@ async function startServer() {
     if(q.dateTo) list=list.filter(iv=>new Date(iv.startsAt)<=new Date(q.dateTo!));
     if(q.isPinned==="1") list=list.filter(iv=>Boolean(iv.isPinned));
     if(q.onlyFavorites==="1") list=list.filter(iv=>state.favorites.includes(iv.candidateId));
-    if(q.search){const s=q.search.toLowerCase();list=list.filter(iv=>`${iv.candidateName}${iv.jobTitle}${(iv.interviewers||[]).join(" ")}${iv.title}`.toLowerCase().includes(s))}
+    if(q.owner) list=list.filter(iv=>String(iv.recruiterOwner||"")===q.owner);
+    if(q.search){const s=q.search.toLowerCase();list=list.filter(iv=>`${iv.candidateName}${iv.jobTitle}${iv.recruiterOwner||""}${iv.coordinator||""}${(iv.interviewers||[]).join(" ")}${iv.title}`.toLowerCase().includes(s))}
     if(q.round) list=list.filter(iv=>iv.round===q.round);
     if(q.priority) list=list.filter(iv=>iv.priority===q.priority);
     // sort by startsAt descending (newest first)
@@ -1387,6 +1497,11 @@ async function startServer() {
     if(!body.endsAt) return res.status(400).json({error:"请设置面试结束时间"});
     if(new Date(body.endsAt)<=new Date(body.startsAt)) return res.status(400).json({error:"结束时间必须晚于开始时间"});
     if(body.status&&!VALID_STATUSES.includes(body.status)) return res.status(400).json({error:`状态值无效，允许：${VALID_STATUSES.join(", ")}`});
+    const members=await getAssignableMembers(req);
+    const recruiterOwner=resolveMember(members,body.recruiterOwnerId,"招聘负责人",true)!;
+    const coordinator=resolveMember(members,body.coordinatorId,"面试协调人");
+    const requestedInterviewerIds=Array.isArray(body.interviewerIds)?body.interviewerIds:[];
+    const interviewerMembers=requestedInterviewerIds.map((id:unknown)=>resolveMember(members,id,"面试官",true)!);
     const now=new Date().toISOString();
     const item={
       id:crypto.randomUUID(),
@@ -1402,7 +1517,12 @@ async function startServer() {
       customFormat:body.customFormat||"",
       location:body.location||"",
       meetingUrl:body.meetingUrl||"",
-      interviewers:Array.isArray(body.interviewers)?body.interviewers.filter(Boolean):(body.interviewer?[body.interviewer]:["待分配"]),
+      recruiterOwnerId:recruiterOwner.id,
+      recruiterOwner:recruiterOwner.name,
+      coordinatorId:coordinator?.id??null,
+      coordinator:coordinator?.name||"",
+      interviewerIds:interviewerMembers.map(member=>member.id),
+      interviewers:interviewerMembers.map(member=>member.name),
       round:body.round||"初试",
       customRound:body.customRound||"",
       status:body.status||"scheduled",
@@ -1438,8 +1558,27 @@ async function startServer() {
       if(new Date(endsAt)<=new Date(startsAt)) return res.status(400).json({error:"结束时间必须晚于开始时间"});
     }
     if(body.status&&!VALID_STATUSES.includes(body.status)) return res.status(400).json({error:`状态值无效`});
+    if(body.recruiterOwnerId!==undefined||body.coordinatorId!==undefined||body.interviewerIds!==undefined){
+      const members=await getAssignableMembers(req);
+      if(body.recruiterOwnerId!==undefined){
+        const recruiterOwner=resolveMember(members,body.recruiterOwnerId,"招聘负责人",true)!;
+        iv.recruiterOwnerId=recruiterOwner.id;
+        iv.recruiterOwner=recruiterOwner.name;
+      }
+      if(body.coordinatorId!==undefined){
+        const coordinator=resolveMember(members,body.coordinatorId,"面试协调人");
+        iv.coordinatorId=coordinator?.id??null;
+        iv.coordinator=coordinator?.name||"";
+      }
+      if(body.interviewerIds!==undefined){
+        const ids=Array.isArray(body.interviewerIds)?body.interviewerIds:[];
+        const interviewerMembers=ids.map((id:unknown)=>resolveMember(members,id,"面试官",true)!);
+        iv.interviewerIds=interviewerMembers.map(member=>member.id);
+        iv.interviewers=interviewerMembers.map(member=>member.name);
+      }
+    }
     // allowed update keys
-    const allowed=["startsAt","endsAt","timezone","format","customFormat","location","meetingUrl","interviewers","round","customRound","status","priority","customPriority","tagIds","focusAreas","questions","internalNotes","candidateNotes","contactStatus","reminderMinutes","isPinned","title","jobTitle","jobId","candidateId"];
+    const allowed=["startsAt","endsAt","timezone","format","customFormat","location","meetingUrl","round","customRound","status","priority","customPriority","tagIds","focusAreas","questions","internalNotes","candidateNotes","contactStatus","reminderMinutes","isPinned","title","jobTitle","jobId","candidateId"];
     for(const key of allowed){
       if(body[key]!==undefined){
         if(Array.isArray(body[key])) (iv as any)[key]=body[key].filter(Boolean);
@@ -1529,6 +1668,115 @@ async function startServer() {
     if(req.body.skills) c.skills=Array.isArray(req.body.skills)?req.body.skills:String(req.body.skills).split(/[,，、]/).filter(Boolean);
     await lockedWrite(()=>writeHrState(state));
     res.json(c);
+  }catch(e){next(e)}});
+
+  // ── Talent development plans ────────────────────────────────────────────
+  // This is the first persistent HR-only talent-development slice. Plans are
+  // stored in the same locked HR state repository as candidates/interviews so
+  // they survive gateway restarts and cannot be lost through concurrent writes.
+  app.get("/api/hr/development-plans",async(_req,res,next)=>{try{
+    const state=await readHrState();
+    const items=(state.developmentPlans||[])
+      .map((plan:Record<string,any>)=>({
+        ...plan,
+        candidate:state.candidates.find(candidate=>candidate.id===plan.candidateId)||null,
+        progress:Array.isArray(plan.tasks)&&plan.tasks.length
+          ?Math.round(plan.tasks.filter((task:any)=>task.status==="completed").length/plan.tasks.length*100)
+          :0,
+      }))
+      .sort((a:Record<string,any>,b:Record<string,any>)=>String(b.updatedAt||b.createdAt).localeCompare(String(a.updatedAt||a.createdAt)));
+    res.json({items});
+  }catch(e){next(e)}});
+
+  app.post("/api/hr/development-plans",async(req,res,next)=>{try{
+    const state=await readHrState();
+    const candidateId=String(req.body.candidateId||"").trim();
+    const candidate=state.candidates.find(item=>item.id===candidateId);
+    if(!candidate)return res.status(404).json({error:"候选人不存在"});
+    const duplicate=(state.developmentPlans||[]).find(plan=>plan.candidateId===candidateId&&["draft","active","paused"].includes(plan.status));
+    if(duplicate)return res.status(409).json({error:"该人才已有进行中的培养方案",planId:duplicate.id});
+
+    const latestAssessment=history.find(item=>(item.candidateName||"匿名候选人")===(candidate.name||"匿名候选人"));
+    const gaps=(Array.isArray(req.body.skillGaps)?req.body.skillGaps:latestAssessment?.skillGaps||[])
+      .map((item:any)=>String(item).trim()).filter(Boolean).slice(0,6);
+    const targetJob=String(req.body.targetJob||latestAssessment?.jobTitle||candidate.targetPosition||"目标岗位").trim();
+    const owner=String(req.body.owner||"HR 负责人").trim()||"HR 负责人";
+    const durationDays=Math.min(180,Math.max(30,Number(req.body.durationDays||90)));
+    const now=new Date().toISOString();
+    const phaseDays=[30,60,90].filter(day=>day<=durationDays);
+    if(!phaseDays.includes(durationDays))phaseDays.push(durationDays);
+    const focus=gaps.length?gaps:["岗位实践","业务理解","协作与沟通"];
+    const tasks=phaseDays.map((day,index)=>{
+      const skill=focus[index%focus.length];
+      return {
+        id:crypto.randomUUID(),
+        phase:`${day} 天`,
+        title:index===0?`完成 ${skill} 能力基线与学习计划`:index===phaseDays.length-1?`完成 ${skill} 实战复评`:`在真实任务中验证 ${skill}`,
+        description:index===0?`由负责人和人才共同确认 ${skill} 当前水平、目标标准和所需资源。`:index===phaseDays.length-1?`提交成果证据，并按照目标岗位标准进行阶段复评。`:`安排与 ${targetJob} 相关的项目任务，沉淀可验证的交付证据。`,
+        metric:index===0?"基线评估完成并确认目标":index===phaseDays.length-1?"复评分数达到目标岗位要求":"完成至少 1 项真实任务并通过负责人验收",
+        owner,
+        dueDay:day,
+        status:"pending",
+        completedAt:null,
+      };
+    });
+    const item={
+      id:crypto.randomUUID(),
+      candidateId,
+      candidateName:candidate.name||"匿名候选人",
+      targetJob,
+      sourceAssessmentId:latestAssessment?.id||null,
+      baselineScore:Number(req.body.baselineScore??latestAssessment?.score??0),
+      targetScore:Math.min(100,Math.max(Number(req.body.targetScore||80),Number(latestAssessment?.score||0)+5)),
+      skillGaps:focus,
+      owner,
+      mentor:String(req.body.mentor||"").trim(),
+      status:String(req.body.status||"active"),
+      durationDays,
+      startDate:String(req.body.startDate||now.slice(0,10)),
+      reviewDate:String(req.body.reviewDate||new Date(Date.now()+durationDays*86400000).toISOString().slice(0,10)),
+      summary:String(req.body.summary||`${candidate.name||"该人才"}具备培养潜力，围绕 ${focus.slice(0,3).join("、")} 建立阶段目标，并通过真实项目证据进行复评。`),
+      tasks,
+      createdAt:now,
+      updatedAt:now,
+    };
+    state.developmentPlans=[item,...(state.developmentPlans||[])];
+    candidate.stage="培养中";
+    await lockedWrite(()=>writeHrState(state));
+    res.status(201).json({...item,candidate,progress:0});
+  }catch(e){next(e)}});
+
+  app.patch("/api/hr/development-plans/:id",async(req,res,next)=>{try{
+    const state=await readHrState();
+    const plan=(state.developmentPlans||[]).find(item=>item.id===req.params.id);
+    if(!plan)return res.status(404).json({error:"培养方案不存在"});
+    const allowed=["targetJob","targetScore","owner","mentor","status","reviewDate","summary"];
+    for(const key of allowed){
+      if(req.body[key]!==undefined)plan[key]=key==="targetScore"?Math.min(100,Math.max(0,Number(req.body[key]))):String(req.body[key]);
+    }
+    if(Array.isArray(req.body.tasks)){
+      const updates=new Map(req.body.tasks.map((task:any)=>[String(task.id),task]));
+      plan.tasks=(plan.tasks||[]).map((task:any)=>{
+        const update=updates.get(String(task.id)) as Record<string,any>|undefined;
+        if(!update)return task;
+        const status=["pending","in_progress","completed"].includes(String(update.status))?String(update.status):task.status;
+        return {...task,status,completedAt:status==="completed"?(task.completedAt||new Date().toISOString()):null};
+      });
+    }
+    const completed=(plan.tasks||[]).filter((task:any)=>task.status==="completed").length;
+    if(plan.tasks?.length&&completed===plan.tasks.length)plan.status="completed";
+    plan.updatedAt=new Date().toISOString();
+    await lockedWrite(()=>writeHrState(state));
+    res.json({...plan,progress:plan.tasks?.length?Math.round(completed/plan.tasks.length*100):0});
+  }catch(e){next(e)}});
+
+  app.delete("/api/hr/development-plans/:id",async(req,res,next)=>{try{
+    const state=await readHrState();
+    const before=(state.developmentPlans||[]).length;
+    state.developmentPlans=(state.developmentPlans||[]).filter(item=>item.id!==req.params.id);
+    if(state.developmentPlans.length===before)return res.status(404).json({error:"培养方案不存在"});
+    await lockedWrite(()=>writeHrState(state));
+    res.json({deleted:true,id:req.params.id});
   }catch(e){next(e)}});
 
   // ── Enhanced Notifications ──────────────────────────────────────────────

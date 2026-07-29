@@ -12,7 +12,7 @@ const CompetitionDiscovery = lazy(() => import("./components/competition/Competi
 const RoleCapabilityGraph = lazy(() => import("./components/job/RoleCapabilityGraph"));
 const CompetitionRoleWorkspace = lazy(() => import("./components/competition/CompetitionRoleWorkspace"));
 
-export type PageKey="overview"|"unified"|"graph"|"compare"|"evolution"|"jobs"|"favorites"|"about"|"capability"|"interviews";
+export type PageKey="overview"|"unified"|"graph"|"compare"|"evolution"|"jobs"|"favorites"|"about"|"capability"|"interviews"|"development";
 type Json=Record<string,any>;
 type JobRow={id:string;name:string;company?:string;city?:string;description?:string;summary?:string;requirement?:string;sourceUrl?:string;type?:string;skills?:string[];salary?:string;score?:number;updatedAt?:string;source?:string};
 type AssessmentRow={id:string;candidateName?:string;jobTitle?:string;score:number;matchLevel:string;createdAt:string;skillGaps?:string[];highlights?:string[];radar?:{technical?:number;experience?:number;collaboration?:number;education?:number;softSkills?:number};experienceMatch?:{relevance?:number;alignment?:number}};
@@ -33,6 +33,7 @@ const meta:Record<PageKey,{eyebrow:string;title:string;desc:string}>={
   favorites:{eyebrow:"FAVORITE TALENTS",title:"特别关注",desc:"集中跟进重点候选人的档案、匹配结果与人才能力图谱。"},
   evolution:{eyebrow:"RECRUITMENT INSIGHTS",title:"招聘趋势洞察",desc:"按时间区间查看岗位热度及关键技能的演变。"},
   interviews:{eyebrow:"INTERVIEW MANAGEMENT",title:"面试管理",desc:"集中管理面试安排、候选人跟进、面试状态与标签，支持日历、列表和看板视图。"},
+  development:{eyebrow:"TALENT DEVELOPMENT",title:"人才培养",desc:"把人岗评估与面试差距转化为可跟踪、可复评的人才培养方案。"},
   about:{eyebrow:"ABOUT TALENTMATCH",title:"关于本项目",desc:"了解系统如何连接岗位采集、人才评估、能力图谱、向量检索与招聘趋势。"},
   capability:{eyebrow:"JOB CAPABILITY GRAPH",title:"岗位能力图谱",desc:"展示岗位—技能点—能力维度的全景关系图谱，支持技术栈、级别与版本筛选。"},
 };
@@ -1625,7 +1626,7 @@ function MetricCard({label,value,icon:Icon,tone="blue",onClick,description,ariaL
 }
 
 function JobsPage({workspace,onNavigate,activeJobSection,onJobSectionChange}:{workspace:boolean;onNavigate?:(page:PageKey|"matching")=>void;activeJobSection?:JobSectionKey;onJobSectionChange?:(section:JobSectionKey)=>void}){
-  const pageSize=workspace?6:30;const [remoteJobs,setRemoteJobs]=useState<JobRow[]>([]);const [localJobs,setLocalJobs]=useState<JobRow[]>([]);const [total,setTotal]=useState(0);const [page,setPage]=useState(1);const [candidates,setCandidates]=useState<CandidateRow[]>([]);const [interviews,setInterviews]=useState<InterviewRow[]>([]);const [assessments,setAssessments]=useState<AssessmentRow[]>([]);const [error,setError]=useState("");const [loading,setLoading]=useState(false);const [updated,setUpdated]=useState(timeText());const [query,setQuery]=useState("");const [selected,setSelected]=useState<JobRow|null>(null);const [adding,setAdding]=useState(false);const [candidatePanel,setCandidatePanel]=useState(false);const [interviewPanel,setInterviewPanel]=useState(false);const [crawler,setCrawler]=useState<any>(null);const loadMoreRef=useRef<HTMLDivElement|null>(null);const loadingMoreRef=useRef(false);const requestSeqRef=useRef(0);
+  const pageSize=workspace?6:30;const [remoteJobs,setRemoteJobs]=useState<JobRow[]>([]);const [localJobs,setLocalJobs]=useState<JobRow[]>([]);const [total,setTotal]=useState(0);const [page,setPage]=useState(1);const [candidates,setCandidates]=useState<CandidateRow[]>([]);const [interviews,setInterviews]=useState<InterviewRow[]>([]);const [assessments,setAssessments]=useState<AssessmentRow[]>([]);const [error,setError]=useState("");const [loading,setLoading]=useState(false);const [updated,setUpdated]=useState(timeText());const [query,setQuery]=useState(()=>sessionStorage.getItem("talentmatch-focus-job-title")||"");const [selected,setSelected]=useState<JobRow|null>(null);const [adding,setAdding]=useState(false);const [candidatePanel,setCandidatePanel]=useState(false);const [interviewPanel,setInterviewPanel]=useState(false);const [crawler,setCrawler]=useState<any>(null);const loadMoreRef=useRef<HTMLDivElement|null>(null);const loadingMoreRef=useRef(false);const requestSeqRef=useRef(0);const focusJobRef=useRef({id:sessionStorage.getItem("talentmatch-focus-job-id")||"",title:sessionStorage.getItem("talentmatch-focus-job-title")||""});
   const [jobsTab,setJobsTab]=useState<string>(()=>{const s=activeJobSection||sessionStorage.getItem("talentmatch-job-section")||"jobs";if(s==="evidence"){sessionStorage.setItem("talentmatch-job-section","evolution");return"evolution"}return s});
   useEffect(()=>{if(activeJobSection)setJobsTab(activeJobSection)},[activeJobSection]);
   /* ── Overview data for job management homepage ── */
@@ -1642,6 +1643,7 @@ function JobsPage({workspace,onNavigate,activeJobSection,onJobSectionChange}:{wo
   const hasMore=remoteJobs.length<total&&!workspace;
   useEffect(()=>{const sentinel=loadMoreRef.current;if(!sentinel||workspace)return;const observer=new IntersectionObserver(entries=>{const entry=entries[0];if(!entry||!entry.isIntersecting)return;if(loading||!hasMore||loadingMoreRef.current)return;loadingMoreRef.current=true;requestSeqRef.current++;const seq=requestSeqRef.current;load(page+1,true,query).finally(()=>{loadingMoreRef.current=false;if(requestSeqRef.current===seq)loadingMoreRef.current=false})},{root:null,rootMargin:"400px 0px",threshold:0.01});observer.observe(sentinel);return ()=>observer.disconnect()},[workspace,loading,hasMore,page,query]);
   const jobs=[...localJobs,...remoteJobs];const filtered=workspace?jobs.slice(0,6):jobs;
+  useEffect(()=>{const request=focusJobRef.current;if(!request.id&&!request.title)return;const normalize=(value:string)=>value.replace(/\s+/g,"").toLowerCase();const target=jobs.find(item=>item.id===request.id)||jobs.find(item=>normalize(item.name)===normalize(request.title));if(!target)return;setSelected(target);focusJobRef.current={id:"",title:""};sessionStorage.removeItem("talentmatch-focus-job-id");sessionStorage.removeItem("talentmatch-focus-job-title")},[jobs]);
   const average=assessments.length?Math.round(assessments.reduce((sum,x)=>sum+x.score,0)/assessments.length):null;
   const add=async(job:JobRow)=>{const saved=await json("/api/hr/jobs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(job)});setLocalJobs(x=>[{...saved,name:saved.name||saved.title},...x]);setAdding(false);setUpdated(timeText());setSelected({...saved,name:saved.name||saved.title})};
   const deleteLocalJob=async(jobId:string)=>{await json(`/api/hr/jobs/${jobId}`,{method:"DELETE"});setLocalJobs(x=>x.filter(j=>j.id!==jobId));setSelected(null);setUpdated(timeText())};
@@ -1718,7 +1720,13 @@ function JobsPage({workspace,onNavigate,activeJobSection,onJobSectionChange}:{wo
 function JobDialog({job,close,onDelete,isReadonly}:{job:JobRow;close:()=>void;onDelete?:(id:string)=>void;isReadonly?:boolean}){return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)close()}}><div className="dialog job-dialog"><div className="dialog-head"><div><span>JOB DETAIL</span><h3>{job.name}</h3></div><button onClick={close} aria-label="关闭"><X/></button></div><div className="job-meta"><span><BriefcaseBusiness/>{job.company}</span><span><MapPin/>{job.city}</span><span><CalendarDays/>{job.type}</span></div><section><h4>岗位职责与说明</h4><p>{job.description}</p></section>{job.requirement&&<section><h4>任职要求</h4><p>{job.requirement}</p></section>}<section><h4>核心能力要求</h4><div className="skill-tags">{(job.skills?.length?job.skills:["沟通协作","项目经验","专业能力"]).map(x=><i key={x}>{x}</i>)}</div></section><div className="dialog-summary"><span>薪资范围<b>{job.salary||"面议"}</b></span><span>岗位更新时间<b>{job.updatedAt?timeText(new Date(job.updatedAt)):"未标注"}</b></span></div>{!isReadonly&&job.source==="HR手动创建"&&onDelete&&<button className="ghost-action" style={{color:"#ff6b6b",marginBottom:12}} onClick={()=>{if(confirm("确认删除该岗位？此操作不可恢复。"))onDelete(job.id)}}><Trash2/>删除岗位</button>}{job.sourceUrl&&<a className="job-source-link" href={job.sourceUrl} target="_blank" rel="noreferrer">查看原始招聘页面 <ArrowUpRight/></a>}{isReadonly?<p style={{fontSize:12,color:"rgba(196,199,200,.35)",textAlign:"center",marginTop:16}}>登录后可管理此岗位</p>:<button className="primary" onClick={close}>关闭详情</button>}</div></div>}
 function AddJobDialog({close,save}:{close:()=>void;save:(j:JobRow)=>void}){const [form,setForm]=useState({name:"",company:"",city:"",description:"",skills:"",salary:""});const submit=()=>{if(!form.name.trim())return;save({id:`local-${Date.now()}`,name:form.name,company:form.company||"招聘团队",city:form.city||"不限",description:form.description||"暂无岗位说明",skills:form.skills.split(/[,，、]/).filter(Boolean),salary:form.salary||"面议",type:"社会招聘",score:85,updatedAt:new Date().toISOString()})};return <div className="modal-backdrop"><div className="dialog"><div className="dialog-head"><div><span>CREATE JOB</span><h3>新增招聘岗位</h3></div><button onClick={close} aria-label="关闭"><X/></button></div>{[["岗位名称","name","例如：高级后端工程师"],["所属部门","company","例如：核心技术部"],["工作城市","city","例如：上海"],["薪资范围","salary","例如：30K-45K"],["核心技能","skills","使用逗号分隔"]].map(([label,key,placeholder])=><label className="field" key={key}><span>{label}</span><input value={(form as any)[key]} onChange={e=>setForm({...form,[key]:e.target.value})} placeholder={placeholder}/></label>)}<label className="field"><span>岗位说明</span><textarea value={form.description} onChange={e=>setForm({...form,description:e.target.value})} placeholder="填写岗位职责和候选人要求..."/></label><button className="primary" disabled={!form.name.trim()} onClick={submit}>发布岗位</button></div></div>}
 
-function CandidateDialog({candidates,close,onChange}:{candidates:CandidateRow[];close:()=>void;onChange:()=>void}){const [form,setForm]=useState({name:"",email:"",phone:""});const add=async()=>{await json("/api/hr/candidates",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(form)});setForm({name:"",email:"",phone:""});onChange()};return <div className="modal-backdrop"><div className="dialog large-dialog"><div className="dialog-head"><div><span>CANDIDATE PIPELINE</span><h3>候选人管理</h3></div><button onClick={close} aria-label="关闭"><X/></button></div><div className="inline-form"><input value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="候选人姓名（可留空）"/><input value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} placeholder="手机"/><input value={form.email} onChange={e=>setForm({...form,email:e.target.value})} placeholder="邮箱"/><button onClick={add}><Plus/>添加</button></div><div className="candidate-list">{candidates.map(c=><div key={c.id}><div className="candidate-avatar">{(c.name||"匿").slice(0,1)}</div><span><b>{c.name||"匿名候选人"}</b><small>{c.phone||"未填写手机"} · {c.email||"未填写邮箱"}</small></span><em>{c.stage}</em></div>)}</div></div></div>}
+function CandidateDialog({candidates,close,onChange}:{candidates:CandidateRow[];close:()=>void;onChange:()=>void}){
+  const [form,setForm]=useState({name:"",email:"",phone:""});
+  const [focusedId]=useState(()=>sessionStorage.getItem("talentmatch-focus-candidate-id")||"");
+  const add=async()=>{await json("/api/hr/candidates",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(form)});setForm({name:"",email:"",phone:""});onChange()};
+  useEffect(()=>{if(!focusedId)return;const frame=requestAnimationFrame(()=>document.getElementById(`candidate-row-${focusedId}`)?.scrollIntoView({block:"center"}));sessionStorage.removeItem("talentmatch-focus-candidate-id");return()=>cancelAnimationFrame(frame)},[focusedId]);
+  return <div className="modal-backdrop"><div className="dialog large-dialog"><div className="dialog-head"><div><span>CANDIDATE PIPELINE</span><h3>候选人管理</h3></div><button onClick={close} aria-label="关闭"><X/></button></div><div className="inline-form"><input value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="候选人姓名（可留空）"/><input value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} placeholder="手机"/><input value={form.email} onChange={e=>setForm({...form,email:e.target.value})} placeholder="邮箱"/><button onClick={add}><Plus/>添加</button></div><div className="candidate-list">{candidates.map(c=><div id={`candidate-row-${c.id}`} className={c.id===focusedId?"focused":""} key={c.id}><div className="candidate-avatar">{(c.name||"匿").slice(0,1)}</div><span><b>{c.name||"匿名候选人"}</b><small>{c.phone||"未填写手机"} · {c.email||"未填写邮箱"}</small></span><em>{c.stage}</em></div>)}</div></div></div>
+}
 function InterviewDialog({candidates,interviews,jobs,close,onChange}:{candidates:CandidateRow[];interviews:InterviewRow[];jobs:JobRow[];close:()=>void;onChange:()=>void}){
   const [form,setForm]=useState({candidateId:candidates[0]?.id||"",jobTitle:jobs[0]?.name||"",scheduledAt:"",interviewer:"",location:"",tags:"",notes:""});
   const [focused,setFocused]=useState(()=>sessionStorage.getItem("talentmatch-focus-entity")||interviews[0]?.id||"");
@@ -1771,6 +1779,17 @@ function AssessmentPage({onOpenGraph,onNavigate}:{onOpenGraph?:(name:string)=>vo
       sessionStorage.removeItem("talentmatch-assessment-target");
     }
   },[]);
+  useEffect(()=>{
+    const requestedId=sessionStorage.getItem("talentmatch-assessment-candidate-id")||"";
+    const requestedName=sessionStorage.getItem("talentmatch-assessment-candidate-name")||"";
+    if((!requestedId&&!requestedName)||!items.length||!candidates.length)return;
+    const candidate=candidates.find(item=>item.id===requestedId)||candidates.find(item=>item.name===requestedName);
+    const target=candidate?items.find(item=>(item.candidateName?.trim()||"匿名候选人")===(candidate.name||"匿名候选人")):undefined;
+    if(target)setSelectedId(target.id);
+    if(requestedName)setQuery(requestedName);
+    sessionStorage.removeItem("talentmatch-assessment-candidate-id");
+    sessionStorage.removeItem("talentmatch-assessment-candidate-name");
+  },[candidates,items]);
 
   const candidateFor=(item:AssessmentRow)=>candidates.find(candidate=>(candidate.name||"匿名候选人")===(item.candidateName?.trim()||"匿名候选人"));
   const average=items.length?Math.round(items.reduce((sum,item)=>sum+item.score,0)/items.length):0;
@@ -1821,6 +1840,12 @@ function AssessmentPage({onOpenGraph,onNavigate}:{onOpenGraph?:(name:string)=>vo
     sessionStorage.setItem("talentmatch-schedule-candidate-id",selectedCandidate.id);
     sessionStorage.setItem("talentmatch-schedule-job-title",selected.jobTitle||"");
     onNavigate?.("interviews");
+  };
+  const createDevelopmentPlan=()=>{
+    if(!selected||!selectedCandidate){showNotice("请先为该评估记录关联候选人档案");return}
+    sessionStorage.setItem("talentmatch-development-candidate-id",selectedCandidate.id);
+    sessionStorage.setItem("talentmatch-development-job-title",selected.jobTitle||"");
+    onNavigate?.("development");
   };
 
   return <div className="assessment-workspace">
@@ -1897,6 +1922,7 @@ function AssessmentPage({onOpenGraph,onNavigate}:{onOpenGraph?:(name:string)=>vo
 
         <footer className="assessment-detail__footer">
           <button className="assessment-primary-action" onClick={scheduleInterview}><CalendarPlus/>安排面试</button>
+          <button className="assessment-secondary-action" onClick={createDevelopmentPlan}><Sparkles/>制定培养方案</button>
           <button className={`assessment-secondary-action ${favorite?"is-active":""}`} onClick={toggleFavorite}><Heart fill={favorite?"currentColor":"none"}/>{favorite?"已加入特别关注":"加入特别关注"}</button>
           <button className="assessment-secondary-action" onClick={()=>onOpenGraph?.(selected.candidateName?.trim()||"匿名候选人")}><Route/>查看完整能力图谱</button>
         </footer>

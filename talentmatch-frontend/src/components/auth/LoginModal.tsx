@@ -258,12 +258,12 @@ export default function LoginModal({ open, onClose, onLoginSuccess }: LoginModal
           </div>
           <h2>
             {mode === "login" && "登录 TalentMatch"}
-            {mode === "register" && "注册 TalentMatch"}
+            {mode === "register" && "注册内部成员账号"}
             {mode === "forgot-password" && "找回密码"}
           </h2>
           <p>
             {mode === "login" && "登录后可查看完整岗位数据与人岗匹配结果"}
-            {mode === "register" && "创建您的 TalentMatch 账号"}
+            {mode === "register" && "仅供 HR、协调人和面试官等内部成员使用"}
             {mode === "forgot-password" && "通过邮箱验证码重置密码"}
           </p>
         </div>

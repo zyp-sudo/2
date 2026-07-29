@@ -7,16 +7,17 @@ interface Props {
   onChange: (patch: Partial<InterviewFilters>) => void;
   tags: Array<{ id: string; name: string; color: string }>;
   rounds: string[];
+  owners: string[];
   availableStatuses: InterviewStatus[];
 }
 
-export default function InterviewFilters({ filters, onChange, tags, rounds, availableStatuses }: Props) {
+export default function InterviewFilters({ filters, onChange, tags, rounds, owners, availableStatuses }: Props) {
   const [expanded, setExpanded] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const hasActiveFilters = filters.search || filters.status || filters.round || filters.priority || filters.tagId || filters.dateFrom || filters.dateTo || filters.isPinned || filters.onlyFavorites;
+  const hasActiveFilters = filters.search || filters.status || filters.round || filters.priority || filters.owner || filters.tagId || filters.dateFrom || filters.dateTo || filters.isPinned || filters.onlyFavorites;
 
-  const clearAll = () => onChange({ search: "", status: "", round: "", priority: "", tagId: "", dateFrom: "", dateTo: "", isPinned: false, onlyFavorites: false });
+  const clearAll = () => onChange({ search: "", status: "", round: "", priority: "", owner: "", tagId: "", dateFrom: "", dateTo: "", isPinned: false, onlyFavorites: false });
 
   return (
     <div className="iv-filters">
@@ -27,7 +28,7 @@ export default function InterviewFilters({ filters, onChange, tags, rounds, avai
           ref={searchRef}
           value={filters.search}
           onChange={(e) => onChange({ search: e.target.value })}
-          placeholder="搜索候选人、岗位、面试官..."
+          placeholder="搜索候选人、岗位、负责人或面试官"
         />
         {filters.search && (
           <button onClick={() => onChange({ search: "" })} className="iv-filters__clear-btn" aria-label="清空搜索">
@@ -88,6 +89,14 @@ export default function InterviewFilters({ filters, onChange, tags, rounds, avai
                 <option value="普通">普通</option>
                 <option value="重要">重要</option>
                 <option value="紧急">紧急</option>
+              </select>
+            </label>
+
+            <label>
+              <span>招聘负责人</span>
+              <select value={filters.owner} onChange={(e) => onChange({ owner: e.target.value })}>
+                <option value="">全部负责人</option>
+                {owners.map((owner) => <option key={owner} value={owner}>{owner}</option>)}
               </select>
             </label>
 

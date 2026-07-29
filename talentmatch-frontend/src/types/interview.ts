@@ -11,6 +11,13 @@ export interface InterviewTag {
   createdAt: string;
 }
 
+export interface InterviewMember {
+  id: number;
+  name: string;
+  email: string;
+  role: string;
+}
+
 // ── Interview record ────────────────────────────────────────────────────────
 export interface Interview {
   id: string;
@@ -26,6 +33,11 @@ export interface Interview {
   customFormat: string;
   location: string;
   meetingUrl: string;
+  recruiterOwnerId?: number | null;
+  recruiterOwner: string;
+  coordinatorId?: number | null;
+  coordinator: string;
+  interviewerIds?: number[];
   interviewers: string[];
   round: string;         // "初试" | "技术一面" | "技术二面" | "HR面" | "终面" | custom
   customRound: string;
@@ -85,6 +97,7 @@ export interface InterviewFilters {
   status: InterviewStatus | "";
   round: string;
   priority: string;
+  owner: string;
   tagId: string;
   dateFrom: string;
   dateTo: string;

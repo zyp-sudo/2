@@ -77,6 +77,21 @@ export default function InterviewDetail({ interview, tags, candidate, favorites,
           </div>
         </section>
 
+        {/* ── Ownership ── */}
+        <section className="iv-detail__section">
+          <h3>责任分工</h3>
+          <div className="iv-detail__ownership">
+            <div>
+              <span className="iv-detail__role-avatar">{(interview.recruiterOwner || "待").slice(0, 1)}</span>
+              <span><small>招聘负责人</small><b>{interview.recruiterOwner || "待分配"}</b></span>
+            </div>
+            <div>
+              <span className="iv-detail__role-avatar secondary">{(interview.coordinator || "待").slice(0, 1)}</span>
+              <span><small>面试协调人</small><b>{interview.coordinator || "待分配"}</b></span>
+            </div>
+          </div>
+        </section>
+
         {/* ── Interviewers ── */}
         <section className="iv-detail__section">
           <h3>面试官</h3>

@@ -1,6 +1,6 @@
 import type { Interview, InterviewTag } from "../../types/interview";
 import { STATUS_LABELS } from "../../types/interview";
-import { Star, Pin, CalendarDays, UserRound, ChevronRight, MapPin } from "lucide-react";
+import { Star, Pin, CalendarDays, ChevronRight, MapPin, UserRoundCheck } from "lucide-react";
 
 interface Props {
   interviews: Interview[];
@@ -50,6 +50,7 @@ export default function InterviewList({ interviews, tags, favorites, onSelect, o
         <span className="iv-list__header-cell iv-list__header-cell--time">时间</span>
         <span className="iv-list__header-cell iv-list__header-cell--candidate">候选人</span>
         <span className="iv-list__header-cell iv-list__header-cell--job">岗位</span>
+        <span className="iv-list__header-cell iv-list__header-cell--owner">招聘负责人</span>
         <span className="iv-list__header-cell iv-list__header-cell--interviewers">面试官</span>
         <span className="iv-list__header-cell iv-list__header-cell--status">状态</span>
         <span className="iv-list__header-cell iv-list__header-cell--tags">标签</span>
@@ -99,8 +100,19 @@ export default function InterviewList({ interviews, tags, favorites, onSelect, o
             </span>
 
             {/* Interviewers */}
+            <span className="iv-list__cell iv-list__cell--owner">
+              <span className={`iv-list__owner-avatar ${iv.recruiterOwner === "待分配" ? "unassigned" : ""}`}>
+                {(iv.recruiterOwner || "待").slice(0, 1)}
+              </span>
+              <span>
+                <b>{iv.recruiterOwner || "待分配"}</b>
+                <small>{iv.coordinator ? `协调：${iv.coordinator}` : "暂无协调人"}</small>
+              </span>
+            </span>
+
+            {/* Interviewers */}
             <span className="iv-list__cell iv-list__cell--interviewers">
-              <UserRound />
+              <UserRoundCheck />
               <span>{(iv.interviewers || []).join("、") || "—"}</span>
             </span>
 

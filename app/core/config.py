@@ -16,7 +16,7 @@ class Settings(BaseModel):
     )
 
     # ---- Neo4j ---------------------------------------------------------
-    neo4j_uri: str = os.getenv("NEO4J_URI", "bolt://localhost:7687")
+    neo4j_uri: str = os.getenv("NEO4J_URI", "bolt://localhost:7688")
     neo4j_username: str = os.getenv("NEO4J_USERNAME", "neo4j")
     neo4j_password: str = os.getenv("NEO4J_PASSWORD", "password123")
     neo4j_database: str = os.getenv("NEO4J_DATABASE", "neo4j")

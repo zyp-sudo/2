@@ -1,63 +1,150 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Interview, InterviewTag, InterviewFilters, InterviewStatus, InterviewViewMode, InterviewCandidate } from "../types/interview";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { Interview, InterviewCandidate, InterviewFilters, InterviewMember, InterviewStatus, InterviewTag } from "../types/interview";
 import { STATUS_LABELS } from "../types/interview";
 import InterviewCalendar from "../components/interviews/InterviewCalendar";
 import InterviewList from "../components/interviews/InterviewList";
 import InterviewEditor from "../components/interviews/InterviewEditor";
 import InterviewDetail from "../components/interviews/InterviewDetail";
 import InterviewFiltersBar from "../components/interviews/InterviewFilters";
+import InterviewWorkbench from "../components/interviews/InterviewWorkbench";
+import InterviewSettingsPanel from "../components/interviews/InterviewSettingsPanel";
 import { authFetch } from "../auth";
-import { Plus, RefreshCw, CalendarDays, Clock3, CheckCircle2, XCircle, Pin, AlertCircle, Star, LayoutList, Kanban, Columns3 } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronRight,
+  Columns3,
+  History,
+  LayoutDashboard,
+  ListChecks,
+  Pin,
+  Plus,
+  RefreshCw,
+  Search,
+  Settings2,
+  Star,
+  XCircle,
+} from "lucide-react";
+import "../interview-management.css";
 
 interface Props {
   isLoggedIn: boolean;
+  currentUserName?: string;
   onNavigate?: (page: string) => void;
   onFocusInterviewId?: () => string | undefined;
 }
 
-export default function InterviewManagement({ isLoggedIn, onNavigate }: Props) {
-  // ── Data state ──
+type InterviewBranch = "workspace" | "schedule" | "pipeline" | "records" | "settings";
+type RelatedDestination = "candidate" | "job" | "matching" | "assessment" | "capability" | "development";
+
+interface AssessmentSummary {
+  id: string;
+  candidateName?: string;
+  jobTitle?: string;
+  score: number;
+  skillGaps?: string[];
+}
+
+const branches: Array<{ id: InterviewBranch; label: string; icon: typeof LayoutDashboard }> = [
+  { id: "workspace", label: "工作台", icon: LayoutDashboard },
+  { id: "schedule", label: "排期中心", icon: CalendarDays },
+  { id: "pipeline", label: "流程看板", icon: Columns3 },
+  { id: "records", label: "面试记录", icon: History },
+];
+
+const branchCopy: Record<InterviewBranch, { title: string; description: string }> = {
+  workspace: { title: "面试工作台", description: "集中处理排期异常、责任分配和待反馈事项。" },
+  schedule: { title: "排期中心", description: "在日历中统一安排面试时间，并快速查看面试官占用情况。" },
+  pipeline: { title: "流程看板", description: "按面试状态推进候选人，避免流程停滞或责任遗漏。" },
+  records: { title: "面试记录", description: "检索全部历史与进行中面试，查看状态、负责人和证据。" },
+  settings: { title: "面试设置", description: "维护内部成员、标签、标准轮次和团队提醒规则。" },
+};
+
+function initialBranch(): InterviewBranch {
+  const saved = sessionStorage.getItem("talentmatch-interview-branch");
+  return ["workspace", "schedule", "pipeline", "records", "settings"].includes(saved || "")
+    ? saved as InterviewBranch
+    : "workspace";
+}
+
+export default function InterviewManagement({ isLoggedIn, currentUserName, onNavigate }: Props) {
   const [interviews, setInterviews] = useState<Interview[]>([]);
   const [tags, setTags] = useState<InterviewTag[]>([]);
   const [candidates, setCandidates] = useState<InterviewCandidate[]>([]);
+  const [members, setMembers] = useState<InterviewMember[]>([]);
+  const [assessments, setAssessments] = useState<AssessmentSummary[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [jobs, setJobs] = useState<Array<{ id: string; name: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState("");
 
-  // ── UI state ──
+  const [branch, setBranchState] = useState<InterviewBranch>(initialBranch);
+  const [scope, setScope] = useState<"mine" | "all">("all");
+  const [jobFilter, setJobFilter] = useState("");
   const [filters, setFilters] = useState<InterviewFilters>({
-    search: "", status: "", round: "", priority: "", tagId: "",
-    dateFrom: "", dateTo: "", isPinned: false, onlyFavorites: false, view: "list",
+    search: "",
+    status: "",
+    round: "",
+    priority: "",
+    owner: "",
+    tagId: "",
+    dateFrom: "",
+    dateTo: "",
+    isPinned: false,
+    onlyFavorites: false,
+    view: "list",
   });
   const [selectedInterview, setSelectedInterview] = useState<Interview | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
   const [editingInterview, setEditingInterview] = useState<Interview | null>(null);
   const [showEditor, setShowEditor] = useState(false);
-  const [newDate, setNewDate] = useState<Date | null>(null);
   const [schedulePrefill, setSchedulePrefill] = useState({ candidateId: "", jobId: "" });
   const [saving, setSaving] = useState(false);
 
-  const notify = (msg: string) => { setToast(msg); setTimeout(() => setToast(""), 3000); };
+  const notify = (message: string) => {
+    setToast(message);
+    window.setTimeout(() => setToast(""), 3000);
+  };
 
-  // ── Load data ──
+  const setBranch = (next: InterviewBranch) => {
+    setBranchState(next);
+    sessionStorage.setItem("talentmatch-interview-branch", next);
+    setDetailOpen(false);
+  };
+
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [ivRes, tagRes, hrRes] = await Promise.all([
-        authFetch("/api/hr/interviews?pageSize=200").then((r) => r.json()),
-        authFetch("/api/hr/interview-tags").then((r) => r.json()),
-        authFetch("/api/hr/state").then((r) => r.json()),
+      const [ivRes, tagRes, hrRes, memberRes, assessmentRes] = await Promise.all([
+        authFetch("/api/hr/interviews?pageSize=200").then((response) => response.json()),
+        authFetch("/api/hr/interview-tags").then((response) => response.json()),
+        authFetch("/api/hr/state").then((response) => response.json()),
+        authFetch("/api/auth/members").then((response) => {
+          if (!response.ok) throw new Error("负责人账号加载失败");
+          return response.json();
+        }),
+        authFetch("/api/assessments")
+          .then((response) => response.ok ? response.json() : { items: [] })
+          .catch(() => ({ items: [] })),
       ]);
-      setInterviews(ivRes.items || []);
+      const rows = (ivRes.items || []) as Interview[];
+      setInterviews(rows);
       setTags(tagRes.items || []);
       setCandidates(hrRes.candidates || []);
+      setMembers(memberRes.items || []);
       setFavorites(hrRes.favorites || []);
-      setJobs((hrRes.jobs || []).concat([
+      setAssessments(assessmentRes.items || []);
+
+      const knownJobs = new Map<string, { id: string; name: string }>();
+      [...(hrRes.jobs || []), ...rows.map((item) => ({ id: item.jobId, name: item.jobTitle })), ...[
         { id: "backend", name: "高级后端工程师" },
         { id: "ai", name: "AI 算法工程师" },
         { id: "frontend", name: "资深前端工程师" },
         { id: "product", name: "高级产品经理" },
-      ]));
+      ]].forEach((job) => {
+        if (job?.id && job?.name) knownJobs.set(job.id, job);
+      });
+      setJobs(Array.from(knownJobs.values()));
+      setSelectedInterview((current) => rows.find((item) => item.id === current?.id) || rows[0] || null);
     } catch {
       notify("数据加载失败，请检查后端服务");
     } finally {
@@ -65,21 +152,21 @@ export default function InterviewManagement({ isLoggedIn, onNavigate }: Props) {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    if (isLoggedIn) load();
+  }, [isLoggedIn, load]);
 
-  // ── Deep-link from notification ──
   useEffect(() => {
     const focusId = sessionStorage.getItem("talentmatch-focus-interview");
-    if (focusId && interviews.length > 0) {
-      const iv = interviews.find((x) => x.id === focusId);
-      if (iv) {
-        setSelectedInterview(iv);
-        sessionStorage.removeItem("talentmatch-focus-interview");
-      }
+    if (!focusId || !interviews.length) return;
+    const interview = interviews.find((item) => item.id === focusId);
+    if (interview) {
+      setSelectedInterview(interview);
+      setBranch("workspace");
+      sessionStorage.removeItem("talentmatch-focus-interview");
     }
   }, [interviews]);
 
-  // ── Deep-link from an assessment result ──
   useEffect(() => {
     if (loading || candidates.length === 0) return;
     const candidateId = sessionStorage.getItem("talentmatch-schedule-candidate-id") || "";
@@ -88,66 +175,64 @@ export default function InterviewManagement({ isLoggedIn, onNavigate }: Props) {
     const jobId = jobs.find((job) => job.name === jobTitle)?.id || jobs[0]?.id || "";
     setSchedulePrefill({ candidateId, jobId });
     setEditingInterview(null);
-    setNewDate(null);
     setShowEditor(true);
     sessionStorage.removeItem("talentmatch-schedule-candidate-id");
     sessionStorage.removeItem("talentmatch-schedule-job-title");
   }, [loading, candidates, jobs]);
 
-  // ── Derived data ──
   const filteredInterviews = useMemo(() => {
     let list = [...interviews];
-    const f = filters;
-    if (f.search) {
-      const s = f.search.toLowerCase();
-      list = list.filter((iv) =>
-        `${iv.candidateName}${iv.jobTitle}${(iv.interviewers || []).join(" ")}${iv.title}`.toLowerCase().includes(s)
+    if (filters.search) {
+      const search = filters.search.toLowerCase();
+      list = list.filter((interview) =>
+        `${interview.candidateName}${interview.jobTitle}${interview.recruiterOwner || ""}${interview.coordinator || ""}${(interview.interviewers || []).join(" ")}${interview.title}`
+          .toLowerCase()
+          .includes(search),
       );
     }
-    if (f.status) list = list.filter((iv) => iv.status === f.status);
-    if (f.round) list = list.filter((iv) => iv.round === f.round || iv.customRound === f.round);
-    if (f.priority) list = list.filter((iv) => iv.priority === f.priority || iv.customPriority === f.priority);
-    if (f.tagId) list = list.filter((iv) => (iv.tagIds || []).includes(f.tagId));
-    if (f.dateFrom) list = list.filter((iv) => new Date(iv.startsAt) >= new Date(f.dateFrom));
-    if (f.dateTo) list = list.filter((iv) => new Date(iv.startsAt) <= new Date(f.dateTo));
-    if (f.isPinned) list = list.filter((iv) => Boolean(iv.isPinned));
-    if (f.onlyFavorites) list = list.filter((iv) => favorites.includes(iv.candidateId));
-    // Pinned first
-    list.sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0));
+    if (filters.status) list = list.filter((item) => item.status === filters.status);
+    if (filters.round) list = list.filter((item) => item.round === filters.round || item.customRound === filters.round);
+    if (filters.priority) list = list.filter((item) => item.priority === filters.priority || item.customPriority === filters.priority);
+    if (filters.owner) list = list.filter((item) => item.recruiterOwner === filters.owner);
+    if (jobFilter) list = list.filter((item) => item.jobId === jobFilter);
+    if (scope === "mine" && currentUserName) {
+      list = list.filter((item) =>
+        item.recruiterOwner === currentUserName
+        || item.coordinator === currentUserName
+        || (item.interviewers || []).includes(currentUserName),
+      );
+    }
+    if (filters.tagId) list = list.filter((item) => (item.tagIds || []).includes(filters.tagId));
+    if (filters.dateFrom) list = list.filter((item) => new Date(item.startsAt) >= new Date(filters.dateFrom));
+    if (filters.dateTo) list = list.filter((item) => new Date(item.startsAt) <= new Date(filters.dateTo));
+    if (filters.isPinned) list = list.filter((item) => Boolean(item.isPinned));
+    if (filters.onlyFavorites) list = list.filter((item) => favorites.includes(item.candidateId));
+    list.sort((a, b) => {
+      if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+      return new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime();
+    });
     return list;
-  }, [interviews, filters, favorites]);
+  }, [interviews, filters, favorites, jobFilter, scope, currentUserName]);
 
   const availableRounds = useMemo(() => {
-    const set = new Set<string>();
-    interviews.forEach((iv) => { if (iv.round) set.add(iv.customRound || iv.round); });
-    return Array.from(set).sort();
+    const values = new Set<string>();
+    interviews.forEach((item) => {
+      if (item.round) values.add(item.customRound || item.round);
+    });
+    return Array.from(values).sort((a, b) => a.localeCompare(b, "zh-CN"));
   }, [interviews]);
 
-  const stats = useMemo(() => {
-    const now = new Date();
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const todayEnd = new Date(todayStart.getTime() + 86400000);
-    const weekEnd = new Date(todayStart.getTime() + 7 * 86400000);
-
-    const today = interviews.filter((iv) => {
-      try { const d = new Date(iv.startsAt); return d >= todayStart && d < todayEnd; } catch { return false; }
-    }).length;
-
-    const thisWeek = interviews.filter((iv) => {
-      try { const d = new Date(iv.startsAt); return d >= todayStart && d < weekEnd; } catch { return false; }
-    }).length;
-
-    const pending = interviews.filter((iv) => iv.status === "pending").length;
-    const scheduled = interviews.filter((iv) => iv.status === "scheduled").length;
-    const completed = interviews.filter((iv) => iv.status === "completed").length;
-    const cancelled = interviews.filter((iv) => iv.status === "cancelled").length;
-    const pinned = interviews.filter((iv) => iv.isPinned).length;
-    const upcoming = interviews.filter((iv) => iv.status === "scheduled" || iv.status === "in_progress").length;
-
-    return { today, thisWeek, pending, scheduled, completed, cancelled, pinned, upcoming };
+  const availableOwners = useMemo(() => {
+    const values = new Set<string>();
+    interviews.forEach((item) => {
+      if (item.recruiterOwner) values.add(item.recruiterOwner);
+    });
+    return Array.from(values).sort((a, b) => a.localeCompare(b, "zh-CN"));
   }, [interviews]);
 
-  // ── Actions ──
+  const pendingCount = interviews.filter((item) => item.status === "pending").length;
+  const feedbackCount = interviews.filter((item) => item.status === "completed" && !item.internalNotes).length;
+
   const handleSave = async (data: Partial<Interview>) => {
     if (saving) return;
     setSaving(true);
@@ -155,19 +240,22 @@ export default function InterviewManagement({ isLoggedIn, onNavigate }: Props) {
       const isEdit = Boolean(editingInterview);
       const url = isEdit ? `/api/hr/interviews/${editingInterview!.id}` : "/api/hr/interviews";
       const method = isEdit ? "PATCH" : "POST";
-      const res = await authFetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || "保存失败");
+      const response = await authFetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || "保存失败");
       }
       notify(isEdit ? "面试已更新" : "面试已创建");
       setShowEditor(false);
       setEditingInterview(null);
-      setNewDate(null);
       setSchedulePrefill({ candidateId: "", jobId: "" });
       await load();
-    } catch (e) {
-      notify(e instanceof Error ? e.message : "保存失败");
+    } catch (reason) {
+      notify(reason instanceof Error ? reason.message : "保存失败");
     } finally {
       setSaving(false);
     }
@@ -175,42 +263,42 @@ export default function InterviewManagement({ isLoggedIn, onNavigate }: Props) {
 
   const handleDelete = async (id: string) => {
     try {
-      const res = await authFetch(`/api/hr/interviews/${id}`, { method: "DELETE" });
-      if (!res.ok) throw new Error("删除失败");
-      notify("面试已删除");
+      const response = await authFetch(`/api/hr/interviews/${id}`, { method: "DELETE" });
+      if (!response.ok) throw new Error("删除失败");
+      setDetailOpen(false);
       setSelectedInterview(null);
+      notify("面试已删除");
       await load();
-    } catch (e) {
-      notify(e instanceof Error ? e.message : "删除失败");
+    } catch (reason) {
+      notify(reason instanceof Error ? reason.message : "删除失败");
     }
   };
 
   const handleStatusChange = async (id: string, status: string) => {
     try {
-      await authFetch(`/api/hr/interviews/${id}`, {
+      const response = await authFetch(`/api/hr/interviews/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status }),
       });
+      if (!response.ok) throw new Error("状态更新失败");
+      setSelectedInterview((current) => current?.id === id ? { ...current, status: status as InterviewStatus } : current);
       await load();
-      // Update selected interview if open
-      if (selectedInterview?.id === id) {
-        setSelectedInterview((prev) => prev ? { ...prev, status: status as InterviewStatus } : null);
-      }
     } catch {
       notify("状态更新失败");
     }
   };
 
   const handleTogglePin = async (id: string) => {
-    const iv = interviews.find((x) => x.id === id);
-    if (!iv) return;
+    const interview = interviews.find((item) => item.id === id);
+    if (!interview) return;
     try {
-      await authFetch(`/api/hr/interviews/${id}`, {
+      const response = await authFetch(`/api/hr/interviews/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isPinned: !iv.isPinned }),
+        body: JSON.stringify({ isPinned: !interview.isPinned }),
       });
+      if (!response.ok) throw new Error("操作失败");
       await load();
     } catch {
       notify("操作失败");
@@ -218,202 +306,329 @@ export default function InterviewManagement({ isLoggedIn, onNavigate }: Props) {
   };
 
   const handleToggleFavorite = async (candidateId: string) => {
-    const isFav = favorites.includes(candidateId);
+    const isFavorite = favorites.includes(candidateId);
     try {
-      await authFetch(`/api/hr/favorites/${candidateId}`, { method: isFav ? "DELETE" : "PUT" });
-      setFavorites((prev) => isFav ? prev.filter((id) => id !== candidateId) : [candidateId, ...prev]);
-      notify(isFav ? "已取消关注" : "已添加关注");
+      await authFetch(`/api/hr/favorites/${candidateId}`, { method: isFavorite ? "DELETE" : "PUT" });
+      setFavorites((current) => isFavorite
+        ? current.filter((id) => id !== candidateId)
+        : [candidateId, ...current]);
+      notify(isFavorite ? "已取消关注" : "已添加关注");
     } catch {
       notify("操作失败");
     }
   };
 
   const handleTagCreate = async (name: string, color: string): Promise<InterviewTag> => {
-    const res = await authFetch("/api/hr/interview-tags", {
+    const response = await authFetch("/api/hr/interview-tags", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, color }),
     });
-    if (!res.ok) {
-      const err = await res.json();
-      throw new Error(err.error);
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || "创建标签失败");
     }
-    const tag = await res.json();
-    setTags((prev) => [...prev, tag]);
+    const tag = await response.json();
+    setTags((current) => [...current, tag]);
+    notify("标签已创建");
     return tag;
   };
 
-  const openCreate = (date?: Date) => {
+  const handleTagDelete = async (id: string) => {
+    try {
+      const response = await authFetch(`/api/hr/interview-tags/${id}`, { method: "DELETE" });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || "删除标签失败");
+      }
+      setTags((current) => current.filter((tag) => tag.id !== id));
+      notify("标签已删除");
+    } catch (reason) {
+      notify(reason instanceof Error ? reason.message : "删除标签失败");
+    }
+  };
+
+  const openCreate = () => {
     setEditingInterview(null);
-    setNewDate(date || null);
     setSchedulePrefill({ candidateId: "", jobId: "" });
     setShowEditor(true);
   };
 
-  const openEdit = () => {
-    if (!selectedInterview) return;
-    setEditingInterview(selectedInterview);
+  const openEdit = (interview: Interview | null = selectedInterview) => {
+    if (!interview) return;
+    setEditingInterview(interview);
+    setDetailOpen(false);
     setShowEditor(true);
   };
 
-  // ── Kanban view ──
+  const openDetail = (interview: Interview) => {
+    setSelectedInterview(interview);
+    setDetailOpen(true);
+  };
+
+  const openRelated = (destination: RelatedDestination, interview: Interview) => {
+    setSelectedInterview(interview);
+    if (destination === "candidate") {
+      sessionStorage.setItem("talentmatch-open-hr-panel", "candidates");
+      sessionStorage.setItem("talentmatch-focus-candidate-id", interview.candidateId);
+      onNavigate?.("jobs");
+      return;
+    }
+    if (destination === "job") {
+      sessionStorage.setItem("talentmatch-focus-job-id", interview.jobId);
+      sessionStorage.setItem("talentmatch-focus-job-title", interview.jobTitle);
+      onNavigate?.("jobs");
+      return;
+    }
+    if (destination === "matching") {
+      sessionStorage.setItem("talentmatch-matching-candidate-id", interview.candidateId);
+      sessionStorage.setItem("talentmatch-matching-job-id", interview.jobId);
+      sessionStorage.setItem("talentmatch-matching-job-title", interview.jobTitle);
+      onNavigate?.("matching");
+      return;
+    }
+    if (destination === "assessment") {
+      sessionStorage.setItem("talentmatch-assessment-candidate-id", interview.candidateId);
+      sessionStorage.setItem("talentmatch-assessment-candidate-name", interview.candidateName);
+      onNavigate?.("unified");
+      return;
+    }
+    if (destination === "capability") {
+      sessionStorage.setItem("talentmatch-capability-job-title", interview.jobTitle);
+      onNavigate?.("capability");
+      return;
+    }
+    sessionStorage.setItem("talentmatch-development-candidate-id", interview.candidateId);
+    sessionStorage.setItem("talentmatch-development-job-title", interview.jobTitle);
+    onNavigate?.("development");
+  };
+
   const kanbanColumns = useMemo(() => {
     const statuses: InterviewStatus[] = ["pending", "scheduled", "in_progress", "completed", "cancelled"];
     return statuses.map((status) => ({
       status,
       label: STATUS_LABELS[status],
-      items: filteredInterviews.filter((iv) => iv.status === status),
-      color: { pending: "#facc15", scheduled: "#60a5fa", in_progress: "#4ade80", completed: "#9bf2e9", cancelled: "#f87171" }[status],
+      items: filteredInterviews.filter((item) => item.status === status),
+      color: {
+        pending: "#F59E0B",
+        scheduled: "#075ECC",
+        in_progress: "#4F46E5",
+        completed: "#16A34A",
+        cancelled: "#98A2B3",
+      }[status],
     }));
   }, [filteredInterviews]);
 
-  const candidateForInterview = (iv: Interview) => candidates.find((c) => c.id === iv.candidateId) || null;
+  const candidateForInterview = (interview: Interview) =>
+    candidates.find((candidate) => candidate.id === interview.candidateId) || null;
+
+  const copy = branchCopy[branch];
 
   return (
     <main className="platform-main iv-management">
-      {/* ── Page header ── */}
-      <div className="page-heading">
+      <nav className="iv-subnav" aria-label="面试管理分支">
         <div>
-          <span className="slide-in-left" style={{ "--i": 0 } as React.CSSProperties}>INTERVIEW MANAGEMENT</span>
-          <h2 className="slide-in-left" style={{ "--i": 1 } as React.CSSProperties}>面试管理</h2>
-          <p className="slide-in-left" style={{ "--i": 2 } as React.CSSProperties}>集中管理面试安排、候选人跟进、面试状态与标签，支持日历、列表和看板视图。</p>
+          {branches.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                className={branch === item.id ? "active" : ""}
+                onClick={() => setBranch(item.id)}
+              >
+                <Icon />
+                {item.label}
+                {item.id === "schedule" && pendingCount > 0 && <span>{pendingCount}</span>}
+              </button>
+            );
+          })}
         </div>
-        <div className="page-actions">
-          <button className="ghost-action spring-hover" onClick={load} disabled={loading}>
-            <RefreshCw className={loading ? "spin" : ""} /> {loading ? "加载中…" : "刷新"}
+        <span className="iv-subnav-actions">
+          {branch === "workspace" && <button className="iv-subnav-create" onClick={openCreate}><Plus />新建面试</button>}
+          <button className={branch === "settings" ? "active" : ""} onClick={() => setBranch("settings")}>
+            <Settings2 />面试设置
           </button>
-          <button className="primary small-primary" onClick={() => openCreate()}>
-            <Plus /> 新建面试
-          </button>
-        </div>
-      </div>
+        </span>
+      </nav>
 
-      {/* ── Stats ── */}
-      <section className="iv-stats">
-        <div className="iv-stat"><CalendarDays /><span>今日面试</span><b>{stats.today}</b></div>
-        <div className="iv-stat"><CalendarDays /><span>本周面试</span><b>{stats.thisWeek}</b></div>
-        <div className="iv-stat" style={{ color: "#facc15" }}><AlertCircle /><span>待安排</span><b>{stats.pending}</b></div>
-        <div className="iv-stat" style={{ color: "#60a5fa" }}><Clock3 /><span>已安排</span><b>{stats.scheduled}</b></div>
-        <div className="iv-stat" style={{ color: "#9bf2e9" }}><CheckCircle2 /><span>已完成</span><b>{stats.completed}</b></div>
-        <div className="iv-stat" style={{ color: "#f87171" }}><XCircle /><span>已取消</span><b>{stats.cancelled}</b></div>
-        <div className="iv-stat" style={{ color: "#f59e0b" }}><Pin /><span>置顶</span><b>{stats.pinned}</b></div>
-        <div className="iv-stat" style={{ color: "#4ade80" }}><AlertCircle /><span>即将开始</span><b>{stats.upcoming}</b></div>
-      </section>
+      {branch !== "workspace" && (
+        <header className="iv-module-heading">
+          <div>
+            <span>INTERVIEW MANAGEMENT</span>
+            <div><h1>{copy.title}</h1></div>
+            <p>{copy.description}</p>
+          </div>
+          <div className="iv-module-actions">
+            <button className="iv-icon-button" onClick={load} disabled={loading} aria-label="刷新面试数据">
+              <RefreshCw className={loading ? "spin" : ""} />
+            </button>
+            {branch !== "settings" && <button className="iv-primary-action" onClick={openCreate}><Plus />新建面试</button>}
+          </div>
+        </header>
+      )}
 
-      {/* ── Filters ── */}
-      <InterviewFiltersBar
-        filters={filters}
-        onChange={(patch) => setFilters((f) => ({ ...f, ...patch }))}
-        tags={tags}
-        rounds={availableRounds}
-        availableStatuses={["pending", "scheduled", "in_progress", "completed", "cancelled"]}
-      />
+      {branch !== "settings" && branch !== "workspace" && (
+        <section className="iv-module-toolbar">
+          <label className="iv-toolbar-search">
+            <Search />
+            <input
+              value={filters.search}
+              onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))}
+              placeholder="搜索候选人、岗位、负责人或面试官"
+            />
+          </label>
+          <label>
+            <span>招聘负责人</span>
+            <select value={filters.owner} onChange={(event) => setFilters((current) => ({ ...current, owner: event.target.value }))}>
+              <option value="">全部</option>
+              {availableOwners.map((owner) => <option value={owner} key={owner}>{owner}</option>)}
+            </select>
+          </label>
+          <label>
+            <span>岗位</span>
+            <select
+              value={jobFilter}
+              onChange={(event) => setJobFilter(event.target.value)}
+              aria-label="岗位筛选"
+            >
+              <option value="">全部</option>
+              {jobs.map((job) => <option value={job.id} key={job.id}>{job.name}</option>)}
+            </select>
+          </label>
+          <label className="iv-toolbar-date">
+            <CalendarDays />
+            <input
+              type="date"
+              value={filters.dateFrom}
+              onChange={(event) => setFilters((current) => ({ ...current, dateFrom: event.target.value }))}
+              aria-label="开始日期"
+            />
+          </label>
+        </section>
+      )}
 
-      {/* ── View switcher (quick buttons) ── */}
-      <div className="iv-view-switcher">
-        {(["list", "calendar", "kanban"] as InterviewViewMode[]).map((v) => (
-          <button
-            key={v}
-            className={filters.view === v ? "active" : ""}
-            onClick={() => setFilters((f) => ({ ...f, view: v }))}
-          >
-            {v === "calendar" ? <CalendarDays /> : v === "kanban" ? <Columns3 /> : <LayoutList />}
-            {v === "calendar" ? "日历" : v === "kanban" ? "看板" : "列表"}
-          </button>
-        ))}
-      </div>
+      {branch === "workspace" && (
+        <InterviewWorkbench
+          interviews={filteredInterviews}
+          favorites={favorites}
+          assessments={assessments}
+          selected={selectedInterview}
+          loading={loading}
+          scope={scope}
+          onScopeChange={setScope}
+          onSelect={setSelectedInterview}
+          onEdit={openEdit}
+          onOpenBranch={setBranch}
+          onOpenRelated={openRelated}
+          onOpenFavoriteList={() => onNavigate?.("favorites")}
+        />
+      )}
 
-      {/* ── Views ── */}
-      <section className="iv-content">
-        {loading && interviews.length === 0 ? (
-          <div className="iv-empty-state"><RefreshCw className="spin" /><p>加载中…</p></div>
-        ) : (
-          <>
-            {filters.view === "calendar" && (
-              <InterviewCalendar
-                interviews={filteredInterviews}
-                tags={tags}
-                onSelect={(iv) => setSelectedInterview(iv)}
-                onCreate={(date) => openCreate(date)}
-              />
-            )}
+      {branch === "schedule" && (
+        <section className="iv-branch-surface">
+          <div className="iv-branch-summary">
+            <span><CalendarDays /><b>{pendingCount}</b><small>待排期</small></span>
+            <p>点击日历日期可直接新建面试，选择日程可查看或编辑责任分工。</p>
+          </div>
+          <InterviewCalendar
+            interviews={filteredInterviews}
+            tags={tags}
+            onSelect={openDetail}
+            onCreate={openCreate}
+          />
+        </section>
+      )}
 
-            {filters.view === "list" && (
-              <InterviewList
-                interviews={filteredInterviews}
-                tags={tags}
-                favorites={favorites}
-                onSelect={(iv) => setSelectedInterview(iv)}
-                onTogglePin={handleTogglePin}
-                onStatusChange={handleStatusChange}
-              />
-            )}
-
-            {filters.view === "kanban" && (
-              <div className="iv-kanban">
-                {kanbanColumns.map((col) => (
-                  <div key={col.status} className="iv-kanban__col">
-                    <div className="iv-kanban__col-head" style={{ borderColor: col.color }}>
-                      <span className="iv-kanban__col-dot" style={{ background: col.color }} />
-                      <b>{col.label}</b>
-                      <em>{col.items.length}</em>
-                    </div>
-                    <div className="iv-kanban__col-body">
-                      {col.items.map((iv) => {
-                        const ivTags = tags.filter((t) => (iv.tagIds || []).includes(t.id));
-                        const isFav = favorites.includes(iv.candidateId);
-                        return (
-                          <button
-                            key={iv.id}
-                            className={`iv-kanban__card ${iv.isPinned ? "iv-kanban__card--pinned" : ""}`}
-                            onClick={() => setSelectedInterview(iv)}
-                          >
-                            <div className="iv-kanban__card-head">
-                              <span className="iv-kanban__card-avatar">{(iv.candidateName || "匿").slice(0, 1)}</span>
-                              <span>
-                                <b>{iv.candidateName}{isFav && <Star fill="currentColor" className="iv-list__fav-star" />}</b>
-                                <small>{iv.jobTitle}</small>
-                              </span>
-                              {iv.isPinned && <Pin className="iv-kanban__card-pin" />}
-                            </div>
-                            <div className="iv-kanban__card-time">
-                              {new Date(iv.startsAt).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })}
-                            </div>
-                            <div className="iv-kanban__card-interviewers">
-                              {(iv.interviewers || []).join("、") || "—"}
-                            </div>
-                            {ivTags.length > 0 && (
-                              <div className="iv-kanban__card-tags">
-                                {ivTags.slice(0, 2).map((t) => (
-                                  <span key={t.id} style={{ color: t.color }}>{t.name}</span>
-                                ))}
-                              </div>
-                            )}
-                          </button>
-                        );
-                      })}
-                      {!col.items.length && <p className="iv-kanban__col-empty">暂无</p>}
-                    </div>
-                  </div>
-                ))}
+      {branch === "pipeline" && (
+        <section className="iv-branch-surface">
+          <div className="iv-kanban">
+            {kanbanColumns.map((column) => (
+              <div key={column.status} className="iv-kanban__col">
+                <div className="iv-kanban__col-head" style={{ borderColor: column.color }}>
+                  <span className="iv-kanban__col-dot" style={{ background: column.color }} />
+                  <b>{column.label}</b>
+                  <em>{column.items.length}</em>
+                </div>
+                <div className="iv-kanban__col-body">
+                  {column.items.map((interview) => {
+                    const interviewTags = tags.filter((tag) => (interview.tagIds || []).includes(tag.id));
+                    const isFavorite = favorites.includes(interview.candidateId);
+                    return (
+                      <button
+                        key={interview.id}
+                        className={`iv-kanban__card ${interview.isPinned ? "iv-kanban__card--pinned" : ""}`}
+                        onClick={() => openDetail(interview)}
+                      >
+                        <div className="iv-kanban__card-head">
+                          <span className="iv-kanban__card-avatar">{(interview.candidateName || "匿").slice(0, 1)}</span>
+                          <span>
+                            <b>{interview.candidateName}{isFavorite && <Star fill="currentColor" className="iv-list__fav-star" />}</b>
+                            <small>{interview.jobTitle}</small>
+                          </span>
+                          {interview.isPinned && <Pin className="iv-kanban__card-pin" />}
+                        </div>
+                        <div className="iv-kanban__card-next"><ListChecks />下一步：{interview.status === "pending" ? "确认排期" : interview.status === "completed" ? "整理反馈" : "跟进面试"}</div>
+                        <div className="iv-kanban__card-time">
+                          {new Date(interview.startsAt).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })}
+                        </div>
+                        <div className="iv-kanban__card-owner">
+                          <span>{(interview.recruiterOwner || "待").slice(0, 1)}</span>
+                          {interview.recruiterOwner || "负责人待分配"}
+                        </div>
+                        {interviewTags.length > 0 && (
+                          <div className="iv-kanban__card-tags">
+                            {interviewTags.slice(0, 2).map((tag) => <span key={tag.id}>{tag.name}</span>)}
+                          </div>
+                        )}
+                        <ChevronRight className="iv-kanban__card-arrow" />
+                      </button>
+                    );
+                  })}
+                  {!column.items.length && <p className="iv-kanban__col-empty">暂无候选人</p>}
+                </div>
               </div>
-            )}
-          </>
-        )}
-      </section>
+            ))}
+          </div>
+        </section>
+      )}
 
-      {/* ── Detail drawer ── */}
-      {selectedInterview && (
-        <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedInterview(null); }}>
+      {branch === "records" && (
+        <section className="iv-records">
+          <InterviewFiltersBar
+            filters={filters}
+            onChange={(patch) => setFilters((current) => ({ ...current, ...patch }))}
+            tags={tags}
+            rounds={availableRounds}
+            owners={availableOwners}
+            availableStatuses={["pending", "scheduled", "in_progress", "completed", "cancelled"]}
+          />
+          <div className="iv-records-heading"><strong>全部记录</strong><span>共 {filteredInterviews.length} 条</span></div>
+          <InterviewList
+            interviews={filteredInterviews}
+            tags={tags}
+            favorites={favorites}
+            onSelect={openDetail}
+            onTogglePin={handleTogglePin}
+            onStatusChange={handleStatusChange}
+          />
+        </section>
+      )}
+
+      {branch === "settings" && (
+        <InterviewSettingsPanel tags={tags} members={members} onCreateTag={handleTagCreate} onDeleteTag={handleTagDelete} />
+      )}
+
+      {detailOpen && selectedInterview && (
+        <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setDetailOpen(false); }}>
           <div className="dialog iv-detail-dialog">
             <InterviewDetail
               interview={selectedInterview}
               tags={tags}
               candidate={candidateForInterview(selectedInterview)}
               favorites={favorites}
-              onEdit={openEdit}
+              onEdit={() => openEdit(selectedInterview)}
               onDelete={() => handleDelete(selectedInterview.id)}
-              onClose={() => setSelectedInterview(null)}
+              onClose={() => setDetailOpen(false)}
               onToggleFavorite={handleToggleFavorite}
               onTogglePin={handleTogglePin}
               onStatusChange={handleStatusChange}
@@ -422,14 +637,16 @@ export default function InterviewManagement({ isLoggedIn, onNavigate }: Props) {
         </div>
       )}
 
-      {/* ── Editor modal ── */}
       {showEditor && (
-        <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) { setShowEditor(false); setEditingInterview(null); } }}>
+        <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) { setShowEditor(false); setEditingInterview(null); } }}>
           <div className="dialog iv-editor-dialog">
             <InterviewEditor
               interview={editingInterview}
-              candidates={candidates.map((c) => ({ id: c.id, name: c.name }))}
+              candidates={candidates}
               jobs={jobs}
+              members={members}
+              existingInterviews={interviews}
+              currentUserId={members.find((member) => member.name === currentUserName)?.id}
               defaultCandidateId={schedulePrefill.candidateId}
               defaultJobId={schedulePrefill.jobId}
               tags={tags}
@@ -445,10 +662,7 @@ export default function InterviewManagement({ isLoggedIn, onNavigate }: Props) {
         </div>
       )}
 
-      {/* ── Toast ── */}
-      {toast && (
-        <div className="toast"><span>{toast}</span><button onClick={() => setToast("")}><XCircle /></button></div>
-      )}
+      {toast && <div className="toast"><span>{toast}</span><button onClick={() => setToast("")}><XCircle /></button></div>}
     </main>
   );
 }

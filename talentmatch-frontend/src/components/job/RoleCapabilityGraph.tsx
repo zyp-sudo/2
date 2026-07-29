@@ -301,6 +301,19 @@ export default function RoleCapabilityGraph() {
     viewport.centerOn(nodeCenter(node));
   }, [nodeMap, viewport.centerOn]);
 
+  useEffect(() => {
+    const requestedTitle = sessionStorage.getItem("talentmatch-capability-job-title") || "";
+    if (!requestedTitle || !nodes.length) return;
+    const normalize = (value: string) => value.replace(/\s+/g, "").toLowerCase();
+    const requested = normalize(requestedTitle);
+    const target = nodes.find((node) => node.type === "role" && normalize(node.label) === requested)
+      || nodes.find((node) => node.type === "role" && (
+        normalize(node.label).includes(requested) || requested.includes(normalize(node.label))
+      ));
+    if (target) jumpToNode(target.id);
+    sessionStorage.removeItem("talentmatch-capability-job-title");
+  }, [jumpToNode, nodes]);
+
   const startPan = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     if (isInteractiveTarget(event.target)) return;
     event.currentTarget.focus({ preventScroll: true });

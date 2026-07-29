@@ -2401,6 +2401,15 @@ nav {
   gap: 11px;
 }
 
+.candidate-list > div.focused {
+  margin: 0 -8px;
+  padding: 12px;
+  border: 1px solid #9fc3ee;
+  border-radius: 8px;
+  background: #f2f7fd;
+  box-shadow: 0 0 0 3px rgb(7 94 204 / 8%);
+}
+
 .candidate-list > div > span,
 .interview-list > div > span {
   min-width: 0;

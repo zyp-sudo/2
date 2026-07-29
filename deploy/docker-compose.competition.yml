@@ -111,6 +111,8 @@ services:
     environment:
       ETCD_ENDPOINTS: milvus-etcd:2379
       MINIO_ADDRESS: milvus-minio:9000
+      MINIO_ACCESS_KEY_ID: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_ACCESS_KEY: ${MINIO_SECRET_KEY:-minioadmin}
     ports:
       - "127.0.0.1:${MILVUS_PORT:-19530}:19530"
       - "127.0.0.1:${MILVUS_WEBUI_PORT:-9091}:9091"
@@ -139,6 +141,11 @@ services:
     container_name: xh-comp-storage-api
     restart: unless-stopped
     environment:
+      # Runtime environment and first-admin bootstrap
+      APP_ENV: ${APP_ENV:-production}
+      ENABLE_DEV_SEED: ${ENABLE_DEV_SEED:-0}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       # MySQL
       MYSQL_URL: mysql+pymysql://root:${MYSQL_ROOT_PASSWORD:-password}@mysql:3306/${MYSQL_DATABASE:-job_kg}?charset=utf8mb4
       # Neo4j
