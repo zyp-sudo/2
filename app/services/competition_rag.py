@@ -23,7 +23,7 @@ import math
 import os
 import re
 import uuid
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -495,7 +495,7 @@ class CompetitionRAGService:
             parts.append("- ✅ 状态：通过自动验证")
 
         parts.append("")
-        parts.append(f"运行模式：离线证据匹配 | 时间：{datetime.now(UTC).isoformat()}")
+        parts.append(f"运行模式：离线证据匹配 | 时间：{datetime.now(timezone.utc).isoformat()}")
         parts.append("注：本报告由证据型生成引擎自动生成，非大语言模型输出。")
 
         return "\n".join(parts)
@@ -524,7 +524,7 @@ class CompetitionRAGService:
 
         record = AuditRecord(
             audit_id=audit_id,
-            timestamp=datetime.now(UTC).isoformat(),
+            timestamp=datetime.now(timezone.utc).isoformat(),
             mode="offline",
             request_summary={
                 "role_id": request.role_id,

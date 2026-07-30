@@ -127,9 +127,9 @@ type Assessment = {
   experienceMatch: { relevance: number; alignment: number }; skillGaps: string[]; highlights: string[];
 };
 const assessmentSamples=():Assessment[]=>[
-  {id:"sample-linchen",createdAt:new Date(Date.now()-35*60000).toISOString(),jobId:"backend",jobTitle:"高级后端工程师",candidateName:"林晨",score:91,matchLevel:"样本 · 卓越匹配",radar:{technical:94,experience:90,collaboration:84,education:78,softSkills:86},experienceMatch:{relevance:93,alignment:89},skillGaps:["Kubernetes","服务网格"],highlights:["Java、Go 与分布式系统经验覆盖核心岗位要求","具备复杂项目交付和性能优化经验"]},
-  {id:"sample-zhouning",createdAt:new Date(Date.now()-75*60000).toISOString(),jobId:"ai",jobTitle:"AI 算法工程师",candidateName:"周宁",score:89,matchLevel:"样本 · 优秀匹配",radar:{technical:92,experience:83,collaboration:80,education:88,softSkills:82},experienceMatch:{relevance:91,alignment:86},skillGaps:["推理加速","模型评测体系"],highlights:["具备 LLM、RAG 与 PyTorch 项目经验","硕士学历与算法岗位研究要求匹配"]},
-  {id:"sample-anonymous",createdAt:new Date(Date.now()-130*60000).toISOString(),jobId:"frontend",jobTitle:"资深前端工程师",candidateName:"匿名候选人",score:82,matchLevel:"样本 · 良好匹配",radar:{technical:86,experience:74,collaboration:86,education:76,softSkills:84},experienceMatch:{relevance:84,alignment:78},skillGaps:["大型前端架构","性能监控"],highlights:["React、TypeScript 和可视化技能匹配","团队协作证据较完整"]},
+  {id:"sample-linchen",createdAt:new Date(Date.now()-35*60000).toISOString(),jobId:"backend",jobTitle:"高级后端工程师",candidateName:"林晨",score:91,matchLevel:"卓越匹配",radar:{technical:94,experience:90,collaboration:84,education:78,softSkills:86},experienceMatch:{relevance:93,alignment:89},skillGaps:["Kubernetes","服务网格"],highlights:["Java、Go 与分布式系统经验覆盖核心岗位要求","具备复杂项目交付和性能优化经验"]},
+  {id:"sample-zhouning",createdAt:new Date(Date.now()-75*60000).toISOString(),jobId:"ai",jobTitle:"AI 算法工程师",candidateName:"周宁",score:89,matchLevel:"优秀匹配",radar:{technical:92,experience:83,collaboration:80,education:88,softSkills:82},experienceMatch:{relevance:91,alignment:86},skillGaps:["推理加速","模型评测体系"],highlights:["具备 LLM、RAG 与 PyTorch 项目经验","硕士学历与算法岗位研究要求匹配"]},
+  {id:"sample-anonymous",createdAt:new Date(Date.now()-130*60000).toISOString(),jobId:"frontend",jobTitle:"资深前端工程师",candidateName:"匿名候选人",score:82,matchLevel:"优秀匹配",radar:{technical:86,experience:74,collaboration:86,education:76,softSkills:84},experienceMatch:{relevance:84,alignment:78},skillGaps:["大型前端架构","性能监控"],highlights:["React、TypeScript 和可视化技能匹配","团队协作证据较完整"]},
 ];
 const history: Assessment[] = assessmentSamples();
 // Local development reads ../data. Containers can point this at a read-only

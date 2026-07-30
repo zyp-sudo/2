@@ -9,6 +9,7 @@ import {
   type RefObject,
 } from "react";
 import { motion, AnimatePresence } from "motion/react";
+import { getScoreColor } from "../../types";
 
 /* ================================================================
    ScoreDisplay — 核心数据 + 百分号（%）的特殊视觉放大特效
@@ -18,14 +19,17 @@ export function ScoreDisplay({
   suffix = "%",
   label,
   size = "lg",
+  matchLevel,
 }: {
   value: number | string;
   suffix?: string;
   label?: string;
   size?: "lg" | "md";
+  matchLevel?: string | null;
 }) {
   const numStr = typeof value === "number" ? value.toFixed(1) : value;
   const fontSize = size === "lg" ? 30 : 24;
+  const scoreColor = getScoreColor(matchLevel);
 
   return (
     <div className="flex flex-col items-start gap-1">
@@ -58,7 +62,7 @@ export function ScoreDisplay({
             fontSize,
             fontWeight: 800,
             lineHeight: 1,
-            color: "rgba(255,255,255,0.95)",
+            color: scoreColor,
             letterSpacing: "-0.02em",
           }}
         >
@@ -70,7 +74,8 @@ export function ScoreDisplay({
             fontSize: fontSize * 0.55,
             fontWeight: 300,
             lineHeight: 1,
-            color: "rgba(6,182,212,0.80)",
+            color: scoreColor,
+            opacity: 0.65,
             transform: "translateY(-42%)",
             marginLeft: 1,
             WebkitFontSmoothing: "antialiased",
@@ -495,7 +500,7 @@ export default function TalentMatchCard({
               )}
             </div>
             {overallScore !== undefined && (
-              <ScoreDisplay value={overallScore} label={matchLevel} size="lg" />
+              <ScoreDisplay value={overallScore} label={matchLevel} size="lg" matchLevel={matchLevel} />
             )}
           </div>
         )}

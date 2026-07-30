@@ -2806,7 +2806,6 @@ nav {
 @keyframes slideInRight {
   to { opacity: 1; transform: translateX(0); }
 }
-
 .slide-in-up {
   opacity: 0;
   transform: translateY(24px);
@@ -2859,10 +2858,9 @@ nav {
 .workspace-shortcuts > :nth-child(2) { --wi: 1; }
 .workspace-shortcuts > :nth-child(3) { --wi: 2; }
 
-/* ── job-card-grid / candidate-detail-grid / favorite-grid 子元素错层 ── */
+/* ── job-card-grid / candidate-detail-grid / about-grid 子元素错层 ── */
 .job-card-grid > *,
 .candidate-detail-grid > *,
-.favorite-grid > *,
 .about-grid > *,
 .assessment-list > * {
   opacity: 0;

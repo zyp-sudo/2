@@ -1,3 +1,11 @@
+/** 根据后端 matchLevel 返回分数颜色 */
+export function getScoreColor(matchLevel: string | undefined | null): string {
+  if (!matchLevel) return "#2563EB"; // 蓝色兜底
+  if (matchLevel === "卓越匹配") return "#DC2626"; // 红色
+  if (matchLevel === "优秀匹配" || matchLevel === "良好匹配") return "#16A34A"; // 绿色
+  return "#2563EB"; // 其余：蓝色
+}
+
 export interface JobProfile { id: string; title: string; description: string; requirements: string[] }
 export interface AssessmentResult {
   id?: string; createdAt?: string; candidateName?: string; jobId?: string; jobTitle?: string;

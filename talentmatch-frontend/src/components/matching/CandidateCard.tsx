@@ -15,6 +15,7 @@ import {
   Trash2,
   UserRound,
 } from "lucide-react";
+import { getScoreColor } from "../../types";
 import type { AssessmentViewModel } from "../../types";
 
 /* ================================================================
@@ -259,7 +260,8 @@ export default function CandidateCard({
             {/* ── Score badge (when evaluated) ── */}
             {card.result && (
               <span
-                className={`candidate-card__badge ${card.result.score >= 80 ? "candidate-card__badge--high" : card.result.score >= 60 ? "candidate-card__badge--mid" : "candidate-card__badge--low"}`}
+                className="candidate-card__badge"
+                style={{ background: `${getScoreColor(card.result.level)}18`, color: getScoreColor(card.result.level), borderColor: `${getScoreColor(card.result.level)}30` }}
               >
                 {card.result.score}分
               </span>
