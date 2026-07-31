@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-07-27T17:25:53+08:00",
+  "generated_at": "2026-07-31T15:59:39+08:00",
   "input_files": [
     "data\\collected_jobs.csv",
     "data\\collected_job_skills.csv",
@@ -13,7 +13,7 @@
     "data\\benchmarks\\field_coverage_report.json"
   ],
   "unified_job_records": 546,
-  "unified_skill_records": 1604,
+  "unified_skill_records": 1796,
   "candidate_score_records": 1092,
   "registered_sources": 17,
   "registered_source_types": [
@@ -36,20 +36,20 @@
     "official_enterprise_site"
   ],
   "category_counts": {
-    "data_engineering": 67,
-    "ai_algorithm": 109,
-    "product_operation": 182,
-    "cloud_infra": 17,
-    "other": 90,
-    "frontend_client": 30,
-    "backend_engineering": 15,
-    "testing_quality": 6,
-    "design": 20,
-    "security": 10
+    "data_engineering": 54,
+    "frontend_client": 23,
+    "other": 84,
+    "product_operation": 171,
+    "ai_algorithm": 159,
+    "design": 19,
+    "cloud_infra": 9,
+    "backend_engineering": 14,
+    "security": 11,
+    "testing_quality": 2
   },
   "searchable_field_coverage": {
     "education": {
-      "non_null": 334,
+      "non_null": 331,
       "total": 546,
       "method": "explicit requirement-text extraction"
     },

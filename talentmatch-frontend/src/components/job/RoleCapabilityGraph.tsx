@@ -15,7 +15,6 @@ import {
   Info,
   Maximize2,
   Minus,
-  Network,
   Plus,
   RefreshCw,
   RotateCcw,
@@ -339,12 +338,7 @@ export default function RoleCapabilityGraph() {
 
   return (
     <section className="rcg" aria-label="岗位能力图谱">
-      <header className="rcg__titlebar">
-        <div className="rcg__title-copy">
-          <span className="rcg__eyebrow"><Network size={15} /> 人才能力分析</span>
-          <h1>岗位能力图谱</h1>
-          <p>岗位—技能点—能力维度全景关系图谱</p>
-        </div>
+      <header className="rcg__titlebar rcg__titlebar--actions-only" aria-label="岗位能力图谱">
         <div className="rcg__summary" aria-label="图谱摘要">
           <span><i className="rcg__summary-dot rcg__summary-dot--role" />{counts.role} 个岗位</span>
           <span><i className="rcg__summary-dot rcg__summary-dot--skill" />{counts.skill} 个技能点</span>

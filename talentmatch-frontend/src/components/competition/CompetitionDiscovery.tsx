@@ -10,7 +10,6 @@ import {
   type ValidatedDiscoveryItem,
 } from "../../utils/competitionValidators";
 import { authFetch } from "../../auth";
-import JobSectionHeader from "../job/JobSectionHeader";
 import AddJobButton from "../job/AddJobButton";
 
 const API_BASE = "/api/platform/storage/api/competition";
@@ -351,8 +350,6 @@ export default function CompetitionDiscovery() {
           <button onClick={() => setToast("")} aria-label="关闭提示"><X style={{ width: 14 }} /></button>
         </div>
       )}
-
-      <JobSectionHeader eyebrow="JOB DISCOVERY" title="新岗位发现" />
 
       <div className="page-actions" style={{ marginBottom: 16 }}>
         <span><Clock3 style={{ width: 14, verticalAlign: "middle", marginRight: 4 }} />{updated || "等待数据"}</span>

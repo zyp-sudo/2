@@ -6,7 +6,9 @@
   --home-muted: #56657a;
   --home-border: #dbe5f0;
   width: 100%;
-  overflow: clip;
+  /* overflow:clip creates a sticky containing block that ignores top offset
+     and lets results headers pin under the fixed logo (viewport t:0). */
+  overflow: visible;
   color: var(--home-ink);
   background: #fff;
 }
@@ -1085,8 +1087,13 @@ body.talent-splash-active .home-editorial-page,
 .home-editorial-jobs .home-job-fan__pie {
   position: relative;
   width: 100%;
+  /* Keep quarter-pie out of global `nav { height:52px }` — that flattened the fan. */
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
   aspect-ratio: 1;
   overflow: hidden;
+  padding: 0 !important;
   border: 1px solid #d5e0ec;
   border-radius: 0 100% 0 0;
   display: block;
@@ -1094,6 +1101,8 @@ body.talent-splash-active .home-editorial-page,
   background-color: #f1f5f9 !important;
   background-image: var(--fan-background) !important;
   box-shadow: 0 22px 58px rgba(15,23,42,.11);
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 .home-editorial-jobs .home-job-fan__pie::before {
@@ -1352,7 +1361,7 @@ body.talent-splash-active .home-editorial-page,
 
 .home-editorial-jobs .home-job-categories {
   position: sticky;
-  top: 96px;
+  top: calc(var(--app-header-offset, 88px) + 12px);
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -1473,31 +1482,16 @@ body.talent-splash-active .home-editorial-page,
 }
 
 .home-editorial-jobs__results > header {
-  min-height: 72px;
-  padding: 0 2px 20px;
+  position: relative;
+  z-index: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 4px 2px 14px;
   border-bottom: 1px solid #9fb3ca;
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-}
-
-.home-editorial-jobs__results > header div {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.home-editorial-jobs__results > header span {
-  color: var(--home-blue);
-  font: 700 9px/1 "JetBrains Mono", monospace;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-}
-
-.home-editorial-jobs__results > header strong {
-  color: var(--home-ink);
-  font: 820 26px/1.15 "Noto Sans SC", sans-serif;
-  letter-spacing: -.035em;
+  align-items: center;
+  justify-content: flex-end;
+  background: #f5f8fc;
 }
 
 .home-editorial-jobs__results > header p {
@@ -2253,7 +2247,7 @@ body.talent-splash-active .home-editorial-page,
 
   .home-cinematic .home-editorial-story__copy {
     position: sticky;
-    top: 108px;
+    top: calc(var(--app-header-offset, 88px) + 20px);
     align-self: start;
     padding-top: 26px;
   }
@@ -2278,7 +2272,7 @@ body.talent-splash-active .home-editorial-page,
 
   .home-cinematic .home-editorial-story__collage {
     position: sticky;
-    top: 96px;
+    top: calc(var(--app-header-offset, 88px) + 8px);
     min-height: 720px;
   }
 
@@ -2384,6 +2378,7 @@ body.talent-splash-active .home-editorial-page,
 
   .home-cinematic .home-editorial-jobs__results > header {
     border-color: #9eb6d1;
+    background: #fff;
   }
 
   .home-cinematic .home-editorial-jobs__list {

@@ -411,11 +411,7 @@ function HomeEditorialJobs({
         <BriefcaseBusiness/><span>岗位分类</span><ChevronRight/>
       </button>
       <div className="home-editorial-jobs__results">
-        <header>
-          <div>
-            <span>{categories.find(item=>item.key===activeCategory)?.caption}</span>
-            <strong>{categories.find(item=>item.key===activeCategory)?.label}</strong>
-          </div>
+        <header aria-label={`${categories.find(item=>item.key===activeCategory)?.label ?? "岗位"}列表`}>
           <p>显示 {visibleJobs.length} / {filteredJobs.length}</p>
         </header>
         <div className="home-editorial-jobs__list all-jobs-grid">
@@ -969,7 +965,7 @@ export default function PlatformPage({page,onNavigate,preferredCandidateName,onO
   if(page==="capability")return <CapabilityPage onNavigate={onNavigate}/>;
   if(page==="jobs")return <JobsPage workspace={false} onNavigate={onNavigate} activeJobSection={activeJobSection||"jobs"} onJobSectionChange={onJobSectionChange}/>;
   if(page==="evolution")return <TrendInsightsPage/>;
-  return <main className={`platform-main ${page==="unified"?"assessment-page-shell":""}`}><div className="page-heading" key={page}><div><span className="slide-in-left" style={{"--i":0} as any}>{m.eyebrow}</span><h2 className="slide-in-left" style={{"--i":1} as any}>{m.title}</h2><p className="slide-in-left" style={{"--i":2} as any}>{m.desc}</p></div></div><Fragment>{page==="graph"?<TalentGraphPage onCompare={()=>onNavigate?.("compare")} preferredCandidateName={preferredCandidateName}/>:page==="compare"?<CompareRoute onBack={()=>onNavigate?.("graph")}/>:page==="unified"?<AssessmentPage onOpenGraph={onOpenGraph} onNavigate={onNavigate}/>:page==="favorites"?<FavoritesPage onOpenGraph={onOpenGraph}/>:page==="about"?<AboutPage onBack={()=>onNavigate?.("overview")}/>:null}</Fragment></main>;
+  return <main className={`platform-main ${page==="unified"?"assessment-page-shell":""}`} aria-label={m.title}><Fragment>{page==="graph"?<TalentGraphPage onCompare={()=>onNavigate?.("compare")} preferredCandidateName={preferredCandidateName}/>:page==="compare"?<CompareRoute onBack={()=>onNavigate?.("graph")}/>:page==="unified"?<AssessmentPage onOpenGraph={onOpenGraph} onNavigate={onNavigate}/>:page==="favorites"?<FavoritesPage onOpenGraph={onOpenGraph}/>:page==="about"?<AboutPage onBack={()=>onNavigate?.("overview")}/>:null}</Fragment></main>;
 }
 
 type GraphNode={id:string;label:string;type:"person"|"skill"|"gap"|"job";score:number;x:number;y:number;desc:string};
@@ -1774,11 +1770,7 @@ function TrendInsightsPage() {
       {pageState.isStale && !pageState.error && <div className="trends-stale-banner" role="status"><Info size={14} /><span>{pageState.cacheStatus === "local-sample" ? "当前显示本地样例数据（非实时趋势）。启动 Java 服务后自动切换。" : "数据已过期，点击上方「获取最新趋势」刷新。"}</span></div>}
       <section className="trends-dashboard">
         <div className="trends-dashboard__main">
-          <div className="trends-view-bar">
-            <div>
-              <span>分析视图</span>
-              <strong>{isCompare ? "跨年度对比" : "需求变化与估算"}</strong>
-            </div>
+          <div className="trends-view-bar trends-view-bar--tabs-only">
             <nav className="trends-view-tabs" role="tablist" aria-label="趋势视图切换">
               <button type="button" role="tab" aria-selected={mode === "change"} className={mode === "change" ? "trends-view-tabs__active" : ""} onClick={() => setMode("change")}><Activity size={14} />时间变化图</button>
               <button type="button" role="tab" aria-selected={mode === "compare"} className={mode === "compare" ? "trends-view-tabs__active" : ""} onClick={() => setMode("compare")}><GitCompareArrows size={14} />时间对比图</button>
@@ -2229,7 +2221,24 @@ function MetricCard({label,value,icon:Icon,tone="blue",onClick,description,ariaL
 }
 
 function JobsPage({workspace,onNavigate,activeJobSection,onJobSectionChange}:{workspace:boolean;onNavigate?:(page:PageKey|"matching")=>void;activeJobSection?:JobSectionKey;onJobSectionChange?:(section:JobSectionKey)=>void}){
-  const pageSize=workspace?6:30;const [remoteJobs,setRemoteJobs]=useState<JobRow[]>([]);const [localJobs,setLocalJobs]=useState<JobRow[]>([]);const [total,setTotal]=useState(0);const [page,setPage]=useState(1);const [candidates,setCandidates]=useState<CandidateRow[]>([]);const [interviews,setInterviews]=useState<InterviewRow[]>([]);const [assessments,setAssessments]=useState<AssessmentRow[]>([]);const [error,setError]=useState("");const [loading,setLoading]=useState(false);const [updated,setUpdated]=useState(timeText());const [query,setQuery]=useState(()=>sessionStorage.getItem("talentmatch-focus-job-title")||"");const [selected,setSelected]=useState<JobRow|null>(null);const [adding,setAdding]=useState(false);const [candidatePanel,setCandidatePanel]=useState(false);const [interviewPanel,setInterviewPanel]=useState(false);const [crawler,setCrawler]=useState<any>(null);const loadMoreRef=useRef<HTMLDivElement|null>(null);const loadingMoreRef=useRef(false);const requestSeqRef=useRef(0);const focusJobRef=useRef({id:sessionStorage.getItem("talentmatch-focus-job-id")||"",title:sessionStorage.getItem("talentmatch-focus-job-title")||""});
+  const pageSize=workspace?6:12;
+  const [remoteJobs,setRemoteJobs]=useState<JobRow[]>([]);
+  const [localJobs,setLocalJobs]=useState<JobRow[]>([]);
+  const [total,setTotal]=useState(0);
+  const [page,setPage]=useState(1);
+  const [candidates,setCandidates]=useState<CandidateRow[]>([]);
+  const [interviews,setInterviews]=useState<InterviewRow[]>([]);
+  const [assessments,setAssessments]=useState<AssessmentRow[]>([]);
+  const [error,setError]=useState("");
+  const [loading,setLoading]=useState(false);
+  const [updated,setUpdated]=useState(timeText());
+  const [query,setQuery]=useState(()=>sessionStorage.getItem("talentmatch-focus-job-title")||"");
+  const [selected,setSelected]=useState<JobRow|null>(null);
+  const [adding,setAdding]=useState(false);
+  const [candidatePanel,setCandidatePanel]=useState(false);
+  const [interviewPanel,setInterviewPanel]=useState(false);
+  const [crawler,setCrawler]=useState<any>(null);
+  const focusJobRef=useRef({id:sessionStorage.getItem("talentmatch-focus-job-id")||"",title:sessionStorage.getItem("talentmatch-focus-job-title")||""});
   const [jobsTab,setJobsTab]=useState<string>(()=>{const s=activeJobSection||sessionStorage.getItem("talentmatch-job-section")||"jobs";if(s==="evidence"){sessionStorage.setItem("talentmatch-job-section","evolution");return"evolution"}return s});
   useEffect(()=>{if(activeJobSection)setJobsTab(activeJobSection)},[activeJobSection]);
   /* ── Overview data for job management homepage ── */
@@ -2238,29 +2247,66 @@ function JobsPage({workspace,onNavigate,activeJobSection,onJobSectionChange}:{wo
     authJson("/api/platform/storage/api/competition/discoveries").then(data=>{if(!Array.isArray(data?.items))throw new Error("discoveries.items不是数组");const items=data.items;setOverview(prev=>({...prev,discoveryTotal:items.length,discoveryPending:items.filter((i:any)=>i.review_status==="pending").length,discoveryError:false}))}).catch(()=>setOverview(prev=>({...prev,discoveryError:true})));
   },[workspace]);
   const totalRef=useRef(0); // persist last-known total across failed requests
-  const load=async(targetPage=1,append=false,search=query)=>{setLoading(true);setError("");const searchPart=search.trim()?`&keyword=${encodeURIComponent(search.trim())}`:"";const [jobResult,hrResult,assessmentResult,crawlerResult]=await Promise.allSettled([json(`/api/platform/storage/api/search/jobs?page=${targetPage}&page_size=${pageSize}${searchPart}`),json("/api/hr/state"),json("/api/assessments"),json("/api/crawler/status")]);const hr=hrResult.status==="fulfilled"?hrResult.value:{candidates:[],interviews:[],jobs:[]};if(jobResult.status==="fulfilled"){const rows=normalizeJobs(jobResult.value);const newTotal=Number(jobResult.value.total||rows.length);totalRef.current=newTotal;setRemoteJobs(previous=>append?[...previous,...rows.filter(row=>!previous.some(item=>item.id===row.id))]:rows);setTotal(newTotal);setPage(targetPage);setError("")}else{const reason=jobResult.reason;const msg=reason instanceof Error?reason.message:String(reason||"");if(msg.includes("401")||msg.includes("登录")||msg.includes("Unauthorized")){setError("登录已过期，请刷新页面重新登录")}else if(msg.includes("403")){setError("无权限访问岗位数据")}else if(!append){setRemoteJobs([]);setTotal(totalRef.current>0?totalRef.current:-1);setError("岗位搜索服务暂未启动，候选人、面试和评估数据仍已正常读取。")}else{setError("加载更多失败，请检查网络后重试")}}const local=(hr.jobs||[]).map((x:any)=>({...x,name:x.name||x.title})).filter((x:JobRow)=>!search.trim()||`${x.name}${x.company}${x.city}`.toLowerCase().includes(search.toLowerCase()));setLocalJobs(local);setCandidates(hr.candidates||[]);setInterviews(hr.interviews||[]);setAssessments(assessmentResult.status==="fulfilled"?assessmentResult.value.items||[]:[]);if(crawlerResult.status==="fulfilled")setCrawler(crawlerResult.value);setUpdated(timeText());setLoading(false)};
+  const load=async(targetPage=1,_append=false,search=query)=>{
+    setLoading(true);setError("");
+    const searchPart=search.trim()?`&keyword=${encodeURIComponent(search.trim())}`:"";
+    const [jobResult,hrResult,assessmentResult,crawlerResult]=await Promise.allSettled([
+      json(`/api/platform/storage/api/search/jobs?page=${targetPage}&page_size=${pageSize}${searchPart}`),
+      json("/api/hr/state"),
+      json("/api/assessments"),
+      json("/api/crawler/status"),
+    ]);
+    const hr=hrResult.status==="fulfilled"?hrResult.value:{candidates:[],interviews:[],jobs:[]};
+    if(jobResult.status==="fulfilled"){
+      const rows=normalizeJobs(jobResult.value);
+      const newTotal=Number(jobResult.value.total||rows.length);
+      totalRef.current=newTotal;
+      setRemoteJobs(rows);
+      setTotal(newTotal);
+      setPage(targetPage);
+      setError("");
+    }else{
+      const reason=jobResult.reason;
+      const msg=reason instanceof Error?reason.message:String(reason||"");
+      if(msg.includes("401")||msg.includes("登录")||msg.includes("Unauthorized")){setError("登录已过期，请刷新页面重新登录")}
+      else if(msg.includes("403")){setError("无权限访问岗位数据")}
+      else{setRemoteJobs([]);setTotal(totalRef.current>0?totalRef.current:-1);setError("岗位搜索服务暂未启动，候选人、面试和评估数据仍已正常读取。")}
+    }
+    const local=(hr.jobs||[]).map((x:any)=>({...x,name:x.name||x.title})).filter((x:JobRow)=>!search.trim()||`${x.name}${x.company}${x.city}`.toLowerCase().includes(search.toLowerCase()));
+    setLocalJobs(local);
+    setCandidates(hr.candidates||[]);
+    setInterviews(hr.interviews||[]);
+    setAssessments(assessmentResult.status==="fulfilled"?assessmentResult.value.items||[]:[]);
+    if(crawlerResult.status==="fulfilled")setCrawler(crawlerResult.value);
+    setUpdated(timeText());
+    setLoading(false);
+  };
   useEffect(()=>{load(1,false,"")},[]);
   useEffect(()=>{const panel=sessionStorage.getItem("talentmatch-open-hr-panel");if(panel==="interviews")setInterviewPanel(true);if(panel==="candidates")setCandidatePanel(true);if(panel)sessionStorage.removeItem("talentmatch-open-hr-panel")},[]);
   useEffect(()=>{if(workspace)return;const timer=setTimeout(()=>load(1,false,query),350);return ()=>clearTimeout(timer)},[query,workspace]);
-  /* IntersectionObserver auto-load when sentinel enters viewport */
-  const hasMore=remoteJobs.length<total&&!workspace;
-  useEffect(()=>{const sentinel=loadMoreRef.current;if(!sentinel||workspace)return;const observer=new IntersectionObserver(entries=>{const entry=entries[0];if(!entry||!entry.isIntersecting)return;if(loading||!hasMore||loadingMoreRef.current)return;loadingMoreRef.current=true;requestSeqRef.current++;const seq=requestSeqRef.current;load(page+1,true,query).finally(()=>{loadingMoreRef.current=false;if(requestSeqRef.current===seq)loadingMoreRef.current=false})},{root:null,rootMargin:"400px 0px",threshold:0.01});observer.observe(sentinel);return ()=>observer.disconnect()},[workspace,loading,hasMore,page,query]);
-  const jobs=[...localJobs,...remoteJobs];const filtered=workspace?jobs.slice(0,6):jobs;
+  const totalPages=Math.max(1,Math.ceil(Math.max(total,0)/pageSize));
+  const goToPage=(next:number)=>{
+    if(workspace||loading)return;
+    const clamped=Math.min(totalPages,Math.max(1,next));
+    if(clamped===page)return;
+    load(clamped,false,query).then(()=>{
+      document.getElementById("all-jobs-section")?.scrollIntoView({behavior:"smooth",block:"start"});
+    });
+  };
+  const jobs=[...localJobs,...remoteJobs];
+  const filtered=workspace?jobs.slice(0,6):(page===1?[...localJobs,...remoteJobs]:remoteJobs);
   useEffect(()=>{const request=focusJobRef.current;if(!request.id&&!request.title)return;const normalize=(value:string)=>value.replace(/\s+/g,"").toLowerCase();const target=jobs.find(item=>item.id===request.id)||jobs.find(item=>normalize(item.name)===normalize(request.title));if(!target)return;setSelected(target);focusJobRef.current={id:"",title:""};sessionStorage.removeItem("talentmatch-focus-job-id");sessionStorage.removeItem("talentmatch-focus-job-title")},[jobs]);
   const average=assessments.length?Math.round(assessments.reduce((sum,x)=>sum+x.score,0)/assessments.length):null;
   const add=async(job:JobRow)=>{const saved=await json("/api/hr/jobs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(job)});setLocalJobs(x=>[{...saved,name:saved.name||saved.title},...x]);setAdding(false);setUpdated(timeText());setSelected({...saved,name:saved.name||saved.title})};
   const deleteLocalJob=async(jobId:string)=>{await json(`/api/hr/jobs/${jobId}`,{method:"DELETE"});setLocalJobs(x=>x.filter(j=>j.id!==jobId));setSelected(null);setUpdated(timeText())};
   const runCrawler=async()=>{try{const state=await json("/api/crawler/refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"quick",target:1000})});setCrawler(state);setUpdated(timeText());load(1,false,query)}catch(e){setError(e instanceof Error?e.message:"岗位采集启动失败")}};
+  const rangeStart=total<=0?0:(page-1)*pageSize+1;
+  const rangeEnd=total<=0?0:Math.min(page*pageSize,total);
   const m=meta.jobs;
   return <main className="platform-main" style={{padding:0,margin:0,maxWidth:"100%"}}>
     <div style={{maxWidth:1280,margin:"0 auto",padding:"0 32px 32px"}}>
       {/* ── Left-aligned heading ── */}
-      <section className="jobs-page-heading">
-        <div className="jobs-page-heading__copy">
-          <span className="jobs-page-heading__eyebrow">{m.eyebrow}</span>
-          <h1><SplitText text={m.title} tag="span" splitType="chars" delay={38} duration={0.75} ease="power3.out" from={{opacity:0,y:28,scale:.94}} to={{opacity:1,y:0,scale:1}} /></h1>
-          <p><SplitText text={m.desc} tag="span" splitType="chars" delay={18} duration={0.65} ease="power3.out" from={{opacity:0,y:12,scale:.97}} to={{opacity:1,y:0,scale:1}} /></p>
-        </div>
+      <section className="jobs-page-heading jobs-page-heading--actions-only" aria-label={m.title}>
         <div className="jobs-page-heading__actions">
           <span className="job-actions__time"><Clock3 size={13}/>更新时间：{updated}</span>
           {!workspace&&<button className="job-actions__secondary" onClick={runCrawler} disabled={crawler?.status==="running"}><Sparkles size={15}/>{crawler?.status==="running"?"采集中…":"快速采集"}</button>}
@@ -2293,7 +2339,7 @@ function JobsPage({workspace,onNavigate,activeJobSection,onJobSectionChange}:{wo
           </div>
           <div className="all-jobs-grid">
             {filtered.map((job,i)=><button key={job.id} className="priority-job-card" onClick={()=>setSelected(job)}>
-              <span className="priority-job-card__watermark" aria-hidden="true">{String(i+1).padStart(2,"0")}</span>
+              <span className="priority-job-card__watermark" aria-hidden="true">{String((page-1)*pageSize+i+1).padStart(2,"0")}</span>
               <div className="priority-job-card__top">
                 <span className="priority-job-card__location"><MapPin size={12}/>{job.city||'不限'}</span>
                 <span className="priority-job-card__score">{(job.score||85)}分</span>
@@ -2308,9 +2354,24 @@ function JobsPage({workspace,onNavigate,activeJobSection,onJobSectionChange}:{wo
               </div>
             </button>)}
           </div>
-          {loading&&hasMore&&<div className="all-jobs-loading"><div className="cube-loader"><div className="cube-loader__inner cube-loader__inner--color"/></div><span>加载中…</span></div>}
-          {!hasMore&&filtered.length>0&&!workspace&&<p className="all-jobs-end">没有更多岗位</p>}
-          <div ref={loadMoreRef} className="all-jobs-sentinel" aria-hidden="true"/>
+          {loading&&filtered.length===0&&<div className="all-jobs-loading"><div className="cube-loader"><div className="cube-loader__inner cube-loader__inner--color"/></div><span>加载中…</span></div>}
+          {!workspace&&total>0&&(
+            <div className="all-jobs-pagination" role="navigation" aria-label="岗位列表翻页">
+              <span className="all-jobs-pagination__meta">
+                {loading?"加载中…":`显示 ${rangeStart}–${rangeEnd} 条，共 ${total.toLocaleString()} 条`}
+                {localJobs.length>0&&page===1?`（含本地 ${localJobs.length} 条）`:""}
+              </span>
+              <div className="all-jobs-pagination__controls">
+                <button type="button" disabled={loading||page<=1} onClick={()=>goToPage(page-1)} aria-label="上一页">
+                  <ChevronLeft size={16}/>上一页
+                </button>
+                <b>第 {page} / {totalPages} 页</b>
+                <button type="button" disabled={loading||page>=totalPages} onClick={()=>goToPage(page+1)} aria-label="下一页">
+                  下一页<ChevronRight size={16}/>
+                </button>
+              </div>
+            </div>
+          )}
         </section>
       </>:jobsTab==="discovery"?<CompetitionErrorBoundary pageName="新岗位发现" onNavigateHome={()=>{setJobsTab("jobs");sessionStorage.setItem("talentmatch-jobsTab","jobs")}}><Suspense fallback={<div className="comp-empty" aria-busy="true"><RefreshCw className="spin" size={24} /><p>加载中…</p></div>}><CompetitionDiscovery/></Suspense></CompetitionErrorBoundary>
       :jobsTab==="evolution"?<CompetitionErrorBoundary pageName="岗位能力管理" onNavigateHome={()=>{setJobsTab("jobs");sessionStorage.setItem("talentmatch-jobsTab","jobs")}}><Suspense fallback={<div className="comp-empty" aria-busy="true"><RefreshCw className="spin" size={24} /><p>加载中…</p></div>}><CompetitionRoleWorkspace/></Suspense></CompetitionErrorBoundary>

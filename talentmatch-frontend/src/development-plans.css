@@ -32,6 +32,12 @@
   overflow: visible !important;
 }
 
+.development-hero--actions-only {
+  align-items: center !important;
+  justify-content: flex-end !important;
+  margin-bottom: 14px;
+}
+
 .development-eyebrow {
   display: block;
   margin-bottom: 8px;

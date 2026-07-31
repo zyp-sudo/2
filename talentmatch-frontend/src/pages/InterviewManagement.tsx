@@ -430,23 +430,28 @@ export default function InterviewManagement({ isLoggedIn, currentUserName, onNav
   return (
     <main className="platform-main iv-management">
       {branch === "workspace" && (
-        <nav className="iv-subnav iv-subnav--actions-only" aria-label="面试工作台操作">
-          <span className="iv-subnav-actions">
-            <button className="iv-subnav-create" onClick={openCreate}><Plus />新建面试</button>
-            <button className="iv-icon-button" onClick={load} disabled={loading} aria-label="刷新面试数据">
-              <RefreshCw className={loading ? "spin" : ""} />
-            </button>
-          </span>
-        </nav>
+        <InterviewWorkbench
+          interviews={filteredInterviews}
+          candidateAvatars={candidateAvatars}
+          favorites={favorites}
+          assessments={assessments}
+          selected={selectedInterview}
+          loading={loading}
+          scope={scope}
+          onScopeChange={setScope}
+          onSelect={setSelectedInterview}
+          onEdit={openEdit}
+          onOpenBranch={setBranch}
+          onOpenRelated={openRelated}
+          onOpenFavoriteList={() => onNavigate?.("favorites")}
+          onCreateInterview={openCreate}
+          onRefresh={load}
+          onGoMatching={() => onNavigate?.("matching")}
+        />
       )}
 
       {branch !== "workspace" && (
-        <header className="iv-module-heading">
-          <div>
-            <span>INTERVIEW MANAGEMENT</span>
-            <div><h1>{copy.title}</h1></div>
-            <p>{copy.description}</p>
-          </div>
+        <header className="iv-module-heading iv-module-heading--actions-only" aria-label={copy.title}>
           <div className="iv-module-actions">
             <button className="iv-icon-button" onClick={load} disabled={loading} aria-label="刷新面试数据">
               <RefreshCw className={loading ? "spin" : ""} />
@@ -494,26 +499,6 @@ export default function InterviewManagement({ isLoggedIn, currentUserName, onNav
             />
           </label>
         </section>
-      )}
-
-      {branch === "workspace" && (
-        <InterviewWorkbench
-          interviews={filteredInterviews}
-          candidateAvatars={candidateAvatars}
-          favorites={favorites}
-          assessments={assessments}
-          selected={selectedInterview}
-          loading={loading}
-          scope={scope}
-          onScopeChange={setScope}
-          onSelect={setSelectedInterview}
-          onEdit={openEdit}
-          onOpenBranch={setBranch}
-          onOpenRelated={openRelated}
-          onOpenFavoriteList={() => onNavigate?.("favorites")}
-          onCreateInterview={openCreate}
-          onGoMatching={() => onNavigate?.("matching")}
-        />
       )}
 
       {branch === "schedule" && (

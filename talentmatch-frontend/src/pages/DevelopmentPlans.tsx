@@ -193,12 +193,7 @@ export default function DevelopmentPlans() {
 
   return (
     <main className="development-page">
-      <header className="development-hero">
-        <div>
-          <span className="development-eyebrow">TALENT DEVELOPMENT</span>
-          <h1>把人才差距，转化为可执行的培养计划</h1>
-          <p>从人岗评估和面试证据出发，由 HR 设定阶段目标、负责人和复评节点。</p>
-        </div>
+      <header className="development-hero development-hero--actions-only" aria-label="人才培养">
         <div className="development-actions">
           {updatedAt && (
             <span className="development-updated">

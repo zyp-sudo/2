@@ -1,5 +1,5 @@
 import { useCallback, type CSSProperties, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
-import { ArrowUpRight, Check, GripHorizontal, Maximize2, Minimize2, UserRound } from "lucide-react";
+import { ArrowUpRight, Check, GripHorizontal, Maximize2, Minimize2, UserRound, X } from "lucide-react";
 import { MatchMetricBar } from "./TalentMatchCard";
 import CompanyAgentPanel from "./CompanyAgentPanel";
 import type { CardData, ResultPanelState } from "./CandidateCard";
@@ -61,6 +61,7 @@ interface MatchResultPanelProps {
   workspaceRef: RefObject<HTMLDivElement | null>;
   onActivate: () => void;
   onUpdatePanel: (patch: Partial<ResultPanelState>) => void;
+  onClose: () => void;
   onOpenGraph: (candidateName: string) => void;
   jobId: string;
   jobTitle: string;
@@ -73,6 +74,7 @@ export default function MatchResultPanel({
   workspaceRef,
   onActivate,
   onUpdatePanel,
+  onClose,
   onOpenGraph,
   jobId,
   jobTitle,
@@ -172,6 +174,18 @@ export default function MatchResultPanel({
           >
             <Maximize2 />
           </button>
+          <button
+            type="button"
+            className="match-result-panel__close"
+            onClick={() => {
+              onActivate();
+              onClose();
+            }}
+            aria-label="删除评估结果框"
+            title="删除评估结果框"
+          >
+            <X />
+          </button>
         </div>
       ) : (
         <>
@@ -196,6 +210,18 @@ export default function MatchResultPanel({
                 title="缩小结果框"
               >
                 <Minimize2 />
+              </button>
+              <button
+                type="button"
+                className="match-result-panel__close"
+                onClick={() => {
+                  onActivate();
+                  onClose();
+                }}
+                aria-label="删除评估结果框"
+                title="删除评估结果框"
+              >
+                <X />
               </button>
             </div>
           </div>

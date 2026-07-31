@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-07-27T17:22:55+08:00",
+  "fetchedAt": "2026-07-31T15:57:06+08:00",
   "source": "Tencent Careers",
   "keywords": [
     "Java",
@@ -40,84 +40,84 @@
       "keyword": "__ALL__",
       "page": 1,
       "count": 20,
-      "sourceCount": 2302
+      "sourceCount": 2334
     },
     {
       "keyword": "__ALL__",
       "page": 2,
       "count": 20,
-      "sourceCount": 2302
+      "sourceCount": 2334
     },
     {
       "keyword": "__ALL__",
       "page": 3,
       "count": 20,
-      "sourceCount": 2302
+      "sourceCount": 2334
     },
     {
       "keyword": "__ALL__",
       "page": 4,
       "count": 20,
-      "sourceCount": 2302
+      "sourceCount": 2334
     },
     {
       "keyword": "__ALL__",
       "page": 5,
       "count": 20,
-      "sourceCount": 2302
+      "sourceCount": 2334
     },
     {
       "keyword": "__ALL__",
       "page": 6,
       "count": 20,
-      "sourceCount": 2302
+      "sourceCount": 2334
     },
     {
       "keyword": "__ALL__",
       "page": 7,
       "count": 20,
-      "sourceCount": 2302
+      "sourceCount": 2334
     },
     {
       "keyword": "__ALL__",
       "page": 8,
       "count": 20,
-      "sourceCount": 2302
+      "sourceCount": 2334
     },
     {
       "keyword": "__ALL__",
       "page": 9,
       "count": 20,
-      "sourceCount": 2302
+      "sourceCount": 2334
     },
     {
       "keyword": "__ALL__",
       "page": 10,
       "count": 20,
-      "sourceCount": 2302
+      "sourceCount": 2334
     },
     {
       "keyword": "__ALL__",
       "page": 11,
       "count": 20,
-      "sourceCount": 2302
+      "sourceCount": 2334
     },
     {
       "keyword": "__ALL__",
       "page": 12,
       "count": 20,
-      "sourceCount": 2302
+      "sourceCount": 2334
     },
     {
       "keyword": "__ALL__",
       "page": 13,
       "count": 20,
-      "sourceCount": 2302
+      "sourceCount": 2334
     }
   ],
   "detailStats": {
-    "fetched": 68,
-    "cached": 182,
+    "fetched": 1,
+    "cached": 249,
     "errors": 0
   },
   "records": 250,

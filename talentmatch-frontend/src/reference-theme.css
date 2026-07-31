@@ -34,7 +34,9 @@
   --ent-nav-bg: #25292C;
   --ent-nav-text: #9CA3AF;
   --ent-nav-text-active: #FFFFFF;
-  --ent-nav-height: 68px;
+  --app-header-offset: 88px;
+  --app-brand-safe: 210px;
+  --ent-nav-height: 88px;
 
   /* ── Semantic ── */
   --ent-success: #16A34A;
@@ -223,6 +225,11 @@ body {
   background: var(--ent-bg) !important;
   min-height: 100vh;
   overflow: visible !important;
+  padding-top: var(--app-header-offset, 88px) !important;
+}
+
+html {
+  scroll-padding-top: var(--app-header-offset, 88px);
 }
 
 main {
@@ -244,26 +251,62 @@ main {
 }
 
 /* ============================================================
-   4. HEADER & NAVIGATION — Floating, no container box
+   4. HEADER & NAVIGATION — Logo top-left, individual floating pills
    ============================================================ */
-header {
-  min-height: 76px;
+/* Only the app chrome — bare `header` also matches page section headers
+   (e.g. .home-editorial-jobs__results > header) and pinned them under the logo. */
+header.app-header {
+  min-height: 0;
   height: auto !important;
-  padding: 12px 24px !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 12px;
+  padding: 14px 20px !important;
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start !important;
+  gap: 16px;
   background: transparent !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   border: 0 !important;
   border-bottom: none !important;
-  position: sticky !important;
+  position: fixed !important;
   top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
   z-index: 300 !important;
   box-shadow: none !important;
   overflow: visible !important;
+  pointer-events: none;
+  transform: none !important;
+  opacity: 1;
+}
+
+.app-header__chrome {
+  display: contents;
+}
+
+.app-header__chrome > nav,
+.app-header__chrome > .header-actions {
+  transition: transform 220ms ease, opacity 220ms ease;
+}
+
+.app-header__chrome.is-hidden > nav,
+.app-header__chrome.is-hidden > .header-actions {
+  transform: translateY(-120%);
+  opacity: 0;
+  pointer-events: none !important;
+}
+
+header .brand,
+header nav,
+header .header-actions {
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-header__chrome > nav,
+  .app-header__chrome > .header-actions {
+    transition: none;
+  }
 }
 
 .brand {
@@ -271,6 +314,14 @@ header {
   align-items: center;
   gap: 12px;
   flex: none;
+  justify-self: start;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 /* ── New brand logo: SVG icon + two-line text ── */
@@ -322,24 +373,45 @@ h1 {
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  justify-self: end;
 }
 
-.header-actions button {
-  background: transparent;
-  border: 0;
-  padding: 8px;
-  cursor: pointer;
+.header-actions .notification-button,
+.header-actions .user-menu-avatar,
+.header-actions .header-login-btn {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border: 1px solid rgba(220, 227, 236, 0.95) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  backdrop-filter: blur(14px) saturate(135%);
+  box-shadow:
+    0 8px 22px rgba(16, 24, 40, 0.08),
+    0 2px 6px rgba(16, 24, 40, 0.04);
+}
+
+.header-actions .notification-button {
+  width: 40px;
+  height: 40px;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  display: grid;
+  place-items: center;
+  position: relative;
   color: #667085;
-  transition: color 0.2s;
+  cursor: pointer;
+  transition: transform 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
-.header-actions button:hover {
-  transform: none !important;
+
+.header-actions .notification-button:hover {
+  transform: translateY(-2px) !important;
   color: #101828;
+  border-color: #AFCBF0 !important;
+  box-shadow: 0 10px 24px rgba(7, 94, 204, 0.12);
 }
+
 .header-actions svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 
 /* API status indicator */
@@ -391,20 +463,21 @@ h1 {
 }
 
 .user-menu-avatar {
-  width: 34px !important;
-  height: 34px !important;
+  width: 40px !important;
+  height: 40px !important;
   border-radius: 50% !important;
-  border: 2px solid #D9E1EC !important;
-  background: #F4F7FB !important;
+  border: 1px solid rgba(220, 227, 236, 0.95) !important;
+  background: rgba(255, 255, 255, 0.92) !important;
   font: 600 14px/1 "Noto Sans SC", sans-serif !important;
   color: #344054 !important;
   cursor: pointer;
   padding: 0 !important;
   display: grid !important;
   place-items: center !important;
-  transition: border-color 0.2s, background 0.2s;
+  transition: transform 0.18s ease, border-color 0.2s, background 0.2s, box-shadow 0.18s ease;
 }
 .user-menu-avatar:hover {
+  transform: translateY(-2px);
   border-color: #075ECC !important;
   background: #EEF5FF !important;
 }
@@ -489,27 +562,29 @@ h1 {
 
 /* Header login button */
 .header-login-btn {
-  padding: 6px 16px !important;
-  border-radius: var(--ent-radius-sm) !important;
-  border: 1px solid #D9E1EC !important;
-  background: #fff !important;
+  min-height: 40px;
+  padding: 8px 16px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(220, 227, 236, 0.95) !important;
+  background: rgba(255, 255, 255, 0.92) !important;
   color: #344054 !important;
   font-size: 13px !important;
   font-weight: 500 !important;
   cursor: pointer;
-  transition: background 0.2s, border-color 0.2s;
+  transition: transform 0.18s ease, background 0.2s, border-color 0.2s, box-shadow 0.18s ease;
 }
 .header-login-btn:hover {
+  transform: translateY(-2px);
   background: #EEF5FF !important;
   border-color: #075ECC !important;
   color: #075ECC !important;
 }
 
-/* ── SINGLE-ROW NAVIGATION: Pill buttons with no clipping ── */
+/* ── Individual floating nav pills ── */
 header nav {
   height: auto !important;
-  min-height: 52px;
-  padding: 8px 4px !important;
+  min-height: 0;
+  padding: 0 !important;
   display: flex !important;
   align-items: center !important;
   gap: 8px !important;
@@ -524,9 +599,8 @@ header nav {
   top: auto !important;
   z-index: auto !important;
   box-shadow: none !important;
-  flex: 1;
-  justify-content: center;
-  /* Hide scrollbar but keep horizontal scroll */
+  justify-self: center;
+  max-width: 100%;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -538,16 +612,21 @@ header nav button {
   flex: none;
   position: relative;
   z-index: 1;
-  min-height: 36px;
-  padding: 8px 15px !important;
-  border: 1px solid #D9E1EC;
+  min-height: 40px;
+  padding: 8px 16px !important;
+  border: 1px solid rgba(220, 227, 236, 0.95);
   border-radius: 999px !important;
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.92);
   color: #344054 !important;
   font: 500 13px/20px "Noto Sans SC", sans-serif !important;
   cursor: pointer;
   white-space: nowrap;
   transform: translateY(0);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  backdrop-filter: blur(14px) saturate(135%);
+  box-shadow:
+    0 8px 22px rgba(16, 24, 40, 0.08),
+    0 2px 6px rgba(16, 24, 40, 0.04);
   transition:
     transform 0.18s ease,
     background-color 0.18s ease,
@@ -561,7 +640,7 @@ header nav button:hover {
   border-color: #AFCBF0;
   background: #EEF5FF;
   color: #075ECC !important;
-  box-shadow: 0 4px 12px rgba(7, 94, 204, 0.10);
+  box-shadow: 0 10px 24px rgba(7, 94, 204, 0.14);
 }
 header nav button.active {
   z-index: 3;
@@ -570,7 +649,7 @@ header nav button.active {
   background: #075ECC;
   color: #FFFFFF !important;
   font-weight: 600 !important;
-  box-shadow: 0 4px 14px rgba(7, 94, 204, 0.16);
+  box-shadow: 0 8px 20px rgba(7, 94, 204, 0.22);
 }
 header nav button.active::after,
 header nav button::after {
@@ -645,8 +724,9 @@ header nav button::after {
   }
 }
 
-/* Standalone nav (when NOT inside header — e.g., sub pages) */
-nav:not(header nav) {
+/* Standalone nav (when NOT inside header — e.g., sub pages).
+   Exclude module toolbars that manage their own sticky/chrome. */
+nav:not(header nav):not(.iv-subnav):not(.trends-view-tabs):not(.home-job-fan__pie) {
   height: auto !important;
   padding: 0 32px !important;
   display: flex !important;
@@ -663,7 +743,7 @@ nav:not(header nav) {
   box-shadow: none !important;
 }
 
-nav:not(header nav) button {
+nav:not(header nav):not(.iv-subnav):not(.trends-view-tabs):not(.home-job-fan__pie) button {
   flex: none;
   background: transparent;
   border: 0;
@@ -675,15 +755,15 @@ nav:not(header nav) button {
   transition: color 0.2s;
   white-space: nowrap;
 }
-nav:not(header nav) button:hover {
+nav:not(header nav):not(.iv-subnav):not(.trends-view-tabs):not(.home-job-fan__pie) button:hover {
   transform: none !important;
   color: #D1D5DB !important;
 }
-nav:not(header nav) button.active {
+nav:not(header nav):not(.iv-subnav):not(.trends-view-tabs):not(.home-job-fan__pie) button.active {
   color: var(--ent-nav-text-active) !important;
   font-weight: 600 !important;
 }
-nav:not(header nav) button.active::after {
+nav:not(header nav):not(.iv-subnav):not(.trends-view-tabs):not(.home-job-fan__pie) button.active::after {
   content: "";
   position: absolute;
   left: 16px;
@@ -1856,10 +1936,9 @@ nav:not(header nav) button.active::after {
 .home-section {
   margin-top: 40px;
 }
-/* Guest demo section: offset for sticky header so "浏览 Demo 岗位" smooth-scroll
-   lands below the fixed nav. Desktop header ≈ 76px; add 16px breathing room. */
+/* Guest demo section: offset for floating pill header */
 #demo-jobs {
-  scroll-margin-top: 92px;
+  scroll-margin-top: calc(var(--app-header-offset) + 16px);
 }
 .home-section__head {
   display: flex;
@@ -5531,31 +5610,31 @@ textarea::placeholder {
     border-right: 0;
     border-bottom: 1px solid var(--ent-border-light);
   }
-  /* Header: wrap at ≤900px — nav buttons (754px) don't fit alongside brand+actions */
-  header {
-    flex-wrap: wrap !important;
-    gap: 0 !important;
+  /* Header ≤900px: logo left, actions right, nav row below */
+  header.app-header {
+    padding: 10px 12px !important;
+    grid-template-columns: auto 1fr auto;
+    gap: 10px 12px;
   }
   .brand {
-    flex: 0 0 auto;
-    min-width: 0;
+    grid-column: 1;
+    grid-row: 1;
   }
   .header-actions {
-    flex: 0 0 auto;
-    margin-left: auto;
+    grid-column: 3;
+    grid-row: 1;
+    margin-left: 0;
   }
   header nav {
-    flex-basis: 100% !important;
-    order: 1 !important;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: stretch;
+    justify-content: flex-start !important;
     min-width: 0 !important;
     max-width: 100% !important;
-    justify-content: flex-start !important;
-    overflow: hidden !important;
     overflow-x: auto !important;
     overflow-y: hidden !important;
-    padding: 6px 0 !important;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
+    padding: 0 !important;
     gap: 6px !important;
   }
   header nav::-webkit-scrollbar {
@@ -5570,19 +5649,23 @@ textarea::placeholder {
     min-width: 160px;
     max-width: calc(100vw - 16px);
   }
-  /* ≤900px header wraps to two rows (brand+actions / nav), ~116-124px tall */
+  /* ≤900px nav sits on second row — bump content offset */
+  :root {
+    --app-header-offset: 108px;
+  }
   #demo-jobs {
     scroll-margin-top: 120px;
   }
 }
 
 @media (max-width: 680px) {
-  /* ── Header: stack brand+actions on top, nav scrolls below ── */
-  header {
-    padding: 0 12px !important;
-    flex-wrap: wrap !important;
-    gap: 0 !important;
-    min-height: 48px;
+  /* ── Header: logo left, actions right, nav scrolls below ── */
+  :root {
+    --app-header-offset: 104px;
+  }
+  header.app-header {
+    padding: 8px 10px !important;
+    min-height: 0;
   }
 
   /* Row 1: brand (left) + header-actions (right) */
@@ -5604,19 +5687,20 @@ textarea::placeholder {
   }
 
   .header-actions {
-    flex: 0 0 auto;
-    margin-left: auto;
+    grid-column: 3;
+    grid-row: 1;
+    margin-left: 0;
   }
 
   /* Row 2: nav — full-width horizontal scroll */
   header nav {
-    flex-basis: 100% !important;
-    order: 1 !important;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: stretch;
     min-width: 0 !important;
     max-width: 100% !important;
-    padding: 6px 0 6px 0 !important;
+    padding: 0 !important;
     justify-content: flex-start !important;
-    overflow: hidden !important;
     overflow-x: auto !important;
     overflow-y: hidden !important;
     scrollbar-width: none;
@@ -5921,6 +6005,13 @@ textarea::placeholder {
   flex: none;
 }
 
+.jobs-page-heading--actions-only {
+  align-items: center;
+  justify-content: flex-end;
+  padding: 12px 0 16px;
+  min-height: 0;
+}
+
 /* ── Responsive ── */
 @media (max-width: 768px) {
   .jobs-page-heading {
@@ -6183,6 +6274,12 @@ textarea::placeholder {
   margin-bottom: 12px;
 }
 
+.all-jobs-section__heading--actions-only {
+  align-items: center;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+}
+
 /* ── Toolbar row: search left, add button right ── */
 .all-jobs-toolbar {
   display: flex;
@@ -6358,11 +6455,75 @@ textarea::placeholder {
   overflow: visible;
 }
 
-/* ── Sentinel for IntersectionObserver ── */
-.all-jobs-sentinel {
-  width: 100%;
-  height: 1px;
-  margin-top: 1px;
+/* ── Jobs list pagination ── */
+.all-jobs-pagination {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  padding: 12px 14px !important;
+  height: auto !important;
+  border: 1px solid var(--ent-border, #dce3ec) !important;
+  border-radius: 10px;
+  border-bottom: 1px solid var(--ent-border, #dce3ec) !important;
+  background: #fff !important;
+  color: var(--ent-text, #111827);
+  position: static !important;
+  top: auto !important;
+  z-index: auto !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  overflow: visible;
+}
+
+.all-jobs-pagination__meta {
+  color: #667085;
+  font-size: 12px;
+}
+
+.all-jobs-pagination__controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.all-jobs-pagination__controls b {
+  min-width: 88px;
+  text-align: center;
+  color: #243b5a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.all-jobs-pagination__controls button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 0 12px !important;
+  border: 1px solid var(--ent-border, #dce3ec) !important;
+  border-radius: 8px;
+  background: #fff !important;
+  color: var(--ent-primary, #075ecc) !important;
+  font: 650 12px/1 "Noto Sans SC", sans-serif !important;
+  cursor: pointer;
+  transform: none !important;
+  white-space: nowrap;
+}
+
+.all-jobs-pagination__controls button:hover:not(:disabled) {
+  background: #f3f8fe !important;
+  border-color: rgba(7, 94, 204, 0.28) !important;
+  color: var(--ent-primary, #075ecc) !important;
+  transform: none !important;
+}
+
+.all-jobs-pagination__controls button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* ── Loading indicator ── */
@@ -6375,15 +6536,6 @@ textarea::placeholder {
   padding: 22px 0 10px;
   color: var(--ent-text-muted);
   font-size: 13px;
-}
-
-/* ── End-of-list hint ── */
-.all-jobs-end {
-  grid-column: 1 / -1;
-  text-align: center;
-  padding: 22px 0 10px;
-  color: var(--ent-text-muted);
-  font-size: 12px;
 }
 
 /* ── Responsive ── */
@@ -6771,6 +6923,10 @@ textarea::placeholder {
   background: var(--ent-surface);
   box-shadow: var(--ent-shadow-xs);
 }
+.trends-view-bar--tabs-only {
+  justify-content: flex-end;
+  min-height: 56px;
+}
 .trends-view-bar > div {
   display: flex;
   flex-direction: column;
@@ -7032,20 +7188,28 @@ textarea::placeholder {
   box-shadow: var(--ent-shadow-xs);
 }
 .trends-role-skill-brief header {
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--ent-border);
+  padding: 12px 14px;
+  border: 1px solid #D7E6FB;
+  border-radius: 10px;
+  background: #EEF5FF;
+  box-shadow: none;
+  position: relative;
+  z-index: 1;
+  min-height: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .trends-role-skill-brief header > span {
   display: block;
-  margin-bottom: 7px;
-  color: var(--ent-text-muted);
+  margin-bottom: 6px;
+  color: #075ECC;
   font: 600 10px/1 "JetBrains Mono", monospace;
   letter-spacing: .12em;
 }
 .trends-role-skill-brief h3 {
   margin: 0;
-  color: var(--ent-text);
-  font: 700 16px/1.45 "Noto Sans SC", sans-serif;
+  color: #0B3B8C;
+  font: 700 15px/1.4 "Noto Sans SC", sans-serif;
 }
 .trends-role-skill-brief__item {
   display: grid;

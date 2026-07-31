@@ -5,7 +5,7 @@
 body { margin: 0; min-width: 320px; min-height: 100vh; background: #F4F7FB; }
 button, textarea { font: inherit; }
 button { color: inherit; }
-.app-shell { min-height:100vh; position:relative; background:#F4F7FB; overflow:hidden; }
+.app-shell { min-height:100vh; position:relative; background: #F4F7FB; overflow:visible; }
 
 /* ============================================================
    APPLE-STYLE AMBIENT LIGHT SYSTEM — 多层流体散景
@@ -94,9 +94,9 @@ button { color: inherit; }
 }
 
 /* ============================================================
-   HEADER & NAV — Apple 磨砂玻璃导航
+   HEADER & NAV — Apple 磨砂玻璃导航（仅应用顶栏，勿污染页面内 header）
    ============================================================ */
-header {
+header.app-header {
   min-height:72px; padding:16px 32px; display:flex; align-items:center; justify-content:space-between;
   background:rgba(18,18,24,.55); -webkit-backdrop-filter:blur(22px) saturate(180%);
   backdrop-filter:blur(22px) saturate(180%); border-bottom:1px solid rgba(255,255,255,.07);

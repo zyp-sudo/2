@@ -15,6 +15,7 @@ import {
   FileText,
   Heart,
   ListChecks,
+  Plus,
   RefreshCw,
   Route,
   Sparkles,
@@ -49,6 +50,7 @@ interface Props {
   onOpenRelated: (destination: RelatedDestination, interview: Interview) => void;
   onOpenFavoriteList: () => void;
   onCreateInterview?: () => void;
+  onRefresh?: () => void;
   onGoMatching?: () => void;
 }
 
@@ -74,7 +76,7 @@ function issueFor(interview: Interview) {
     return { text: "面试准备", detail: "检查材料与参会人", tone: "info", urgent: false, action: "查看准备" };
   }
   if (interview.status === "in_progress") {
-    return { text: "记录面试结论", detail: "面试正在进行", tone: "info", urgent: false, action: "进入面试" };
+    return { text: "记录面试结论", detail: "面试正在进行", tone: "info", urgent: false, action: "记录结论" };
   }
   if (interview.status === "completed") {
     return { text: "进入招聘决策", detail: "面试反馈已完成", tone: "success", urgent: false, action: "查看结论" };
@@ -274,9 +276,33 @@ function TrendChart({ values, labels }: { values: number[]; labels: string[] }) 
   );
 }
 
+function interviewValue(interview: Interview, matchScore?: number) {
+  const raw = (interview.customPriority || interview.priority || "").trim();
+  const highByPriority = raw === "重要" || raw === "紧急" || raw === "高" || /高|优先|核心/.test(raw);
+  const midByPriority = raw === "中" || raw === "关注";
+  const highByScore = typeof matchScore === "number" && matchScore >= 85;
+  const midByScore = typeof matchScore === "number" && matchScore >= 75;
+  if (highByPriority || highByScore) {
+    return {
+      label: "高",
+      tone: "success",
+      title: highByScore ? `匹配度 ${matchScore}% · 值得优先面试` : "高价值候选人，建议优先安排面试",
+    };
+  }
+  if (midByPriority || midByScore) {
+    return {
+      label: "中",
+      tone: "warning",
+      title: midByScore ? `匹配度 ${matchScore}% · 面试价值中等` : "面试价值中等",
+    };
+  }
+  return { label: "常规", tone: "", title: "常规面试价值" };
+}
+
 function TaskRow({
   interview,
   avatar,
+  matchScore,
   active,
   onSelect,
   onEdit,
@@ -285,6 +311,7 @@ function TaskRow({
 }: {
   interview: Interview;
   avatar?: string;
+  matchScore?: number;
   active: boolean;
   onSelect: () => void;
   onEdit: () => void;
@@ -292,11 +319,11 @@ function TaskRow({
   onOpenRelated: (destination: RelatedDestination, interview: Interview) => void;
 }) {
   const issue = issueFor(interview);
-  const priority = issue.tone === "danger" ? "高" : issue.urgent ? "中" : "常规";
+  const value = interviewValue(interview, matchScore);
   return (
     <article className={`iv-task-row ${active ? "active" : ""}`}>
       <button className="iv-task-main" onClick={onSelect} aria-label={`查看 ${interview.candidateName} 的面试待办`}>
-        <span className={`iv-task-priority ${issue.tone}`}><AlertCircle />{priority}</span>
+        <span className={`iv-task-priority ${value.tone}`} title={value.title}><AlertCircle />{value.label}</span>
         <span className="iv-task-person">
           <InterviewAvatar name={interview.candidateName} avatar={avatar}/>
           <span><strong>{interview.candidateName}</strong><small>{interview.jobTitle}</small></span>
@@ -331,6 +358,7 @@ export default function InterviewWorkbench({
   onOpenRelated,
   onOpenFavoriteList,
   onCreateInterview,
+  onRefresh,
   onGoMatching,
 }: Props) {
   const [tab, setTab] = useState<WorkbenchTab>("todo");
@@ -438,7 +466,21 @@ export default function InterviewWorkbench({
         <div className="iv-overview-area">
           <header className="iv-section-title">
             <div><span>INTERVIEW OPERATIONS</span><h2>未完成情况</h2></div>
-            <button onClick={() => onOpenBranch("pipeline")}>查看流程看板 <ArrowUpRight /></button>
+            <div className="iv-section-title__actions">
+              {onCreateInterview && (
+                <button type="button" className="iv-subnav-create" onClick={onCreateInterview}>
+                  <Plus />新建面试
+                </button>
+              )}
+              {onRefresh && (
+                <button type="button" className="iv-icon-button" onClick={onRefresh} disabled={loading} aria-label="刷新面试数据">
+                  <RefreshCw className={loading ? "spin" : ""} />
+                </button>
+              )}
+              <button type="button" className="iv-section-title__link" onClick={() => onOpenBranch("pipeline")}>
+                查看流程看板 <ArrowUpRight />
+              </button>
+            </div>
           </header>
           <div className="iv-overview-metrics">
             <article className="iv-chart-card iv-chart-card--donut">
@@ -469,9 +511,7 @@ export default function InterviewWorkbench({
                   <header><span><Star fill="currentColor" />特别关注 · 面试快捷入口</span><button onClick={onOpenFavoriteList}>查看全部 <ChevronRight /></button></header>
           <div className="iv-focus-head"><span>候选人</span><span>岗位</span><span>轮次</span><span>时间</span><span>面试官</span><span>操作</span></div>
           <div className="iv-focus-body">
-          {favoriteInterviews.length ? favoriteInterviews.map((interview) => {
-            const meetingReady = Boolean(interview.meetingUrl);
-            return (
+          {favoriteInterviews.length ? favoriteInterviews.map((interview) => (
               <div className="iv-focus-row" key={interview.id}>
                 <span className="iv-focus-person"><InterviewAvatar name={interview.candidateName} avatar={candidateAvatars[interview.candidateId]} small /><b>{interview.candidateName}</b></span>
                 <span>{interview.jobTitle}</span>
@@ -479,20 +519,16 @@ export default function InterviewWorkbench({
                 <time>{formatDeadline(interview.startsAt)}</time>
                 <span className="iv-focus-interviewer">{(interview.interviewers || []).slice(0, 2).map((name) => <i key={name}>{name.slice(0, 1)}</i>)}</span>
                 <button
-                  className={meetingReady ? "primary" : ""}
+                  className="primary"
                   onClick={() => {
-                    if (meetingReady) window.open(interview.meetingUrl, "_blank", "noopener,noreferrer");
-                    else {
-                      onSelect(interview);
-                      onEdit(interview);
-                    }
+                    onSelect(interview);
+                    onEdit(interview);
                   }}
                 >
-                  {meetingReady ? "进入面试" : "查看准备"}
+                  安排面试
                 </button>
               </div>
-            );
-          }) : (
+            )) : (
             <div className="iv-focus-empty">
               <Heart />
               <span><strong>暂无特别关注对象的面试</strong><small>可在候选人档案或评估结果中添加特别关注。</small></span>
@@ -517,20 +553,25 @@ export default function InterviewWorkbench({
             </div>
           </div>
           <div className="iv-task-table-head">
-            <span>优先级</span><span>候选人 / 岗位</span><span>面试轮次</span><span>当前待办</span><span>截止时间</span><span>下一步动作</span>
+            <span>价值</span><span>候选人 / 岗位</span><span>面试轮次</span><span>当前待办</span><span>截止时间</span><span>下一步动作</span>
           </div>
-          {rows.length ? rows.map((interview) => (
+          {rows.length ? rows.map((interview) => {
+            const match = assessments.find((item) => item.candidateId && item.candidateId === interview.candidateId)
+              || assessments.find((item) => item.candidateName?.trim() === interview.candidateName.trim());
+            return (
             <TaskRow
               key={interview.id}
               interview={interview}
               avatar={candidateAvatars[interview.candidateId]}
+              matchScore={match?.score}
               active={current?.id === interview.id}
               onSelect={() => onSelect(interview)}
               onEdit={() => onEdit(interview)}
               onOpenBranch={(branch) => onOpenBranch(branch)}
               onOpenRelated={onOpenRelated}
             />
-          )) : (
+            );
+          }) : (
             <div className="iv-action-empty"><CheckCircle2 /><strong>当前没有这类任务</strong><span>可以切换其他分组继续查看。</span></div>
           )}
         </div>
@@ -538,7 +579,7 @@ export default function InterviewWorkbench({
         {current && currentIssue && (
           <aside className="iv-next-panel">
             <header>
-              <div><span>下一步建议</span><button aria-label="收起建议">×</button></div>
+              <div><span>下一步建议</span></div>
               <div className="iv-next-candidate">
                 <InterviewAvatar name={current.candidateName} avatar={candidateAvatars[current.candidateId]}/>
                 <span><strong>{current.candidateName} · {current.jobTitle} · {current.customRound || current.round}</strong><small>{currentIssue.detail}，建议尽快完成当前动作。</small></span>

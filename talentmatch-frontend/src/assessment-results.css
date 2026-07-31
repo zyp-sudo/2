@@ -547,6 +547,17 @@
   grid-template-columns: 50px minmax(180px, 1fr) 78px minmax(230px, .95fr);
   align-items: center;
   gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--ent-border-light);
+  border-radius: var(--ent-radius-md);
+  background: #fff;
+  box-shadow: none;
+  position: relative;
+  z-index: 1;
+  min-height: 0;
+  color: var(--ent-text);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .assessment-detail__avatar {

@@ -1,10 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import PlatformPage, { type PageKey, type JobSectionKey, TalentGraphPage } from "./PlatformPages";
 
 const InterviewManagement = lazy(() => import("./pages/InterviewManagement"));
 const DevelopmentPlans = lazy(() => import("./pages/DevelopmentPlans"));
-import { Archive, LogOut, AlertTriangle, ArrowUpRight, Bell, CalendarDays, Check, ChevronDown, Circle, FileImage, FileText, FileUp, Handshake, Plus, RefreshCw, Sparkles, UserRound, X } from "lucide-react";
+import { Archive, LogOut, AlertTriangle, ArrowUpRight, Bell, CalendarDays, Check, ChevronDown, FileImage, FileText, FileUp, Handshake, Plus, RefreshCw, Sparkles, UserRound, X } from "lucide-react";
 import CandidateCard, { type CardData, type ResultPanelState } from "./components/matching/CandidateCard";
 import MatchResultPanel, {
   PANEL_DEFAULT_H,
@@ -19,7 +20,6 @@ import type { AssessmentViewModel } from "./types";
 import { isLoggedIn, getSavedUser, logout, authFetch, type AuthUser } from "./auth";
 import AuthGuard from "./components/auth/AuthGuard";
 import { CandidateAvatar } from "./components/common/CandidateAvatar";
-import { agentLog } from "./debugAgentLog";
 
 type Job = { id:string; name:string; description?:string };
 type Assessment = AssessmentViewModel;
@@ -467,6 +467,38 @@ export default function App(){
   };
   const [notices,setNotices]=useState<Notice[]>([]);const [noticeOpen,setNoticeOpen]=useState(false);const [unread,setUnread]=useState(0);
   const [userMenuOpen,setUserMenuOpen]=useState(false);
+  const [headerHidden,setHeaderHidden]=useState(false);
+  const lastScrollYRef=useRef(0);
+  const headerPinned=noticeOpen||jobsMenuOpen||matchingMenuOpen||interviewMenuOpen||userMenuOpen||loginModalOpen;
+  useEffect(()=>{
+    if(headerPinned){
+      setHeaderHidden(false);
+      return;
+    }
+    let ticking=false;
+    const sync=()=>{
+      const y=window.scrollY||document.documentElement.scrollTop||0;
+      const delta=y-lastScrollYRef.current;
+      lastScrollYRef.current=y;
+      if(y<80){
+        setHeaderHidden(false);
+        return;
+      }
+      if(delta>6)setHeaderHidden(true);
+      else if(delta<-6)setHeaderHidden(false);
+    };
+    const onScroll=()=>{
+      if(ticking)return;
+      ticking=true;
+      window.requestAnimationFrame(()=>{
+        sync();
+        ticking=false;
+      });
+    };
+    lastScrollYRef.current=window.scrollY||document.documentElement.scrollTop||0;
+    window.addEventListener("scroll",onScroll,{passive:true});
+    return()=>window.removeEventListener("scroll",onScroll);
+  },[headerPinned]);
   const userMenuRef=useRef<HTMLDivElement>(null);
   /* ── Workspace zoom (match canvas) ── */
   const [workspaceZoom,setWorkspaceZoom]=useState(1);
@@ -514,7 +546,6 @@ export default function App(){
     setEditText(currentText);
   },[]);
   const handleClearAll=useCallback(()=>{
-    agentLog({hypothesisId:"A1",location:"App.tsx:handleClearAll",message:"clearing drawing and text"});
     saveWhiteboard({drawing:"",texts:[]});
     setEditingId(null);
     setEditText("");
@@ -522,12 +553,10 @@ export default function App(){
   },[saveWhiteboard]);
   /* ── Clear actions (floating button bottom-right) ── */
   const handleClearDrawing=useCallback(()=>{
-    agentLog({hypothesisId:"A1",location:"App.tsx:handleClearDrawing",message:"clearing drawing only"});
     saveWhiteboard({drawing:"",texts:whiteboardData?.texts||[]});
     setBoardMode("select");
   },[saveWhiteboard,whiteboardData?.texts]);
   const handleClearEverything=useCallback(()=>{
-    agentLog({hypothesisId:"A1",location:"App.tsx:handleClearEverything",message:"clearing entire workspace"});
     saveWhiteboard({drawing:"",texts:[]});
     setCandidateCards([]);
     setLinkedCardId(null);
@@ -694,14 +723,12 @@ export default function App(){
   useEffect(()=>{
     setExistingCandidates([]);
     setExistingCandidateId("");
-    agentLog({hypothesisId:"C3",location:"App.tsx:existingCandidatesEffect",message:"cleared candidate library before account fetch",data:{userId:authUser?.id||null}});
     if(!authUser||activePage!=="matching"||matchingTab!=="match")return;
     authFetch("/api/hr/state")
       .then(r=>r.json())
       .then(data=>{
         const rows=Array.isArray(data.candidates)?data.candidates:[];
         setExistingCandidates(rows);
-        agentLog({hypothesisId:"C3",location:"App.tsx:existingCandidatesEffect",message:"loaded candidate library for account",data:{userId:authUser.id,count:rows.length}});
         const requestedId=sessionStorage.getItem("talentmatch-matching-candidate-id")||"";
         if(requestedId&&rows.some((item:ExistingCandidate)=>item.id===requestedId)){
           setExistingCandidateId(requestedId);
@@ -888,6 +915,10 @@ export default function App(){
     setCandidateCards(prev=>prev.filter(c=>c.id!==id));
     setLinkedCardId(prev=>prev===id?null:prev);
   },[]);
+  const clearCardResult=useCallback((id:string)=>{
+    setCandidateCards(prev=>prev.map(c=>c.id===id?{...c,result:null,resultPanel:undefined,evaluating:false}:c));
+    setLinkedCardId(prev=>prev===id?null:prev);
+  },[]);
   const archiveCard=useCallback(async(id:string)=>{
     const card=candidateCards.find(item=>item.id===id);
     if(!card)return;
@@ -929,6 +960,9 @@ export default function App(){
         setExistingCandidates(rows=>[{...data,stage:"已归档"},...rows.filter(item=>item.id!==data.id)]);
       }
       notify(`「${card.name||"匿名候选人"}」已归档到人才库`);
+      // Remove canvas card + linked assessment panel after archive
+      setCandidateCards(prev=>prev.filter(c=>c.id!==id));
+      setLinkedCardId(prev=>prev===id?null:prev);
       setLibraryOpen(true);
     }catch(error){
       notify(error instanceof Error?error.message:"归档失败");
@@ -1180,21 +1214,23 @@ export default function App(){
   },[linkedCard?.result,linkedCard?.resultPanel,linkedCardId]);
   const isJobActive=activePage==="jobs";
   const jobSections:{key:JobSection;label:string}[]=[{key:"jobs",label:"在招岗位"},{key:"discovery",label:"新岗位发现"},{key:"evolution",label:"岗位能力管理"}];
-  return <div className="app-shell">
-    <header>
+  const appHeader=createPortal(
+    <header className="app-header" onFocusCapture={()=>setHeaderHidden(false)}>
       <div className="brand"><div className="brand-logo"><div className="brand-logo__icon"><svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="30" r="15" fill="#1E3A8A"/><path d="M20 80C20 80 35 60 50 60C65 60 80 80 80 80" stroke="#1E3A8A" strokeWidth="12" strokeLinecap="round"/><path d="M50 60V90" stroke="#1E3A8A" strokeWidth="12" strokeLinecap="round"/></svg></div><div className="brand-logo__text"><strong>TalentMatch</strong><span>智能人才评估系统</span></div></div></div>
+      <div className={`app-header__chrome${headerHidden?" is-hidden":""}`}>
       <nav>{nav.map(item=>{if(item.key==="jobs")return <div key="jobs" className="nav-dropdown" ref={jobsMenuRef} onMouseEnter={openJobsMenu} onMouseLeave={scheduleCloseJobsMenu} onFocusCapture={openJobsMenu}><button ref={jobsMenuBtnRef} className={isJobActive?"active":""} aria-haspopup="menu" aria-expanded={jobsMenuOpen} onClick={openJobsMenu}>{item.label}<ChevronDown size={13} className="nav-dropdown__chevron"/></button>{jobsMenuOpen&&<div className="nav-dropdown__menu" role="menu" onMouseEnter={openJobsMenu} onMouseLeave={scheduleCloseJobsMenu}>{jobSections.map(s=><button key={s.key} role="menuitem" className={activeJobSection===s.key?"nav-dropdown__menuitem--active":""} onClick={()=>navigateJobSection(s.key)} aria-label={s.label}>{s.label}{activeJobSection===s.key&&<Check size={13} className="nav-dropdown__check"/>}</button>)}</div>}</div>;if(item.key==="matching")return <div key="matching" className="nav-dropdown" ref={matchingMenuRef} onMouseEnter={openMatchingMenu} onMouseLeave={scheduleCloseMatchingMenu} onFocusCapture={openMatchingMenu}><button ref={matchingMenuBtnRef} className={isMatchingActive?"active":""} aria-haspopup="menu" aria-expanded={matchingMenuOpen} onClick={openMatchingMenu}>{item.label}<ChevronDown size={13} className="nav-dropdown__chevron"/></button>{matchingMenuOpen&&<div className="nav-dropdown__menu" role="menu" onMouseEnter={openMatchingMenu} onMouseLeave={scheduleCloseMatchingMenu}>{matchingSections.map(s=><button key={s.key} role="menuitem" className={matchingTab===s.key?"nav-dropdown__menuitem--active":""} onClick={()=>navigateMatchingTab(s.key)} aria-label={s.label}>{s.label}{matchingTab===s.key&&<Check size={13} className="nav-dropdown__check"/>}</button>)}</div>}</div>;if(item.key==="interviews")return <div key="interviews" className="nav-dropdown" ref={interviewMenuRef} onMouseEnter={openInterviewMenu} onMouseLeave={scheduleCloseInterviewMenu} onFocusCapture={openInterviewMenu}><button ref={interviewMenuBtnRef} className={isInterviewActive?"active":""} aria-haspopup="menu" aria-expanded={interviewMenuOpen} onClick={openInterviewMenu}>{item.label}<ChevronDown size={13} className="nav-dropdown__chevron"/></button>{interviewMenuOpen&&<div className="nav-dropdown__menu" role="menu" onMouseEnter={openInterviewMenu} onMouseLeave={scheduleCloseInterviewMenu}>{interviewSections.map(s=><button key={s.key} role="menuitem" className={interviewBranch===s.key?"nav-dropdown__menuitem--active":""} onClick={()=>{if(!authUser){loginRedirectTargetRef.current="interviews";setLoginRedirectTarget("interviews");setLoginModalOpen(true);notify("请先登录后查看");closeInterviewMenuNow();return}navigateInterviewBranch(s.key)}} aria-label={s.label}>{s.label}{interviewBranch===s.key&&isInterviewActive&&<Check size={13} className="nav-dropdown__check"/>}</button>)}</div>}</div>;return <button className={activePage===item.key?"active":""} key={item.key} onClick={()=>{if(!authUser&&item.key!=="overview"){loginRedirectTargetRef.current=item.key;setLoginRedirectTarget(item.key);setLoginModalOpen(true);notify("请先登录后查看")}else{handleNavigate(item.key)}}}>{item.label}</button>})}</nav>
       <div className="header-actions"><div className="notification-wrap"><button className="notification-button" aria-label="通知" onClick={()=>{setNoticeOpen(x=>!x);loadNotices(true)}}><Bell/>{unread>0&&<i>{Math.min(unread,99)}</i>}</button>{noticeOpen&&<div className="notification-panel" role="dialog" aria-label="通知面板"><div className="notification-head"><span><b>招聘通知</b><small>面试安排与新简历</small></span><button onClick={()=>setNoticeOpen(false)} aria-label="关闭通知面板"><X/></button></div><div className="notification-list">{notices.length?notices.map(item=>{const target=(item as any).target;return <button key={item.id} onClick={()=>{if(target?.page==="interviews"){if(target.interviewId)sessionStorage.setItem("talentmatch-focus-interview",target.interviewId);setActivePage("interviews");sessionStorage.setItem("talentmatch-activePage","interviews")}else if(item.type==="interview"){if(target?.interviewId)sessionStorage.setItem("talentmatch-focus-interview",target.interviewId);else if((item as any).entityId)sessionStorage.setItem("talentmatch-focus-interview",(item as any).entityId);setActivePage("interviews");sessionStorage.setItem("talentmatch-activePage","interviews")}else{sessionStorage.setItem("talentmatch-open-hr-panel","candidates");if((item as any).entityId)sessionStorage.setItem("talentmatch-focus-entity",(item as any).entityId);setActivePage("jobs");sessionStorage.setItem("talentmatch-activePage","jobs")}setNoticeOpen(false);authFetch(`/api/notifications/${item.id}/read`,{method:"PATCH"}).catch(()=>undefined);loadNotices()}}>{item.type==="interview"?<CalendarDays/>:<FileText/>}<span><b>{item.title}</b><small>{item.detail}</small><time>{new Intl.DateTimeFormat("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(item.time))}</time></span></button>}):<p>暂时没有新通知</p>}</div></div>}</div>{authUser?<div className="user-menu-wrap" ref={userMenuRef}><button className="user-menu-avatar" aria-label={`用户菜单, ${authUser.name}`} aria-expanded={userMenuOpen} aria-haspopup="true" onClick={()=>setUserMenuOpen(x=>!x)}>{authUser.name[0]}</button>{userMenuOpen&&<div className="user-menu-dropdown"><div className="user-menu-dropdown__info"><span className="user-menu-dropdown__avatar">{authUser.name[0]}</span><div><b>{authUser.name}</b><small>{authUser.email||""}</small></div></div><div className="user-menu-dropdown__divider"/><button className="user-menu-dropdown__logout" onClick={async()=>{setUserMenuOpen(false);await logout();setAuthUser(null);setNotices([]);setUnread(0);setExistingCandidates([]);setExistingCandidateId("");setCandidateCardsRaw([]);setWhiteboardData({drawing:"",texts:[]});setLinkedCardId(null);setActivePage("overview");sessionStorage.removeItem("talentmatch-activePage");notify("已退出登录")}}><LogOut size={15}/>退出登录</button></div>}</div>:<button className="header-login-btn spring-hover" onClick={()=>setLoginModalOpen(true)}>登录</button>}</div>
-    </header>
+      </div>
+    </header>,
+    document.body,
+  );
+  return <div className="app-shell">
+    {appHeader}
     {activePage==="overview"?<PlatformPage key="overview" page="overview" onNavigate={handleNavigate} isLoggedIn={!!authUser} activeJobSection={activeJobSection} onJobSectionChange={navigateJobSection} onOpenGraph={name=>{setGraphCandidateName(name);setActivePage("matching");setMatchingTab("graph");sessionStorage.setItem("talentmatch-activePage","matching");sessionStorage.setItem("talentmatch-matchingTab","graph")}}/>:activePage==="interviews"?<AuthGuard required="user" onLoginRequired={()=>{loginRedirectTargetRef.current="interviews";setLoginRedirectTarget("interviews");setLoginModalOpen(true)}}><Suspense fallback={<div className="iv-empty-state" aria-busy="true"><RefreshCw className="spin" /><p>加载中…</p></div>}><InterviewManagement isLoggedIn={!!authUser} currentUserName={authUser?.name} onNavigate={handleNavigate} activeBranch={interviewBranch} onBranchChange={navigateInterviewBranch} onFocusInterviewId={()=>sessionStorage.getItem("talentmatch-focus-interview")||undefined}/></Suspense></AuthGuard>:activePage==="development"?<AuthGuard required="user" onLoginRequired={()=>{loginRedirectTargetRef.current="development";setLoginRedirectTarget("development");setLoginModalOpen(true)}}><Suspense fallback={<div className="development-empty" aria-busy="true"><RefreshCw className="spin"/><h2>加载人才培养模块…</h2></div>}><DevelopmentPlans/></Suspense></AuthGuard>:activePage==="matching"?<AuthGuard required="user" onLoginRequired={()=>{loginRedirectTargetRef.current="matching";setLoginRedirectTarget("matching");setLoginModalOpen(true)}}><>
       {matchingTab==="match"?<>
       <main className="match-canvas-layout">
       {/* ════════ Left sidebar — job selector + controls ════════ */}
       <aside className="match-sidebar">
-        <div className="match-sidebar__head">
-          <h2>候选人画布</h2>
-          <span className="match-sidebar__hint">每个卡片可独立选择目标岗位</span>
-        </div>
         <div className="match-sidebar__actions">
           <div className={`match-sidebar__library${libraryOpen?" is-open":""}`}>
             <button
@@ -1273,30 +1309,36 @@ export default function App(){
       <div className="match-workspace" ref={workspaceRef}>
         {/* ── Top-left optimal talent picker ── */}
         <div className={`match-workspace__talent-picker${jobPickerOpen?" is-open":""}`} ref={jobPickerRef}>
-          <span className="match-workspace__talent-label">最优人才选择</span>
           <button
             type="button"
-            className="match-workspace__talent-toggle"
-            aria-label={jobPickerOpen?"取消最优人才选择":"展开选择职位"}
+            className="match-workspace__talent-label-btn"
             aria-expanded={jobPickerOpen}
-            title={jobPickerOpen?"取消":"选择职位以标出最优人选"}
-            onClick={()=>{
-              if(jobPickerOpen){
-                setJobPickerOpen(false);
-                setOptimalJobId(null);
-              }else{
-                setJobPickerOpen(true);
-              }
-            }}
+            aria-haspopup="listbox"
+            onClick={()=>setJobPickerOpen(open=>!open)}
           >
-            {jobPickerOpen?<X size={15}/>:<Circle size={15}/>}
+            <span className="match-workspace__talent-label">最优人才选择</span>
+            <ChevronDown size={14} className={`match-workspace__talent-chevron${jobPickerOpen?" is-open":""}`}/>
           </button>
           {optimalJobId&&(
             <span className="match-workspace__talent-current">{jobOptions.find(option=>option.id===optimalJobId)?.name||"已选岗位"}</span>
           )}
+          {optimalJobId&&(
+            <button
+              type="button"
+              className="match-workspace__talent-clear"
+              aria-label="清除最优人才选择"
+              title="清除选择"
+              onClick={()=>{
+                setOptimalJobId(null);
+                setJobPickerOpen(false);
+              }}
+            >
+              <X size={14}/>
+            </button>
+          )}
           {jobPickerOpen&&(
-            <div className="match-workspace__talent-menu" role="listbox" aria-label="选择职位">
-              {jobOptions.map(opt=>(
+            <div className="match-workspace__talent-menu" role="listbox" aria-label="选择职位以标出最优人选">
+              {jobOptions.length?jobOptions.map(opt=>(
                 <button
                   key={opt.id}
                   type="button"
@@ -1307,12 +1349,26 @@ export default function App(){
                     setOptimalJobId(opt.id);
                     selectJob(opt);
                     setJobPickerOpen(false);
+                    const evaluated=candidateCards.filter(c=>{
+                      if(!c.result)return false;
+                      if(c.targetJobId===opt.id)return true;
+                      return normalizeJobTitle(c.targetJobTitle)===normalizeJobTitle(opt.name);
+                    });
+                    const best=evaluated.length?evaluated.reduce((a,b)=>(a.result!.score>b.result!.score)?a:b):null;
+                    if(!evaluated.length){
+                      notify("该岗位暂无已评估人选，请先对候选人完成智能评估");
+                    }else if(best){
+                      notify(`已标出最优人选：${best.name||"匿名候选人"}（${best.result!.score}分）`);
+                      activateResultLink(best.id);
+                    }
                   }}
                 >
                   <span>{opt.name}</span>
                   {optimalJobId===opt.id&&<Check size={13}/>}
                 </button>
-              ))}
+              )):(
+                <p className="match-workspace__talent-empty">暂无岗位可选。请先在侧栏选择或同步岗位。</p>
+              )}
             </div>
           )}
           {optimalJobId&&bestMatchCardId&&(
@@ -1320,6 +1376,9 @@ export default function App(){
               <Sparkles size={12} />
               最优: {candidateCards.find(c => c.id === bestMatchCardId)?.name || "—"}
             </span>
+          )}
+          {optimalJobId&&!bestMatchCardId&&(
+            <span className="match-workspace__talent-hint">该岗位尚无已评估人选</span>
           )}
         </div>
         <div
@@ -1387,6 +1446,7 @@ export default function App(){
             workspaceRef={workspaceRef}
             onActivate={()=>activateResultLink(card.id)}
             onUpdatePanel={(patch)=>updateResultPanel(card.id,patch)}
+            onClose={()=>clearCardResult(card.id)}
             onOpenGraph={(graphCandidate)=>{
               setGraphCandidateName(graphCandidate);
               sessionStorage.setItem("talentmatch-graph-candidate",graphCandidate);
@@ -1437,15 +1497,7 @@ export default function App(){
             aria-label="清除选项"
             title="清除选项"
             aria-expanded={clearMenuOpen}
-            onClick={()=>{
-              setClearMenuOpen(open=>{
-                const next=!open;
-                // #region agent log
-                agentLog({hypothesisId:"F2",location:"App.tsx:clearTrigger",message:"clear menu toggle",data:{nextOpen:next},runId:"post-fix-f2"});
-                // #endregion
-                return next;
-              });
-            }}
+            onClick={()=>setClearMenuOpen(open=>!open)}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
           </button>

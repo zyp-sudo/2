@@ -31,10 +31,7 @@ export default function CompetitionRoleWorkspace() {
 
   return (
     <div className="comp-role-workspace">
-      <JobSectionHeader
-        eyebrow="ROLE CAPABILITY MANAGEMENT"
-        title="岗位能力管理"
-      >
+      <JobSectionHeader>
         <div
           className="comp-role-workspace__tabs"
           role="tablist"

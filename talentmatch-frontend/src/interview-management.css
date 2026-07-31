@@ -1104,28 +1104,6 @@
   background: #fff !important;
 }
 
-.iv-management .iv-subnav--actions-only {
-  justify-content: flex-end;
-  min-height: 52px;
-}
-
-.iv-management .iv-subnav--actions-only .iv-subnav-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.iv-management .iv-subnav--actions-only .iv-icon-button {
-  width: 36px;
-  height: 36px;
-  min-height: 36px;
-  padding: 0;
-  border: 1px solid var(--iv-border);
-  border-radius: 8px;
-  color: #526079 !important;
-  background: #fff !important;
-}
-
 .iv-management .iv-subnav > div {
   display: flex;
   align-items: stretch;
@@ -1194,6 +1172,12 @@
   justify-content: space-between;
   min-height: 96px;
   padding: 18px 16px 14px;
+}
+
+.iv-management .iv-module-heading--actions-only {
+  min-height: 0;
+  justify-content: flex-end;
+  padding: 8px 16px 10px;
 }
 
 .iv-management .iv-module-heading > div:first-child > span {
@@ -2181,42 +2165,59 @@
 }
 
 .iv-management .iv-settings-section {
-  padding: 20px;
+  padding: 18px 18px 20px;
+  box-shadow: var(--ent-shadow-xs, 0 1px 2px rgba(16, 24, 40, 0.04));
 }
 
 .iv-management .iv-settings-section > header {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  margin-bottom: 18px;
+  margin: 0 0 16px;
+  padding: 0 0 14px;
+  border: 0;
+  border-bottom: 1px solid var(--iv-border-light, #e8ecf1);
+  border-radius: 0;
+  background: transparent;
+  color: var(--iv-text, #111827);
+  box-shadow: none;
+  position: relative;
+  z-index: 1;
+  min-height: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .iv-management .iv-settings-section > header > span {
   display: inline-grid;
   flex: 0 0 auto;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 8px;
-  color: var(--iv-blue);
-  background: var(--iv-blue-soft);
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  color: var(--iv-blue, #075ecc);
+  background: var(--iv-blue-soft, #e8f1fd);
+  border: 1px solid rgba(7, 94, 204, 0.14);
 }
 
 .iv-management .iv-settings-section > header svg {
-  width: 19px;
-  height: 19px;
+  width: 18px;
+  height: 18px;
 }
 
 .iv-management .iv-settings-section h3 {
   margin: 0;
-  color: #1d2939;
-  font-size: 16px;
+  color: #243b5a;
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: 0.01em;
 }
 
 .iv-management .iv-settings-section header p {
   margin: 5px 0 0;
-  color: #667085;
+  color: var(--iv-muted, #667085);
   font-size: 12px;
+  line-height: 1.45;
 }
 
 .iv-management .iv-setting-create {
@@ -2232,8 +2233,9 @@
   gap: 7px;
   margin-bottom: 13px;
   padding: 10px 12px;
-  border-radius: 7px;
-  background: #f8fafc;
+  border-radius: 8px;
+  border: 1px solid var(--ent-border-accent, #c5daf5);
+  background: linear-gradient(165deg, #f7faff 0%, var(--iv-blue-soft, #e8f1fd) 100%);
 }
 
 .iv-management .iv-account-summary strong {
@@ -3190,11 +3192,17 @@
 .iv-management .iv-dashboard header {
   position: static !important;
   top: auto !important;
+  left: auto !important;
+  right: auto !important;
   z-index: auto !important;
   height: auto !important;
   min-height: 0 !important;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   box-shadow: none !important;
+  border: 0 !important;
+  pointer-events: auto !important;
 }
 
 .iv-management .iv-dashboard-overview {
@@ -3243,7 +3251,8 @@
   letter-spacing: -.02em;
 }
 
-.iv-management .iv-section-title > button {
+.iv-management .iv-section-title > button,
+.iv-management .iv-section-title__link {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -3253,11 +3262,60 @@
   background: transparent;
   font-size: 12px;
   font-weight: 650;
+  cursor: pointer;
 }
 
-.iv-management .iv-section-title > button svg {
+.iv-management .iv-section-title > button svg,
+.iv-management .iv-section-title__link svg {
   width: 14px;
   height: 14px;
+}
+
+.iv-management .iv-section-title__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.iv-management .iv-section-title__actions .iv-subnav-create {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 7px;
+  color: #fff !important;
+  background: var(--iv-blue) !important;
+  box-shadow: 0 5px 14px rgb(7 94 204 / 15%);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.iv-management .iv-section-title__actions .iv-subnav-create:hover {
+  background: var(--iv-blue-hover) !important;
+}
+
+.iv-management .iv-section-title__actions .iv-icon-button {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid var(--iv-border);
+  border-radius: 8px;
+  color: #526079 !important;
+  background: #fff !important;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.iv-management .iv-section-title__actions .iv-icon-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.iv-management .iv-section-title__actions .iv-icon-button svg {
+  width: 16px;
+  height: 16px;
 }
 
 .iv-management .iv-overview-metrics {
@@ -3734,6 +3792,12 @@
   background: #fff8eb;
 }
 
+.iv-management .iv-task-priority.success {
+  color: #12875b;
+  border-color: #a7f3d0;
+  background: #ecfdf5;
+}
+
 .iv-management .iv-task-person {
   display: flex;
   align-items: center;
@@ -3897,16 +3961,6 @@
   color: #243b5a;
   font-size: 16px;
   font-weight: 800;
-}
-
-.iv-management .iv-next-panel > header > div:first-child button {
-  width: 24px;
-  height: 24px;
-  border: 0;
-  color: #7a8699;
-  background: transparent;
-  font-size: 20px;
-  line-height: 1;
 }
 
 .iv-management .iv-next-candidate {

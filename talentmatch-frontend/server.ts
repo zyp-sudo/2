@@ -160,6 +160,68 @@ function hrStateFileFor(userId: number | null | undefined): string {
   return path.join(runtimeDataDir, `hr_state_u${id}.json`);
 }
 
+/** Shared talent-library candidates (all logged-in users). Assessments stay per-user. */
+const sharedCandidatesPath = path.join(runtimeDataDir, "hr_candidates_shared.json");
+let sharedCandidatesReady: Promise<void> | null = null;
+
+async function ensureSharedCandidatesMigrated() {
+  if (sharedCandidatesReady) return sharedCandidatesReady;
+  sharedCandidatesReady = (async () => {
+    try {
+      await fs.access(sharedCandidatesPath);
+      return;
+    } catch {}
+    const byId = new Map<string, Record<string, any>>();
+    const mergeList = (list: unknown) => {
+      if (!Array.isArray(list)) return;
+      for (const item of list) {
+        if (!item || typeof item !== "object") continue;
+        const id = String((item as any).id || "").trim();
+        if (!id) continue;
+        const prev = byId.get(id) || {};
+        byId.set(id, { ...prev, ...(item as Record<string, any>) });
+      }
+    };
+    try {
+      const files = await fs.readdir(runtimeDataDir);
+      for (const file of files) {
+        if (!/^hr_state(_u\d+)?\.json$/.test(file)) continue;
+        try {
+          const raw = JSON.parse(await fs.readFile(path.join(runtimeDataDir, file), "utf8"));
+          mergeList(raw?.candidates);
+        } catch {}
+      }
+    } catch {}
+    await fs.mkdir(path.dirname(sharedCandidatesPath), { recursive: true });
+    await fs.writeFile(
+      sharedCandidatesPath,
+      JSON.stringify({ candidates: [...byId.values()], updatedAt: new Date().toISOString() }, null, 2),
+      "utf8",
+    );
+  })();
+  return sharedCandidatesReady;
+}
+
+async function readSharedCandidates(): Promise<Array<Record<string, any>>> {
+  await ensureSharedCandidatesMigrated();
+  try {
+    const raw = JSON.parse(await fs.readFile(sharedCandidatesPath, "utf8"));
+    const list = Array.isArray(raw?.candidates) ? raw.candidates : Array.isArray(raw) ? raw : [];
+    return list.filter((item: any) => item && typeof item === "object" && item.id);
+  } catch {
+    return [];
+  }
+}
+
+async function writeSharedCandidates(candidates: Array<Record<string, any>>) {
+  await fs.mkdir(path.dirname(sharedCandidatesPath), { recursive: true });
+  await fs.writeFile(
+    sharedCandidatesPath,
+    JSON.stringify({ candidates: candidates || [], updatedAt: new Date().toISOString() }, null, 2),
+    "utf8",
+  );
+}
+
 function debugHrLog(message: string, data: Record<string, unknown>) {
   // #region agent log
   try {
@@ -255,24 +317,34 @@ const emptyHrState=():HrState=>({
 async function readHrState(userId?: number | null):Promise<HrState>{
   const filePath=hrStateFileFor(userId);
   const scoped=Number.isFinite(Number(userId)) && Number(userId) > 0;
+  const sharedCandidates=await readSharedCandidates();
   try{
     const raw=JSON.parse(await fs.readFile(filePath,"utf8"));
-    const base=scoped?emptyHrState():emptyHrState();
-    const saved={...base,...raw,favorites:Array.isArray(raw.favorites)?raw.favorites:[],candidates:(raw.candidates||base.candidates).map((c:any)=>({...(base.candidates.find(x=>x.id===c.id)||{}),...c})),interviewTags:raw.interviewTags||base.interviewTags||[],notifications:raw.notifications||base.notifications||[],developmentPlans:Array.isArray(raw.developmentPlans)?raw.developmentPlans:[]};
+    const base=emptyHrState();
+    // Candidates are always shared; per-user files keep favorites/interviews/jobs/plans only.
+    const saved={...base,...raw,favorites:Array.isArray(raw.favorites)?raw.favorites:[],candidates:sharedCandidates.map((c:any)=>({...c})),interviewTags:raw.interviewTags||base.interviewTags||[],notifications:raw.notifications||base.notifications||[],developmentPlans:Array.isArray(raw.developmentPlans)?raw.developmentPlans:[]};
     saved.interviews=(saved.interviews||[]).map((iv:any)=>normalizeInterview(iv,saved.candidates));
     saved.notifications=buildNotifications(saved.interviews,saved.candidates,saved.notifications);
-    debugHrLog("readHrState ok",{userId:userId??null,file:path.basename(filePath),candidateCount:(saved.candidates||[]).length,scoped});
+    debugHrLog("readHrState ok",{userId:userId??null,file:path.basename(filePath),candidateCount:(saved.candidates||[]).length,scoped,shared:true});
     return saved;
   }catch{
-    debugHrLog("readHrState miss/empty",{userId:userId??null,file:path.basename(filePath),scoped});
-    return emptyHrState();
+    const saved=emptyHrState();
+    saved.candidates=sharedCandidates.map((c:any)=>({...c}));
+    saved.interviews=(saved.interviews||[]).map((iv:any)=>normalizeInterview(iv,saved.candidates));
+    debugHrLog("readHrState miss/empty",{userId:userId??null,file:path.basename(filePath),scoped,sharedCandidateCount:sharedCandidates.length});
+    return saved;
   }
 }
-async function writeHrState(state:HrState,userId?: number | null){
+async function writeHrState(state:HrState,userId?: number | null, options?: { persistCandidates?: boolean }){
   const filePath=hrStateFileFor(userId);
   await fs.mkdir(path.dirname(filePath),{recursive:true});
-  await fs.writeFile(filePath,JSON.stringify(state,null,2),"utf8");
-  debugHrLog("writeHrState",{userId:userId??null,file:path.basename(filePath),candidateCount:(state.candidates||[]).length});
+  if(options?.persistCandidates){
+    await writeSharedCandidates(state.candidates||[]);
+  }
+  // Never re-isolate candidates into per-user files.
+  const perUser={...state,candidates:[]};
+  await fs.writeFile(filePath,JSON.stringify(perUser,null,2),"utf8");
+  debugHrLog("writeHrState",{userId:userId??null,file:path.basename(filePath),candidateCount:(state.candidates||[]).length,persistCandidates:!!options?.persistCandidates});
 }
 
 // ── Interview normalizer: convert legacy fields to new structure ────────────
@@ -631,7 +703,7 @@ async function seedDemoForUser(userId: number, options?: { replaceIsolationOnly?
     interviews,
     favorites,
   };
-  await lockedWrite(() => writeHrState(next, userId));
+  await lockedWrite(() => writeHrState(next, userId, { persistCandidates: true }));
   await loadAssessmentsForUser(userId);
   const assessmentAdded = injectDemoAssessments(userId, demo.assessments, next.candidates);
   if (assessmentAdded > 0) await persistAssessmentsForUser(userId);
@@ -1710,8 +1782,9 @@ async function startServer() {
   app.use("/api/resumes", requireAuth());
   app.use("/api/evaluate", requireAuth());
   app.use("/api/vector", requireAuth());
+  // Login-required product routes (any authenticated role)
+  app.use("/api/crawler", requireAuth());
   // Admin-only routes
-  app.use("/api/crawler", requireAdmin());
   app.use("/api/ai/settings", requireAdmin());
 
   app.get("/api/hr/state", async (req,res)=>res.json(await readHrState(authUserId(req))));
@@ -1744,7 +1817,7 @@ async function startServer() {
     if(avatarInput&&(!/^data:image\/(png|jpe?g|webp);base64,/.test(avatarInput)||avatarInput.length>1_500_000)){
       return res.status(400).json({error:"头像格式不支持或图片过大，请上传 2MB 以内的 png/jpg/webp 图片"});
     }
-    const state=await readHrState(authUserId(req));const item={id:crypto.randomUUID(),name:String(req.body.name||"匿名候选人").trim()||"匿名候选人",email:String(req.body.email||""),phone:String(req.body.phone||""),stage:String(req.body.stage||"待评估"),skills:Array.isArray(req.body.skills)?req.body.skills:String(req.body.skills||"").split(/[,，、]/).filter(Boolean),experienceYears:Number(req.body.experienceYears||0),education:String(req.body.education||"未填写"),projectScore:Number(req.body.projectScore||0),collaborationScore:Number(req.body.collaborationScore||0),profileText:String(req.body.profileText||req.body.resumeText||""),avatar:avatarInput||undefined,createdAt:new Date().toISOString()};state.candidates.unshift(item);await lockedWrite(()=>writeHrState(state, authUserId(req)));const vectorCapture=await captureTalentVector(item,_extractToken(req));res.status(201).json({...item,vectorCapture})}catch(e){next(e)}});
+    const state=await readHrState(authUserId(req));const item={id:crypto.randomUUID(),name:String(req.body.name||"匿名候选人").trim()||"匿名候选人",email:String(req.body.email||""),phone:String(req.body.phone||""),stage:String(req.body.stage||"待评估"),skills:Array.isArray(req.body.skills)?req.body.skills:String(req.body.skills||"").split(/[,，、]/).filter(Boolean),experienceYears:Number(req.body.experienceYears||0),education:String(req.body.education||"未填写"),projectScore:Number(req.body.projectScore||0),collaborationScore:Number(req.body.collaborationScore||0),profileText:String(req.body.profileText||req.body.resumeText||""),avatar:avatarInput||undefined,createdAt:new Date().toISOString()};state.candidates.unshift(item);await lockedWrite(()=>writeHrState(state, authUserId(req), { persistCandidates: true }));const vectorCapture=await captureTalentVector(item,_extractToken(req));res.status(201).json({...item,vectorCapture})}catch(e){next(e)}});
   // ── Node server liveness ──────────────────────────────────────────────
   // #region agent log
   app.post("/api/debug-session-log", (req, res) => {
@@ -1988,7 +2061,7 @@ async function startServer() {
     const allowed=["name","email","phone","stage","education","experienceYears","profileText","avatar"];
     for(const key of allowed){if(req.body[key]!==undefined) (c as any)[key]=req.body[key]}
     if(req.body.skills) c.skills=Array.isArray(req.body.skills)?req.body.skills:String(req.body.skills).split(/[,，、]/).filter(Boolean);
-    await lockedWrite(()=>writeHrState(state, authUserId(req)));
+    await lockedWrite(()=>writeHrState(state, authUserId(req), { persistCandidates: true }));
     res.json(c);
   }catch(e){next(e)}});
 
@@ -2662,7 +2735,7 @@ async function startServer() {
       const assessment = normalize({ ...raw, candidateId: candidate.id, candidateName: candidate.name || raw.candidateName }, job, Number.isFinite(ownerUserId) ? ownerUserId : null);
       candidate.projectScore = assessment.radar.technical;
       candidate.collaborationScore = assessment.radar.collaboration;
-      await lockedWrite(() => writeHrState(state, userId));
+      await lockedWrite(() => writeHrState(state, userId, { persistCandidates: true }));
       await pushAssessment(assessment);
 
       const vectorCapture = await captureTalentVector({ ...candidate, name: assessment.candidateName, skills: candidate?.skills || [], profileText: resumeText, projectScore: assessment.radar.technical, collaborationScore: assessment.radar.collaboration, updatedAt: assessment.createdAt },_extractToken(req));

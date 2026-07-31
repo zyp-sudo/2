@@ -2,12 +2,12 @@
   "dataset": "data/etl/unified_jobs.csv",
   "records": 546,
   "education": {
-    "non_null": 334,
-    "coverage_percent": 61.17,
+    "non_null": 331,
+    "coverage_percent": 60.62,
     "values": {
-      "本科": 300,
-      "硕士": 14,
-      "大专": 18,
+      "本科": 286,
+      "硕士": 29,
+      "大专": 14,
       "博士": 2
     },
     "confidence_boundary": "Only explicit degree terms in the requirement text are extracted. Preferred degrees such as 博士优先 are excluded; unknown requirements stay null."
@@ -19,7 +19,7 @@
     "confidence_boundary": "Only explicit RMB monthly ranges and RMB annual ranges are normalized to monthly RMB. Foreign currencies, day/hour rates, negotiable salary and ranges without a pay period stay null."
   },
   "unsupported_records": {
-    "education": 212,
+    "education": 215,
     "salary": 546
   },
   "note": "Coverage is source-data coverage, not extraction accuracy. Null fields are deliberately preserved and their filters return only documents that have real values."

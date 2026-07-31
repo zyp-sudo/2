@@ -10,18 +10,18 @@
   --tm-readable-muted: #5f6b7c;
 }
 
-/* ── Header: frosted glass without losing controls ── */
-header {
-  background: rgba(244, 247, 251, 0.92) !important;
-  -webkit-backdrop-filter: blur(16px) saturate(135%) !important;
-  backdrop-filter: blur(16px) saturate(135%) !important;
-  border-bottom: 1px solid rgba(220, 227, 236, 0.72) !important;
+/* ── App chrome only: transparent shell; each control is its own floating pill ── */
+header.app-header {
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-bottom: 0 !important;
 }
 
 /* ── Hero centering ── */
 .home-hero--showcase {
   min-height: clamp(540px, 67vh, 660px);
-  padding-top: clamp(92px, 10vw, 124px);
+  padding-top: clamp(28px, 4vw, 48px);
 }
 
 .home-hero--showcase::before {
@@ -371,8 +371,8 @@ select:disabled {
    ═══════════════════════════════════════════════════════════════ */
 
 @media (max-width: 900px) {
-  header {
-    padding-inline: 16px !important;
+  header.app-header {
+    padding-inline: 12px !important;
   }
 
   .brand-logo__text span { display: none; }
@@ -398,7 +398,7 @@ select:disabled {
 
   .home-hero--showcase {
     min-height: 560px;
-    padding-top: 96px;
+    padding-top: 28px;
   }
 
   .home-hero__actions {
@@ -427,14 +427,14 @@ select:disabled {
     padding: 18px 12px !important;
   }
 
-  header {
-    padding: 8px 12px !important;
-    min-height: 60px !important;
+  header.app-header {
+    padding: 8px 10px !important;
+    min-height: 0 !important;
   }
 
-  header nav {
+  header.app-header nav {
     gap: 4px !important;
-    padding: 4px 2px !important;
+    padding: 0 !important;
   }
 
   /* ── Page headings ── */
@@ -1244,6 +1244,7 @@ select::-webkit-scrollbar-thumb,
   min-height: 100dvh;
   overflow: hidden !important;
   background: #F4F7FB !important;
+  box-sizing: border-box;
 }
 
 main.rcg-page {
@@ -1311,6 +1312,13 @@ main.rcg-page {
   border-radius: 0 !important;
   background: #FFFFFF !important;
   box-shadow: none !important;
+}
+
+.rcg__titlebar--actions-only {
+  min-height: 0;
+  justify-content: flex-end;
+  padding-top: 12px;
+  padding-bottom: 12px;
 }
 
 .rcg__title-copy {

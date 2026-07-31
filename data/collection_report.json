@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-07-27T17:25:53+08:00",
+  "generated_at": "2026-07-31T15:59:39+08:00",
   "target": 1000,
   "write_mode": "merge",
   "existing_records_before_run": 250,
   "new_records_this_run": 546,
   "actual_records": 546,
-  "actual_skill_records": 1602,
+  "actual_skill_records": 1793,
   "active_sources": [
     "Baidu Careers",
     "Huawei Careers",
