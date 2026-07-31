@@ -1,11 +1,11 @@
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
 
-:root { font-family: "Noto Sans SC", sans-serif; color: #e9e5f1; background: #080810; font-synthesis: none; --violet:#8063ff; --lilac:#cbbcff; --mint:#82e2da; }
+:root { font-family: "Noto Sans SC", sans-serif; color: #111827; background: #F4F7FB; font-synthesis: none; --violet:#8063ff; --lilac:#cbbcff; --mint:#82e2da; }
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; min-height: 100vh; background: #080810; }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: #F4F7FB; }
 button, textarea { font: inherit; }
 button { color: inherit; }
-.app-shell { min-height:100vh; position:relative; background:#080810; overflow:hidden; }
+.app-shell { min-height:100vh; position:relative; background:#F4F7FB; overflow:hidden; }
 
 /* ============================================================
    APPLE-STYLE AMBIENT LIGHT SYSTEM — 多层流体散景

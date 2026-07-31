@@ -85,7 +85,27 @@
 
 html {
   color-scheme: light;
-  scrollbar-color: #DCE3EC transparent;
+  background: var(--ent-bg, #F4F7FB);
+  scrollbar-width: thin;
+  scrollbar-color: #C5D0DE #F3F6FA;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+html::-webkit-scrollbar-track,
+body::-webkit-scrollbar-track {
+  background: #F3F6FA;
+}
+
+html::-webkit-scrollbar-thumb,
+body::-webkit-scrollbar-thumb {
+  background: #C5D0DE;
+  border-radius: 999px;
+  border: 2px solid #F3F6FA;
 }
 
 body {
@@ -3195,6 +3215,130 @@ textarea::placeholder {
 }
 .candidate-profile__identity h3 { color: var(--ent-text-primary) !important; }
 
+/* 综合匹配度 + 匹配等级标签 */
+.candidate-profile__score-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  flex: none;
+}
+.candidate-profile__match-tag {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.candidate-profile__match-tag.tone-great { background: rgba(22,163,74,.12); color: #16a34a; }
+.candidate-profile__match-tag.tone-good  { background: rgba(7,94,204,.1); color: var(--ent-primary); }
+.candidate-profile__match-tag.tone-fair  { background: rgba(217,119,6,.12); color: #d97706; }
+.candidate-profile__match-tag.tone-low   { background: rgba(107,114,128,.12); color: #6b7280; }
+
+/* 能力维度：图标 + 进度条 + 分数，替换原来纯文字网格 */
+.candidate-profile__dimensions h4 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.candidate-profile__dimensions h4 small {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--ent-primary) !important;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
+  cursor: default;
+}
+.score-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.score-bars__row {
+  display: grid;
+  grid-template-columns: 16px 62px 1fr 24px;
+  align-items: center;
+  gap: 8px;
+  color: var(--ent-text-muted);
+}
+.score-bars__row svg { color: var(--ent-primary); flex-shrink: 0; }
+.score-bars__row span {
+  font-size: 11.5px;
+  color: var(--ent-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.score-bars__row b {
+  font: 700 12px "Space Grotesk", sans-serif;
+  color: var(--ent-primary);
+  text-align: right;
+}
+.score-bars__track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--ent-border-light);
+  overflow: hidden;
+}
+.score-bars__track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--ent-primary), #4f8cf4);
+  transition: width .6s cubic-bezier(.16,.82,.2,1);
+}
+
+/* AI 匹配分析 */
+.candidate-profile__ai {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--ent-border-light);
+}
+.candidate-profile__ai h4 {
+  margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ent-text-muted);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.candidate-profile__ai h4 svg { color: var(--ent-primary); }
+.ai-insight-group {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--ent-bg);
+  border: 1px solid var(--ent-border-light);
+}
+.ai-insight-group:last-child { margin-bottom: 0; }
+.ai-insight-group__title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.ai-insight-group p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--ent-text-muted);
+}
+.ai-insight-group p + p { margin-top: 4px; }
+.ai-insight-group--positive .ai-insight-group__title { color: #16a34a; }
+.ai-insight-group--positive { border-color: rgba(22,163,74,.18); background: rgba(22,163,74,.05); }
+.ai-insight-group--warning .ai-insight-group__title { color: #d97706; }
+.ai-insight-group--warning { border-color: rgba(217,119,6,.18); background: rgba(217,119,6,.05); }
+.ai-insight-group--tip .ai-insight-group__title { color: var(--ent-primary); }
+.ai-insight-group--tip { border-color: rgba(7,94,204,.16); background: rgba(7,94,204,.04); }
+.candidate-profile__recommended-jobs { margin-top: 12px; }
+.candidate-profile__recommended-jobs .ai-insight-group__title { margin-bottom: 8px; color: var(--ent-text-muted); }
+
 .graph-canvas.live {
   min-height: 620px;
   border-right: 1px solid var(--ent-border-light) !important;
@@ -3213,61 +3357,639 @@ textarea::placeholder {
 
 .graph-edge--cyan {
   stroke: rgba(7, 94, 204, 0.3) !important;
-  stroke-width: 1;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
   filter: none !important;
+}
+.graph-lines g {
+  opacity: 0;
+  animation: graphEdgeReveal .42s ease-out forwards;
+  animation-delay: calc(.2s + var(--graph-edge-i, 0) * 55ms);
 }
 .graph-edge--cyan.graph-edge--active {
   stroke: rgba(7, 94, 204, 0.7) !important;
-  stroke-width: 1.5;
+  stroke-width: 2;
   filter: none !important;
+}
+
+/* ── 人才能力图谱：候选人为中心的放射状连线 ──
+   能力/缺口证据线细而中性；候选人—职位的直连线更粗，并按匹配分数分三档染色，
+   一眼就能看出哪条"辐条"代表高匹配职位。 */
+.graph-edge--capability {
+  stroke: rgba(7, 94, 204, 0.2) !important;
+  stroke-width: 1.5 !important;
+  stroke-dasharray: 5 6;
+}
+.graph-edge--capability.graph-edge--active {
+  stroke: rgba(7, 94, 204, 0.55) !important;
+  stroke-width: 2 !important;
+}
+.graph-edge--job {
+  stroke-width: 2.5 !important;
+  stroke-dasharray: none;
+}
+.graph-edge--job.graph-edge--tier-high { stroke: rgba(22, 163, 74, 0.55) !important; }
+.graph-edge--job.graph-edge--tier-mid  { stroke: rgba(217, 119, 6, 0.55) !important; }
+.graph-edge--job.graph-edge--tier-low  { stroke: rgba(220, 38, 38, 0.5) !important; }
+.graph-edge--job.graph-edge--active.graph-edge--tier-high { stroke: rgba(22, 163, 74, 0.92) !important; stroke-width: 3.5 !important; }
+.graph-edge--job.graph-edge--active.graph-edge--tier-mid  { stroke: rgba(217, 119, 6, 0.92) !important; stroke-width: 3.5 !important; }
+.graph-edge--job.graph-edge--active.graph-edge--tier-low  { stroke: rgba(220, 38, 38, 0.88) !important; stroke-width: 3.5 !important; }
+
+/* 图谱底部连线图例 */
+.graph-legend {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.92);
+  border: 1px solid var(--ent-border-light);
+  box-shadow: var(--ent-shadow-sm);
+  font-size: 11px;
+  color: var(--ent-text-muted);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.graph-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.graph-legend__swatch {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  display: inline-block;
+}
+.graph-legend__swatch--high { background: #16a34a; }
+.graph-legend__swatch--mid { background: #d97706; }
+.graph-legend__swatch--low { background: #dc2626; }
+.graph-legend__swatch--capability { background: repeating-linear-gradient(90deg, rgba(7,94,204,.55) 0 4px, transparent 4px 7px); }
+
+/* 圆心引导环已移除：画布改用放大断裂的品牌小人底板做氛围，避免虚线环干扰节点阅读 */
+.graph-ring-guide {
+  display: none !important;
+}
+
+/* ── 图谱底板：完整纯色品牌小人，放大溢出裁切 ── */
+.graph-logo-plate {
+  position: absolute;
+  left: 40%;
+  top: 36%;
+  width: min(132vmin, 1080px);
+  height: min(132vmin, 1080px);
+  transform: translate(-50%, -44%) rotate(-6deg) scale(.9);
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .32s ease, transform .4s cubic-bezier(.18,.82,.2,1);
+}
+.graph-logo-plate.is-visible {
+  opacity: 1;
+  transform: translate(-50%, -44%) rotate(-6deg) scale(1);
+}
+.graph-logo-plate__mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: #D6E6F8;
+}
+@media (prefers-reduced-motion: reduce) {
+  .graph-logo-plate {
+    transition: none;
+    opacity: 1;
+    transform: translate(-50%, -44%) rotate(-6deg) scale(1);
+  }
 }
 
 .live-node {
   position: absolute;
+  transform: translate(-50%, -50%);
   z-index: 4;
-  width: clamp(105px, 12vw, 155px);
-  min-height: 54px;
-  padding: 8px 12px;
-  border: 1px solid var(--ent-border) !important;
-  border-radius: var(--ent-radius-md);
-  background: var(--ent-surface) !important;
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: none !important;
+  border-radius: 0;
+  background: transparent !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
-  box-shadow: var(--ent-shadow-sm) !important;
+  box-shadow: none !important;
   color: var(--ent-text) !important;
-  text-align: left;
+  text-align: center;
   cursor: grab;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  opacity: 0;
+  animation: graphNodeBloom .78s cubic-bezier(.18,.88,.24,1.18) both;
+  animation-delay: calc(.08s + var(--graph-i, 0) * 72ms);
 }
 .live-node:hover,
 .live-node.node-hovered {
   z-index: 50 !important;
-  border-color: var(--ent-primary) !important;
-  background: var(--ent-surface) !important;
-  box-shadow: var(--ent-shadow-md) !important;
-  transform: none !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: translate(-50%, -50%) !important;
 }
 
+/* ── 非中心节点：白底圆角卡片 + 右上角梯形分割得分区 ── */
+.live-node-card {
+  --node-accent: #1f8a4c;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 12px;
+  min-width: 168px;
+  max-width: 204px;
+  padding: 14px 40px 18px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  background: #ffffff;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+  text-align: left;
+  overflow: hidden; /* 外圆角完整保留，分割线画在内部 */
+  transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+}
+.live-node-card__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 8px);
+  line-height: 1;
+}
+.live-node-card__tag i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--node-accent);
+  flex: none;
+}
+.live-node-card__tag em {
+  color: var(--node-accent);
+  font: 600 12px/1 "Noto Sans SC", sans-serif;
+  font-style: normal;
+  letter-spacing: 0.02em;
+}
+.live-node-card__title {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding-right: 2px;
+  color: #1f2937 !important;
+  font: 650 15px/1.35 "Noto Sans SC", sans-serif !important;
+  text-align: center;
+  word-break: break-word;
+}
+
+/*
+  右上角得分：重点色数字，无梯形分割线，不破坏圆角
+*/
+.live-node-card__score {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  margin: 0;
+  color: var(--node-accent) !important;
+  font: 700 13px/1 "Space Grotesk", "Noto Sans SC", sans-serif !important;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.live-node:hover .live-node-card,
+.live-node.node-hovered .live-node-card {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+  border-color: color-mix(in srgb, var(--node-accent) 30%, transparent);
+}
+.live-node.gap .live-node-card { --node-accent: #dc2626; }
+.live-node.job .live-node-card { --node-accent: #075ecc; }
+.live-node.job.tier-high .live-node-card { --node-accent: #16a34a; }
+.live-node.job.tier-mid .live-node-card { --node-accent: #d97706; }
+.live-node.job.tier-low .live-node-card { --node-accent: #dc2626; }
+
+/* 旧分数条样式保留为无害兜底，避免其他页面引用时报空 */
+.live-node-badge,
+.live-node-label { display: none !important; }
+
+@keyframes graphNodeBloom {
+  0% {
+    left: 50%;
+    top: 50%;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.28);
+  }
+  62% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.07);
+  }
+  82% { transform: translate(-50%, -50%) scale(.97); }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+@keyframes graphEdgeReveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes graphRingReveal {
+  from { opacity: 0; transform: scale(.16); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* ── 候选人头像组件（CandidateAvatar）── 复用调用方原有的头像 className
+   取尺寸/背景色/字号，这里只负责裁切真实照片 + 可选的上传交互层。 */
+.candidate-avatar-frame {
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.candidate-avatar-frame__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.candidate-avatar-frame--editable {
+  cursor: pointer;
+}
+.candidate-avatar-frame--editable:hover .candidate-avatar-frame__edit,
+.candidate-avatar-frame--editable:focus-visible .candidate-avatar-frame__edit {
+  opacity: 1;
+  transform: scale(1);
+}
+.candidate-avatar-frame__edit {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  z-index: 2;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: var(--ent-primary);
+  color: #fff;
+  opacity: .92;
+  transform: scale(.92);
+  box-shadow: 0 3px 10px rgba(7, 94, 204, .35);
+  transition: transform .2s cubic-bezier(.34,1.56,.64,1), opacity .2s ease;
+}
+.candidate-avatar-frame__error {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  width: max-content;
+  max-width: 200px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: #1f2937;
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: normal;
+  text-align: center;
+  box-shadow: 0 8px 20px rgba(0,0,0,.25);
+}
+
+/* 候选人节点作为图谱几何中心：真实头像圆形 hub + 姓名/匹配度说明文字，
+   不再是卡片外观，让"以人为中心、职位直连"的结构一眼可辨。 */
 .live-node.person {
-  border-color: var(--ent-primary) !important;
-  background: var(--ent-primary-light) !important;
+  z-index: 6 !important;
+  width: auto !important;
+  min-width: 0;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: grab;
 }
-.live-node.gap {
-  border-color: rgba(220, 38, 38, 0.3) !important;
+.live-node.person:hover,
+.live-node.person.node-hovered {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: translate(-50%, -50%) !important;
 }
-.live-node.gap small {
-  color: var(--ent-danger) !important;
+.live-node-person__portrait {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background: linear-gradient(155deg, var(--ent-primary), #4f8cf4);
+  color: #fff;
+  font: 700 30px "Space Grotesk", sans-serif;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 4px rgba(7, 94, 204, .16), var(--ent-shadow-md);
+  animation: personHaloPulse 2.8s ease-in-out infinite;
+  transition: transform .3s cubic-bezier(.34,1.56,.64,1);
 }
-.live-node.job {
-  border-color: rgba(7, 94, 204, 0.3) !important;
+.live-node.person:hover .live-node-person__portrait,
+.live-node.person.node-hovered .live-node-person__portrait {
+  transform: scale(1.045);
+  animation-play-state: paused;
 }
-
+.live-node-person__caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 12px 5px;
+  border-radius: 10px;
+  background: rgba(255,255,255,.92);
+  box-shadow: var(--ent-shadow-sm);
+  white-space: nowrap;
+}
+.live-node-person__caption b {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ent-text);
+}
+.live-node-person__caption small {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ent-primary);
+}
+@keyframes personHaloPulse {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(7, 94, 204, .16), var(--ent-shadow-md); }
+  50%      { box-shadow: 0 0 0 9px rgba(7, 94, 204, .07), var(--ent-shadow-md); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-node,
+  .graph-lines g {
+    opacity: 1;
+    animation: none;
+  }
+  .live-node-person__portrait { animation: none; box-shadow: 0 0 0 4px rgba(7, 94, 204, .16), var(--ent-shadow-md); }
+}
 .live-node span {
   color: var(--ent-text) !important;
 }
+.live-node .live-node-card__tag em { color: var(--node-accent) !important; }
+.live-node .live-node-card__title { color: #1f2937 !important; }
+.live-node .live-node-card__score { color: var(--node-accent) !important; }
 .live-node small {
   color: var(--ent-primary) !important;
   font-weight: 700;
 }
+
+/* ── 图谱分阶段入场（约 0.6s）──
+   React 控制人物→底板→能力→职位；CSS 只做 opacity/scale。 */
+.graph-lines g {
+  opacity: 0;
+  animation: none !important;
+  transition: opacity .18s ease;
+}
+.graph-lines g.is-visible { opacity: 1; }
+.live-node {
+  opacity: 0;
+  animation: none !important;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(.45);
+  transition:
+    opacity .18s ease,
+    transform .26s cubic-bezier(.2,.9,.24,1.12);
+}
+.live-node.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, -50%) scale(1);
+}
+.live-node.is-visible:hover,
+.live-node.is-visible.node-hovered {
+  transform: translate(-50%, -50%) scale(1.025) !important;
+}
+.graph-intro-stage-1 .live-node.person {
+  transition-duration: .2s, .26s;
+}
+.graph-intro-stage-3 .live-node.skill:nth-of-type(2),
+.graph-intro-stage-3 .live-node.gap:nth-of-type(2) { transition-delay: 20ms; }
+.graph-intro-stage-3 .live-node.skill:nth-of-type(3),
+.graph-intro-stage-3 .live-node.gap:nth-of-type(3) { transition-delay: 40ms; }
+.graph-intro-stage-3 .live-node.skill:nth-of-type(4),
+.graph-intro-stage-3 .live-node.gap:nth-of-type(4) { transition-delay: 60ms; }
+.graph-intro-stage-4 .live-node.job:nth-of-type(2) { transition-delay: 25ms; }
+.graph-intro-stage-4 .live-node.job:nth-of-type(3) { transition-delay: 50ms; }
+
+/* ── 右侧节点详情 ── */
+.graph-detail__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--ent-border-light);
+}
+.graph-detail__icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 12px;
+  background: var(--ent-primary-light);
+  color: var(--ent-primary);
+  border: 1px solid var(--ent-border-accent);
+}
+.graph-detail__icon svg { width: 19px; height: 19px; }
+.graph-detail__head--gap .graph-detail__icon {
+  background: #fff7ed;
+  color: #d97706;
+  border-color: #fed7aa;
+}
+.graph-detail__head--job .graph-detail__icon {
+  background: #ecfdf5;
+  color: #15803d;
+  border-color: #bbf7d0;
+}
+.graph-detail__section {
+  padding: 15px 20px;
+  border-bottom: 1px solid var(--ent-border-light);
+}
+.graph-detail__section h4 {
+  margin: 0 0 9px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ent-text);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.graph-detail__section h4 svg {
+  width: 13px;
+  height: 13px;
+  color: var(--ent-primary);
+}
+.graph-detail__summary,
+.graph-detail__fact,
+.graph-detail__evidence {
+  margin: 0;
+  color: var(--ent-text-muted);
+  font-size: 11.5px;
+  line-height: 1.65;
+}
+.graph-detail__fact { margin-top: 10px; }
+.graph-detail__fact b { color: var(--ent-text); font-weight: 650; }
+.graph-detail__evidence {
+  max-height: 136px;
+  overflow: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--ent-border-light);
+  border-radius: 10px;
+  background: var(--ent-bg);
+}
+.graph-detail__evidence mark {
+  padding: 0 2px;
+  border-radius: 3px;
+  background: #dbeafe;
+  color: var(--ent-primary);
+}
+.graph-detail__meter {
+  margin-top: 10px;
+  height: 8px;
+  position: relative;
+  border-radius: 999px;
+  background: var(--ent-border-light);
+}
+.graph-detail__meter i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg,var(--ent-primary),#60a5fa);
+}
+.graph-detail__meter b {
+  position: absolute;
+  right: 0;
+  top: -21px;
+  color: var(--ent-primary);
+  font-size: 11px;
+}
+.graph-detail__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.graph-detail__tags i {
+  padding: 4px 8px;
+  border: 1px solid var(--ent-border);
+  border-radius: 7px;
+  background: var(--ent-bg);
+  color: var(--ent-text-muted);
+  font-size: 10.5px;
+  font-style: normal;
+}
+.graph-detail__tags--match i {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+  color: #15803d;
+}
+.graph-detail__tags--gap i {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #dc2626;
+}
+.graph-detail__empty-text {
+  margin: 0;
+  color: var(--ent-text-subtle);
+  font-size: 11px;
+}
+.graph-detail__path {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.graph-detail__path li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+.graph-detail__path li span {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ent-primary-light);
+  color: var(--ent-primary);
+  font-size: 10px;
+  font-weight: 700;
+}
+.graph-detail__path li b {
+  color: var(--ent-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.graph-detail__risk {
+  padding: 10px 12px;
+  border: 1px solid #fed7aa;
+  border-radius: 10px;
+  background: #fff7ed;
+}
+.graph-detail__risk b {
+  display: block;
+  margin-bottom: 3px;
+  color: #c2410c;
+  font-size: 11.5px;
+}
+.graph-detail__risk span {
+  color: #9a5b35;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.graph-detail__peers {
+  display: grid;
+  gap: 7px;
+}
+.graph-detail__peers > span {
+  display: grid;
+  grid-template-columns: 30px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid var(--ent-border-light);
+  border-radius: 9px;
+  background: var(--ent-bg);
+}
+.graph-detail__peers .candidate-avatar-frame {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ent-primary-light);
+  color: var(--ent-primary);
+  font-size: 11px;
+}
+.graph-detail__peers b { color: var(--ent-text); font-size: 11px; }
+.graph-detail__peers small { color: var(--ent-text-subtle); font-size: 10px; }
 
 .graph-popover-flyout__inner {
   min-width: 210px;
@@ -3921,7 +4643,7 @@ textarea::placeholder {
   color: var(--ent-border-strong) !important;
 }
 .match-result-panel__body {
-  scrollbar-color: var(--ent-border-strong) transparent;
+  scrollbar-color: #C5D0DE #F3F6FA;
 }
 .match-result-panel__resize-handle {
   background:
@@ -5921,6 +6643,11 @@ textarea::placeholder {
   box-shadow: none;
   border-bottom: 0;
 }
+.trends-page-heading--actions-only {
+  justify-content: flex-end;
+  align-items: center;
+  padding: 16px 0 12px;
+}
 .trends-page-heading::before,
 .trends-page-heading::after {
   display: none !important;
@@ -6072,7 +6799,7 @@ textarea::placeholder {
   font-size: 11px;
 }
 
-/* ── Summary metrics: deliberate 2 × 2 rail, not one stretched row ── */
+/* ── Summary metrics board: left 2 cards + right stacked peak/months ── */
 .trends-summary-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -6103,6 +6830,198 @@ textarea::placeholder {
   font-size: 11px;
   line-height: 1.55;
 }
+
+.trends-metrics-board {
+  /* 顶 38:62（最新|比较）；底 62:38（峰值|月份）；折线与最新拼 L，比较独立隔离 */
+  display: grid;
+  grid-template-columns: minmax(0, 0.38fr) minmax(0, 0.24fr) minmax(0, 0.38fr);
+  grid-template-areas:
+    "latest change change"
+    "chart  chart  chart"
+    "peak   peak   months";
+  column-gap: 8px;
+  row-gap: 0;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--ent-border-accent, #b7d0ef);
+  border-radius: 16px;
+  background:
+    linear-gradient(160deg, rgba(232, 241, 253, 0.95), rgba(241, 247, 255, 0.88)),
+    var(--ent-primary-light, #E8F1FD);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+/* L 左上臂：最新月度需求 */
+.trends-bento-l__latest {
+  grid-area: latest;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--ent-surface, #fff);
+  border: 1px solid var(--ent-border, #d7e3f4);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  box-shadow: var(--ent-shadow-xs);
+}
+
+/* L 横臂：整宽折线，与最新连成一块；右上角圆角让出比较卡 */
+.trends-bento-l__chart {
+  grid-area: chart;
+  min-width: 0;
+  padding: 6px 10px 8px;
+  background: var(--ent-surface, #fff);
+  border: 1px solid var(--ent-border, #d7e3f4);
+  border-top-color: var(--ent-border-light, #E8ECF1);
+  border-radius: 0 14px 14px 14px;
+  box-shadow: var(--ent-shadow-xs);
+}
+
+.trends-bento-card {
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--ent-border, #d7e3f4);
+  border-radius: 14px;
+  background: var(--ent-surface, #fff);
+  box-shadow: var(--ent-shadow-xs);
+}
+
+/* 比较变化：独立整卡，与 L 四周留白隔离 */
+.trends-bento-card--change {
+  grid-area: change;
+  margin-bottom: 8px;
+  align-self: stretch;
+}
+.trends-bento-card--peak {
+  grid-area: peak;
+  margin-top: 8px;
+}
+.trends-bento-card--months {
+  grid-area: months;
+  margin-top: 8px;
+}
+
+.trends-bento-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--ent-primary-light, #E8F1FD);
+  color: var(--ent-text, #111827);
+}
+.trends-bento-ribbon span {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.trends-bento-ribbon svg {
+  flex: none;
+  color: #075ECC;
+}
+
+.trends-bento-card__body {
+  flex: 1;
+  display: grid;
+  gap: 4px;
+  align-content: center;
+  justify-items: center;
+  padding: 14px 12px 16px;
+  text-align: center;
+}
+.trends-bento-card__body small {
+  color: var(--ent-text-muted, #7B8494);
+  font-size: 11px;
+  line-height: 1.35;
+}
+.trends-bento-card__body--change {
+  gap: 2px;
+}
+.trends-bento-card__body--change em {
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.trends-bento-card__body--change em.is-up,
+.trends-bento-value.is-up { color: #0b6b4a; }
+.trends-bento-card__body--change em.is-down,
+.trends-bento-value.is-down { color: #075ECC; }
+
+.trends-bento-value {
+  margin: 0;
+  color: var(--ent-text, #111827);
+  font-size: 30px;
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.trends-bento-value--primary { color: #075ECC; }
+.trends-bento-value i {
+  margin-left: 3px;
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.trends-bento-card__body--months {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  justify-items: stretch;
+  text-align: left;
+  gap: 10px;
+  padding: 12px;
+}
+.trends-bento-card__body--months > div {
+  display: grid;
+  gap: 4px;
+}
+.trends-bento-card__body--months .trends-month-heat {
+  justify-self: end;
+}
+
+.trends-board-chart {
+  position: relative;
+  width: 100%;
+  height: 136px;
+}
+.trends-board-chart svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.trends-board-chart__empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--ent-text-muted, #7B8494);
+  font-size: 11px;
+}
+.trends-month-heat {
+  display: grid;
+  grid-template-columns: repeat(4, 10px);
+  grid-auto-rows: 10px;
+  gap: 2px;
+  justify-content: end;
+  align-content: end;
+}
+.trends-month-heat__cell {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: #e7eef8;
+}
+.trends-month-heat__cell--l0 { background: #eef3fa; }
+.trends-month-heat__cell--l1 { background: #d7e6fb; }
+.trends-month-heat__cell--l2 { background: #b7d0ef; }
+.trends-month-heat__cell--l3 { background: #7eacdf; }
+.trends-month-heat__cell--l4 { background: #3f86d0; }
+.trends-month-heat__cell--l5 { background: #075ECC; }
 .trends-role-skill-brief {
   padding: 20px;
   display: grid;
@@ -6612,7 +7531,8 @@ textarea::placeholder {
     gap: 14px;
   }
   .trends-side-heading,
-  .trends-summary-grid {
+  .trends-summary-grid,
+  .trends-metrics-board {
     grid-column: 1;
   }
 }
@@ -6644,6 +7564,17 @@ textarea::placeholder {
   }
   .trends-summary-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .trends-metrics-board {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      "latest change"
+      "chart chart"
+      "peak months";
+    row-gap: 0;
+  }
+  .trends-bento-card--change {
+    margin-bottom: 8px;
   }
   .trends-dashboard__side {
     display: flex;
@@ -6709,6 +7640,37 @@ textarea::placeholder {
   }
   .trends-summary-grid .job-stat-card {
     min-height: 132px;
+  }
+  .trends-metrics-board {
+    padding: 8px;
+    column-gap: 8px;
+    row-gap: 8px;
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "latest"
+      "change"
+      "chart"
+      "peak"
+      "months";
+  }
+  .trends-bento-l__latest {
+    border-bottom: 1px solid var(--ent-border, #d7e3f4);
+    border-radius: 14px;
+  }
+  .trends-bento-l__chart {
+    border-radius: 14px;
+    border-top-color: var(--ent-border, #d7e3f4);
+  }
+  .trends-bento-card--change,
+  .trends-bento-card--peak,
+  .trends-bento-card--months {
+    margin: 0;
+  }
+  .trends-bento-value {
+    font-size: 24px;
+  }
+  .trends-board-chart {
+    height: 112px;
   }
   .trends-toolbar__pills {
     grid-template-columns: repeat(3, minmax(0, 1fr));

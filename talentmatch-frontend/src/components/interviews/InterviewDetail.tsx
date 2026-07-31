@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Interview, InterviewTag, InterviewCandidate } from "../../types/interview";
 import { STATUS_LABELS, CONTACT_STATUS_LABELS } from "../../types/interview";
 import { X, Edit2, Trash2, Phone, Mail, FileText, Star, Pin, CalendarDays, Clock3, MapPin, Video, UserRound, Tag, CheckCircle2, AlertCircle, Copy, ExternalLink } from "lucide-react";
+import { CandidateAvatar } from "../common/CandidateAvatar";
 
 interface Props {
   interview: Interview;
@@ -132,7 +133,7 @@ export default function InterviewDetail({ interview, tags, candidate, favorites,
           <h3>候选人信息</h3>
           <div className="iv-detail__candidate">
             <div className="iv-detail__candidate-name">
-              <span className="iv-detail__candidate-avatar">{(interview.candidateName || "匿").slice(0, 1)}</span>
+              <CandidateAvatar className="iv-detail__candidate-avatar" name={interview.candidateName} avatar={candidate?.avatar}/>
               <div>
                 <b>{interview.candidateName || "匿名候选人"}</b>
                 <small>{candidate?.stage || "—"}{candidate?.education ? ` · ${candidate.education}` : ""}{candidate?.experienceYears ? ` · ${candidate.experienceYears}年` : ""}</small>

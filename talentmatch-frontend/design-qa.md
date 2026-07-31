@@ -1,50 +1,64 @@
-# Design QA — 面试管理工作台
+# Design QA — TalentMatch desktop homepage cinematic redesign
 
-## 对照基准
+## Evidence
 
-- 设计源图：`C:\Users\34254\.codex\generated_images\019fac2b-4cb7-72a2-90ee-19eadbc95e7d\call_4ZQCZQNrE6uqpVp6EDvIv4UY.png`
-- 设计源图像素：1487 × 1058
-- 实现地址：`http://127.0.0.1:3092/`
-- 验收视口：1280 × 720 CSS px，DPR 1.5
-- 实现截图像素：1265 × 712
-- 全屏对照：`D:\2\talentmatch-frontend\design-qa-assets\interview-workbench-comparison-pass-3.png`
-- 最终首屏：`D:\2\talentmatch-frontend\design-qa-assets\interview-workbench-pass-3.png`
-- 关联推荐区域：`D:\2\talentmatch-frontend\design-qa-assets\interview-workbench-lower-final.png`
-- 页面状态：已登录 HR 用户“张HR”，面试管理 > 工作台，全部任务，周宁选中
+- Design target: `D:\2\talentmatch-frontend\design-qa-assets\home-redesign-refs\talentmatch-home-combined-target.png`
+- Latest implementation capture: `D:\2\talentmatch-frontend\design-qa-assets\home-cinematic\hero-final.png`
+- Full target/implementation comparison: `D:\2\talentmatch-frontend\design-qa-assets\home-cinematic\comparison-final-latest.png`
+- Focused title comparison: `D:\2\talentmatch-frontend\design-qa-assets\home-cinematic\focus-title-final.png`
+- Focused product-mosaic comparison: `D:\2\talentmatch-frontend\design-qa-assets\home-cinematic\focus-mosaic-final.png`
+- Job-section verification: `D:\2\talentmatch-frontend\design-qa-assets\home-cinematic\jobs-final-section.png`
+- Local preview: `http://127.0.0.1:3000/`
+- Browser viewport: 1440 × 1024 CSS px, DPR 1.5
+- Target pixels: 1487 × 1058
+- Implementation screenshot pixels: 2160 × 1536
+- Comparison normalization: both visuals rendered at 1440 × 1024 inside one 2880 × 1072 canvas
+- State: desktop guest homepage, splash dismissed, realistic homepage data loaded
 
-源图与实现使用不同画布尺寸，因此对照图按等比例缩放进行密度归一化，没有拉伸或改变源图比例。动态数字、候选人数量和时间使用真实接口数据，不以静态稿中的样例值作为像素偏差。
+## Design fidelity
 
-## 视觉与交互检查
+- The redesign keeps the project header, Noto Sans SC / JetBrains Mono typography, navy text, TalentMatch blue, pale data surfaces and existing product navigation.
+- The hero follows the selected combined direction: oversized kinetic headline on the left, a vertical chapter rail in the middle and a flat product-UI mosaic on the right.
+- All people imagery was removed. The visual field now combines existing TalentMatch product screens with the approved blue geometric collage.
+- The former decorative network effect is gone. Motion is expressed through title translation, clipped panel entrances, UI-image scale and chapter-based scroll transitions.
+- The first viewport flows directly into the verified-data chapter, making the page read as one editorial system rather than disconnected sections.
+- The large `546` figure represents total verified data, while `10` represents the currently loaded live opportunities. The figures no longer duplicate or imply false live inventory.
+- The product-story chapter uses the same grid, line, color and spacing logic as the hero, with a sticky collage and staggered content transition.
+- The job section reuses the production `.priority-job-card` structure from 岗位管理 → 在线岗位 → 全部招聘岗位.
+- The job fan appears only after “从职能出发，找到真正合适的机会” is reached. It docks exactly to the lower-left viewport edge, supports full-sector selection, filters the cards, and retains the same circular hub when collapsed.
+- Empty job categories are not rendered. Remaining sectors recalculate to fill the complete quarter circle.
+- Labels, icons and counts align along each sector’s radial direction; the selected sector uses the complete TalentMatch-blue fill without inherited dark focus or active styling.
 
-| 等级 | 发现 | 处理结果 |
-| --- | --- | --- |
-| P1 | 项目全局 `aside` 网格规则使“特别关注”和“下一步建议”跨列，破坏两栏结构。 | 在面试模块内重置对应侧栏的网格列和间距，双栏结构恢复。 |
-| P2 | 项目全局 `header` 规则使图表卡片内部标题获得 76px 高度与粘性定位。 | 添加面试工作台范围内的内部标题重置，恢复紧凑卡片标题。 |
-| P2 | 参考稿有人物照片，而需求明确不生成人物图片。 | 候选人、负责人、面试官统一使用姓名首字母头像。 |
-| P2 | 首版“推动事项”与 HR 工作台语义不一致。 | 改为待办构成、近七日趋势、超时数量三类未完成图表，并接入实时面试数据。 |
+## Interaction verification
 
-第三轮对照后未发现未解决的 P0、P1 或 P2 问题。
+- Splash “开始探索”: enters the homepage and completes the title-to-header transition.
+- Hero “了解真实数据”: scrolls to `#home-real-data`.
+- Hero “进入工作台”: opens the guest authentication dialog.
+- Job fan product sector: selects 产品设计 and filters to one matching card.
+- Fan center control: collapses the fan to the same circular lower-left hub.
+- Collapsed hub: restores the complete fan.
+- Reverse scrolling above the job chapter: hides and resets the fan.
+- Header, job cards and category controls remain interactive.
+- No horizontal document overflow at the desktop viewport.
+- Browser console: no warnings or errors.
+- `npm run lint`: passed.
+- `npm run build`: passed; only the existing Vite large-chunk advisory remains.
 
-## 聚焦区域验收
+## Comparison history
 
-- 上半屏：未完成情况、特别关注快捷入口、趋势图和超时卡片均完整可见；图表具备可读的无障碍说明。
-- 下半屏：任务列表与下一步建议并排；四个关联推荐入口保持统一高度、图标、描述和目标模块标签。
-- 布局尺寸检查：文档 `scrollWidth` 1265，`clientWidth` 1265；工作台主要区域右边界 1240.67，没有横向溢出。
-- 空状态检查：切换“今日面试”后显示明确空状态，可继续切换其他任务范围。
+- Pass 1 P1: the hero was too tall, the helper overlapped the mosaic, both key figures read as `546`, and the headline was visibly smaller than the target.
+- Fix: reduced hero and mosaic height, removed the overlapping helper, made the live count truthful and increased the headline scale.
+- Pass 2 P2: the concept target’s abstract chart cards did not communicate the existing product’s real interface.
+- Fix: kept the selected composition but replaced decorative charts with authentic TalentMatch UI captures, preserving product truth.
+- Pass 3 P2: the reference concept showed the fan inside the first viewport, conflicting with the earlier requirement that it appear only at the job chapter.
+- Fix: preserved the requested section-scoped fan trigger and used the verified-data chapter as the first-viewport continuation.
+- Final pass: headline scale, mosaic crop, chapter rail, job-section trigger, category selection, collapse/restore behavior and console state verified at 1440 × 1024.
 
-## 功能回归
+## Remaining observations
 
-- 特别关注“查看准备”可打开三步面试流程，已有候选人、岗位、标题等信息自动带出且可编辑。
-- 候选人无需账号；招聘负责人、协调人和面试官来自已注册且启用的内部账号。
-- “候选人档案”可跳转岗位管理并打开候选人管理面板。
-- “人岗评估”可跳转人岗匹配，并自动选择周宁与 AI 算法工程师。
-- “查看评估结果”可跳转评估结果，并自动筛选周宁。
-- “基于面试结论生成培养建议”可打开人才培养创建流程，并自动带出周宁、AI 算法工程师和 HR 负责人。
-- “岗位能力图谱”接收岗位上下文并尝试选中对应岗位节点。
-- `npm run lint` 通过。
-- `npm run build` 通过；仅保留 Vite 的大 chunk 提示，不影响构建或运行。
-- 浏览器无应用运行时错误；仅开发环境的 Vite WebSocket 重连提示。
+- P3: the implementation keeps the existing secondary hero CTA for product utility, while the concept visual uses a single primary CTA.
+- P3: authentic product screens are naturally denser than the simplified concept cards; the composition and motion hierarchy still match the selected direction.
 
-## 最终结果
+No actionable P0, P1 or P2 findings remain.
 
 final result: passed

@@ -1,9 +1,11 @@
 import type { Interview, InterviewTag } from "../../types/interview";
 import { STATUS_LABELS } from "../../types/interview";
 import { Star, Pin, CalendarDays, ChevronRight, MapPin, UserRoundCheck } from "lucide-react";
+import { CandidateAvatar } from "../common/CandidateAvatar";
 
 interface Props {
   interviews: Interview[];
+  candidateAvatars: Record<string, string | undefined>;
   tags: InterviewTag[];
   favorites: string[];
   onSelect: (interview: Interview) => void;
@@ -19,7 +21,7 @@ const statusColors: Record<string, string> = {
   cancelled: "#f87171",
 };
 
-export default function InterviewList({ interviews, tags, favorites, onSelect, onTogglePin, onStatusChange }: Props) {
+export default function InterviewList({ interviews, candidateAvatars, tags, favorites, onSelect, onTogglePin, onStatusChange }: Props) {
   if (!interviews.length) {
     return (
       <div className="iv-list iv-list--empty">
@@ -87,7 +89,7 @@ export default function InterviewList({ interviews, tags, favorites, onSelect, o
 
             {/* Candidate */}
             <span className="iv-list__cell iv-list__cell--candidate">
-              <span className="iv-list__candidate-avatar">{(iv.candidateName || "匿").slice(0, 1)}</span>
+              <CandidateAvatar className="iv-list__candidate-avatar" name={iv.candidateName} avatar={candidateAvatars[iv.candidateId]}/>
               <span>
                 <b>{iv.candidateName}{isFav && <Star fill="currentColor" className="iv-list__fav-star" />}</b>
                 {iv.location && <small><MapPin /> {iv.location}</small>}

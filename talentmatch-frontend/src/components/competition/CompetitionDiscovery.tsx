@@ -95,7 +95,7 @@ export default function CompetitionDiscovery() {
   const [items, setItems] = useState<ValidatedDiscoveryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [filter, setFilter] = useState<"all" | "pending" | "approved" | "rejected">("pending");
+  const [filter, setFilter] = useState<"all" | "pending" | "approved" | "rejected">("all");
   const [selected, setSelected] = useState<ValidatedDiscoveryItem | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [editForm, setEditForm] = useState<ReviewEditPayload>({});

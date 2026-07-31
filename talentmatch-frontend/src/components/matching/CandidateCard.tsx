@@ -11,18 +11,29 @@ import {
   GripHorizontal,
   Loader2,
   Menu,
+  Archive,
   Sparkles,
   Trash2,
   UserRound,
 } from "lucide-react";
 import type { AssessmentViewModel } from "../../types";
+import { CandidateAvatar } from "../common/CandidateAvatar";
 
 /* ================================================================
    CardData — per-candidate card state
    ================================================================ */
+export interface ResultPanelState {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  minimized: boolean;
+}
+
 export interface CardData {
   id: string;
   name: string;
+  avatar?: string;
   skills: string;
   years: string;
   education: string;
@@ -36,6 +47,7 @@ export interface CardData {
   y: number;
   result: AssessmentViewModel | null;
   evaluating: boolean;
+  resultPanel?: ResultPanelState;
 }
 
 type JobOption = { id: string; name: string; description?: string };
@@ -48,9 +60,11 @@ interface CandidateCardProps {
   jobOptions: JobOption[];
   onUpdate: (id: string, patch: Partial<CardData>) => void;
   onDelete: (id: string) => void;
+  onArchive?: (id: string) => void | Promise<void>;
   onEvaluate: (id: string) => void;
   onSelect: (id: string) => void;
   isSelected: boolean;
+  isLinked?: boolean;
   highlighted?: boolean;
   onAutoFillJob?: (title: string) => Promise<JobOption | null>;
   zoom?: number;
@@ -64,14 +78,17 @@ export default function CandidateCard({
   jobOptions,
   onUpdate,
   onDelete,
+  onArchive,
   onEvaluate,
   onSelect,
   isSelected,
+  isLinked = false,
   highlighted = false,
   onAutoFillJob,
   zoom = 1,
 }: CandidateCardProps) {
   const [expanded, setExpanded] = useState(false);
+  const [archiving, setArchiving] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef({
     active: false,
@@ -103,6 +120,7 @@ export default function CandidateCard({
       const target=e.target as HTMLElement;
       if(target.closest("button,input,textarea,select,a,label,[contenteditable='true']"))return;
       e.preventDefault();
+      if(card.result)onSelect(card.id);
       // Use the workspace (unscaled) as coordinate reference, not the
       // scaled canvas parent — avoids transform-offset issues.
       const ws = cardRef.current.closest('.match-workspace') as HTMLElement | null;
@@ -125,7 +143,7 @@ export default function CandidateCard({
       };
       cardRef.current.setPointerCapture(e.pointerId);
     },
-    [card.x, card.y, zoom],
+    [card.id, card.result, card.x, card.y, onSelect, zoom],
   );
 
   /* ── Drag: pointermove (fires on the card due to capture) ── */
@@ -216,7 +234,8 @@ export default function CandidateCard({
       {!deleting && (
         <motion.div
           ref={cardRef}
-          className={`candidate-card ${expanded ? "candidate-card--expanded" : ""} ${isSelected ? "candidate-card--selected" : ""} ${card.evaluating ? "candidate-card--evaluating" : ""} ${highlighted && card.result ? "candidate-card--highlighted" : ""}`}
+          data-card-id={card.id}
+          className={`candidate-card ${expanded ? "candidate-card--expanded" : ""} ${isSelected ? "candidate-card--selected" : ""} ${isLinked ? "candidate-card--linked" : ""} ${card.evaluating ? "candidate-card--evaluating" : ""} ${highlighted && card.result ? "candidate-card--highlighted" : ""}`}
           style={{ left: `${card.x}px`, top: `${card.y}px` }}
           role="region"
           aria-label={`候选人卡片：${card.name || "未命名"}`}
@@ -242,6 +261,8 @@ export default function CandidateCard({
             <div className="candidate-card__name">
               {card.evaluating ? (
                 <Loader2 className="spin" />
+              ) : card.avatar ? (
+                <CandidateAvatar name={card.name} avatar={card.avatar} size={20} style={{ borderRadius: "50%" }} />
               ) : (
                 <UserRound />
               )}
@@ -424,6 +445,21 @@ export default function CandidateCard({
                     >
                       <Sparkles/> 整理
                     </button>
+                    {onArchive&&(
+                      <button
+                        className="candidate-card__archive"
+                        disabled={archiving}
+                        onClick={async(e)=>{
+                          e.stopPropagation();
+                          setArchiving(true);
+                          try{await onArchive(card.id)}finally{setArchiving(false)}
+                        }}
+                        aria-label="归档到人才库"
+                        title="归档到人才库，供「添加已有」选用"
+                      >
+                        <Archive/> {archiving?"归档中…":"归档"}
+                      </button>
+                    )}
                     <button
                       className="candidate-card__delete"
                       onClick={(e)=>{e.stopPropagation();handleDelete()}}

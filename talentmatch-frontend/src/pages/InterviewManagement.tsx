@@ -12,44 +12,37 @@ import { authFetch } from "../auth";
 import {
   CalendarDays,
   ChevronRight,
-  Columns3,
-  History,
-  LayoutDashboard,
   ListChecks,
   Pin,
   Plus,
   RefreshCw,
   Search,
-  Settings2,
   Star,
   XCircle,
 } from "lucide-react";
 import "../interview-management.css";
+import { CandidateAvatar } from "../components/common/CandidateAvatar";
+
+type InterviewBranch = "workspace" | "schedule" | "pipeline" | "records" | "settings";
+type RelatedDestination = "candidate" | "job" | "matching" | "assessment" | "capability" | "development";
 
 interface Props {
   isLoggedIn: boolean;
   currentUserName?: string;
   onNavigate?: (page: string) => void;
   onFocusInterviewId?: () => string | undefined;
+  activeBranch?: InterviewBranch;
+  onBranchChange?: (branch: InterviewBranch) => void;
 }
-
-type InterviewBranch = "workspace" | "schedule" | "pipeline" | "records" | "settings";
-type RelatedDestination = "candidate" | "job" | "matching" | "assessment" | "capability" | "development";
 
 interface AssessmentSummary {
   id: string;
+  candidateId?: string;
   candidateName?: string;
   jobTitle?: string;
   score: number;
   skillGaps?: string[];
 }
-
-const branches: Array<{ id: InterviewBranch; label: string; icon: typeof LayoutDashboard }> = [
-  { id: "workspace", label: "工作台", icon: LayoutDashboard },
-  { id: "schedule", label: "排期中心", icon: CalendarDays },
-  { id: "pipeline", label: "流程看板", icon: Columns3 },
-  { id: "records", label: "面试记录", icon: History },
-];
 
 const branchCopy: Record<InterviewBranch, { title: string; description: string }> = {
   workspace: { title: "面试工作台", description: "集中处理排期异常、责任分配和待反馈事项。" },
@@ -66,7 +59,7 @@ function initialBranch(): InterviewBranch {
     : "workspace";
 }
 
-export default function InterviewManagement({ isLoggedIn, currentUserName, onNavigate }: Props) {
+export default function InterviewManagement({ isLoggedIn, currentUserName, onNavigate, activeBranch, onBranchChange }: Props) {
   const [interviews, setInterviews] = useState<Interview[]>([]);
   const [tags, setTags] = useState<InterviewTag[]>([]);
   const [candidates, setCandidates] = useState<InterviewCandidate[]>([]);
@@ -77,7 +70,8 @@ export default function InterviewManagement({ isLoggedIn, currentUserName, onNav
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState("");
 
-  const [branch, setBranchState] = useState<InterviewBranch>(initialBranch);
+  const [branchState, setBranchState] = useState<InterviewBranch>(activeBranch || initialBranch);
+  const branch = activeBranch ?? branchState;
   const [scope, setScope] = useState<"mine" | "all">("all");
   const [jobFilter, setJobFilter] = useState("");
   const [filters, setFilters] = useState<InterviewFilters>({
@@ -108,8 +102,13 @@ export default function InterviewManagement({ isLoggedIn, currentUserName, onNav
   const setBranch = (next: InterviewBranch) => {
     setBranchState(next);
     sessionStorage.setItem("talentmatch-interview-branch", next);
+    onBranchChange?.(next);
     setDetailOpen(false);
   };
+
+  useEffect(() => {
+    if (activeBranch && activeBranch !== branchState) setBranchState(activeBranch);
+  }, [activeBranch]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -421,35 +420,25 @@ export default function InterviewManagement({ isLoggedIn, currentUserName, onNav
 
   const candidateForInterview = (interview: Interview) =>
     candidates.find((candidate) => candidate.id === interview.candidateId) || null;
+  const candidateAvatars = useMemo(
+    () => Object.fromEntries(candidates.map((candidate) => [candidate.id, candidate.avatar])),
+    [candidates],
+  );
 
   const copy = branchCopy[branch];
 
   return (
     <main className="platform-main iv-management">
-      <nav className="iv-subnav" aria-label="面试管理分支">
-        <div>
-          {branches.map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.id}
-                className={branch === item.id ? "active" : ""}
-                onClick={() => setBranch(item.id)}
-              >
-                <Icon />
-                {item.label}
-                {item.id === "schedule" && pendingCount > 0 && <span>{pendingCount}</span>}
-              </button>
-            );
-          })}
-        </div>
-        <span className="iv-subnav-actions">
-          {branch === "workspace" && <button className="iv-subnav-create" onClick={openCreate}><Plus />新建面试</button>}
-          <button className={branch === "settings" ? "active" : ""} onClick={() => setBranch("settings")}>
-            <Settings2 />面试设置
-          </button>
-        </span>
-      </nav>
+      {branch === "workspace" && (
+        <nav className="iv-subnav iv-subnav--actions-only" aria-label="面试工作台操作">
+          <span className="iv-subnav-actions">
+            <button className="iv-subnav-create" onClick={openCreate}><Plus />新建面试</button>
+            <button className="iv-icon-button" onClick={load} disabled={loading} aria-label="刷新面试数据">
+              <RefreshCw className={loading ? "spin" : ""} />
+            </button>
+          </span>
+        </nav>
+      )}
 
       {branch !== "workspace" && (
         <header className="iv-module-heading">
@@ -510,6 +499,7 @@ export default function InterviewManagement({ isLoggedIn, currentUserName, onNav
       {branch === "workspace" && (
         <InterviewWorkbench
           interviews={filteredInterviews}
+          candidateAvatars={candidateAvatars}
           favorites={favorites}
           assessments={assessments}
           selected={selectedInterview}
@@ -521,6 +511,8 @@ export default function InterviewManagement({ isLoggedIn, currentUserName, onNav
           onOpenBranch={setBranch}
           onOpenRelated={openRelated}
           onOpenFavoriteList={() => onNavigate?.("favorites")}
+          onCreateInterview={openCreate}
+          onGoMatching={() => onNavigate?.("matching")}
         />
       )}
 
@@ -560,7 +552,7 @@ export default function InterviewManagement({ isLoggedIn, currentUserName, onNav
                         onClick={() => openDetail(interview)}
                       >
                         <div className="iv-kanban__card-head">
-                          <span className="iv-kanban__card-avatar">{(interview.candidateName || "匿").slice(0, 1)}</span>
+                          <CandidateAvatar className="iv-kanban__card-avatar" name={interview.candidateName} avatar={candidateAvatars[interview.candidateId]}/>
                           <span>
                             <b>{interview.candidateName}{isFavorite && <Star fill="currentColor" className="iv-list__fav-star" />}</b>
                             <small>{interview.jobTitle}</small>
@@ -605,6 +597,7 @@ export default function InterviewManagement({ isLoggedIn, currentUserName, onNav
           <div className="iv-records-heading"><strong>全部记录</strong><span>共 {filteredInterviews.length} 条</span></div>
           <InterviewList
             interviews={filteredInterviews}
+            candidateAvatars={candidateAvatars}
             tags={tags}
             favorites={favorites}
             onSelect={openDetail}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
-
+import { agentLog } from "../../debugAgentLog";
 /* ================================================================
    MatchWhiteboard — controlled freeform drawing canvas
    Tools & state are managed externally via DraftPanel / App.tsx
@@ -139,17 +139,24 @@ export default function MatchWhiteboard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
 
-  /* ── Restore saved drawing ── */
+  /* ── Restore / clear saved drawing ── */
   useEffect(() => {
     const drawing = data?.drawing || "";
-    if (!drawing || drawing === latestDrawingRef.current) return;
+    const wasBlocked = !drawing && latestDrawingRef.current.length > 0;
+    // #region agent log
+    agentLog({hypothesisId:'A2',location:'MatchWhiteboard.tsx:restoreEffect',message:'drawing sync effect',data:{drawingLen:drawing.length,latestLen:latestDrawingRef.current.length,willSkip:drawing===latestDrawingRef.current,clearedEmpty:wasBlocked&&drawing!==latestDrawingRef.current}});
+    // #endregion
+    if (drawing === latestDrawingRef.current) return;
     latestDrawingRef.current = drawing;
     const container = containerRef.current;
     const canvas = canvasRef.current;
     if (!container || !canvas) return;
     const context = canvas.getContext("2d");
+    context?.setTransform(1, 0, 0, 1, 0, 0);
     context?.clearRect(0, 0, canvas.width, canvas.height);
-    drawSnapshot(drawing, container.clientWidth, container.clientHeight);
+    const ratio = Math.max(1, window.devicePixelRatio || 1);
+    context?.setTransform(ratio, 0, 0, ratio, 0, 0);
+    if (drawing) drawSnapshot(drawing, container.clientWidth, container.clientHeight);
   }, [data?.drawing, drawSnapshot]);
 
   /* ── Coordinate helper ── */

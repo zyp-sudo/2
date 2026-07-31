@@ -28,6 +28,7 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
+import { CandidateAvatar } from "../common/CandidateAvatar";
 
 interface Props {
   interview?: Interview | null;
@@ -525,7 +526,7 @@ export default function InterviewEditor({
 
             {selectedCandidate && (
               <div className="iv-candidate-context">
-                <span className="iv-person-avatar">{selectedCandidate.name.slice(0, 1)}</span>
+                <CandidateAvatar className="iv-person-avatar" name={selectedCandidate.name} avatar={selectedCandidate.avatar}/>
                 <div>
                   <strong>{selectedCandidate.name}</strong>
                   <small>{selectedCandidate.stage || "阶段待确认"} · {selectedCandidate.experienceYears || 0} 年经验 · {selectedCandidate.education || "学历待补充"}</small>

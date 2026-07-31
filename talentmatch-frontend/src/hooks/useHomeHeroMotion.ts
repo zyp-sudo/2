@@ -7,8 +7,10 @@ gsap.registerPlugin(ScrollTrigger);
 export function useHomeHeroMotion(
   heroRef:RefObject<HTMLElement|null>,
   isLoggedIn:boolean,
+  splashReady=true,
 ){
   useEffect(()=>{
+    if(!splashReady)return;
     const hero=heroRef.current;
     const page=hero?.closest<HTMLElement>(".home-editorial-page");
     if(!hero||!page)return;
@@ -16,57 +18,70 @@ export function useHomeHeroMotion(
     const reduceMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const context=gsap.context(()=>{
       const titleLines=hero.querySelectorAll<HTMLElement>("[data-hero-line]");
-      const heroPhoto=hero.querySelector<HTMLElement>("[data-hero-photo]");
-      const heroImage=hero.querySelector<HTMLImageElement>("[data-hero-photo] img");
+      const heroMosaic=hero.querySelector<HTMLElement>("[data-hero-photo]");
+      const heroTiles=hero.querySelectorAll<HTMLElement>("[data-hero-tile]");
+      const heroImages=hero.querySelectorAll<HTMLImageElement>("[data-hero-tile] img");
       const reveals=page.querySelectorAll<HTMLElement>("[data-home-reveal]");
       const collage=page.querySelectorAll<HTMLElement>("[data-collage]");
+      const chapters=page.querySelectorAll<HTMLElement>("[data-home-chapter]");
       const watermark=page.querySelector<HTMLElement>(".home-editorial-metrics__watermark");
 
       if(reduceMotion){
-        gsap.set([...titleLines,...reveals,...collage],{clearProps:"all"});
+        gsap.set([...titleLines,...heroTiles,...reveals,...collage,...chapters],{clearProps:"all"});
         return;
       }
 
       gsap.fromTo(titleLines,
-        {opacity:0,y:72},
-        {opacity:1,y:0,duration:1.05,stagger:.12,ease:"power4.out"},
+        {opacity:0,y:28},
+        {opacity:1,y:0,duration:.9,stagger:.08,ease:"power3.out"},
       );
-      if(heroPhoto){
-        gsap.fromTo(heroPhoto,
-          {opacity:0,clipPath:"inset(8% 18% 8% 18%)"},
-          {opacity:1,clipPath:"inset(0% 0% 0% 0%)",duration:1.1,ease:"power4.out",delay:.12},
+      if(heroMosaic){
+        gsap.fromTo(heroMosaic,
+          {opacity:0},
+          {opacity:1,duration:.95,ease:"power3.out",delay:.06},
         );
-      }
-      if(heroImage){
-        gsap.fromTo(heroImage,
-          {scale:1.02},
-          {
-            scale:1.13,
-            ease:"none",
-            scrollTrigger:{
-              trigger:hero,
-              start:"top top+=72",
-              end:"bottom top",
-              scrub:1,
-            },
+        gsap.fromTo(heroTiles,
+          {opacity:0,y:18,scale:.98},
+          {opacity:1,y:0,scale:1,duration:.8,stagger:.06,ease:"power3.out",delay:.16},
+        );
+        gsap.to(heroMosaic,{
+          yPercent:-1.5,
+          ease:"none",
+          scrollTrigger:{
+            trigger:hero,
+            start:"top top+=72",
+            end:"bottom top",
+            scrub:1,
           },
-        );
+        });
       }
+      heroImages.forEach((image,index)=>{
+        gsap.fromTo(image,{scale:1.01},{
+          scale:index%2===0?1.06:1.04,
+          ease:"none",
+          scrollTrigger:{
+            trigger:hero,
+            start:"top top+=72",
+            end:"bottom top",
+            scrub:1,
+          },
+        });
+      });
 
       reveals.forEach((element,index)=>{
         if(hero.contains(element)){
           gsap.fromTo(element,
-            {opacity:0,y:22},
-            {opacity:1,y:0,duration:.72,ease:"power3.out",delay:.28+index*.05},
+            {opacity:0,y:18},
+            {opacity:1,y:0,duration:.7,ease:"power3.out",delay:.22+index*.04},
           );
           return;
         }
         gsap.fromTo(element,
-          {opacity:0,y:44},
+          {opacity:0,y:32},
           {
             opacity:1,
             y:0,
-            duration:.85,
+            duration:.8,
             ease:"power3.out",
             scrollTrigger:{
               trigger:element,
@@ -78,16 +93,13 @@ export function useHomeHeroMotion(
       });
 
       collage.forEach((element,index)=>{
-        const fromLeft=element.dataset.collage==="left";
         gsap.fromTo(element,
-          {opacity:0,x:fromLeft?-110:110,y:26,rotate:fromLeft?-1.2:1.2},
+          {opacity:0,y:22},
           {
             opacity:1,
-            x:0,
             y:0,
-            rotate:0,
-            duration:1,
-            delay:index*.08,
+            duration:.9,
+            delay:index*.06,
             ease:"power3.out",
             scrollTrigger:{
               trigger:element,
@@ -98,11 +110,38 @@ export function useHomeHeroMotion(
         );
       });
 
+      chapters.forEach((element,index)=>{
+        const section=element.parentElement;
+        if(!section)return;
+        if(hero.contains(element)){
+          gsap.fromTo(element,
+            {opacity:0,y:-18},
+            {opacity:1,y:0,duration:.7,ease:"power3.out",delay:.4},
+          );
+          return;
+        }
+        gsap.fromTo(element,
+          {opacity:0,y:-22},
+          {
+            opacity:1,
+            y:0,
+            duration:.75,
+            delay:index*.03,
+            ease:"power3.out",
+            scrollTrigger:{
+              trigger:section,
+              start:"top 82%",
+              toggleActions:"play none none reverse",
+            },
+          },
+        );
+      });
+
       if(watermark){
         gsap.fromTo(watermark,
-          {xPercent:-8},
+          {opacity:.35},
           {
-            xPercent:4,
+            opacity:.55,
             ease:"none",
             scrollTrigger:{
               trigger:watermark.parentElement,
@@ -120,5 +159,5 @@ export function useHomeHeroMotion(
       window.cancelAnimationFrame(refresh);
       context.revert();
     };
-  },[heroRef,isLoggedIn]);
+  },[heroRef,isLoggedIn,splashReady]);
 }

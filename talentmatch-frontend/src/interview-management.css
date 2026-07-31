@@ -1104,6 +1104,28 @@
   background: #fff !important;
 }
 
+.iv-management .iv-subnav--actions-only {
+  justify-content: flex-end;
+  min-height: 52px;
+}
+
+.iv-management .iv-subnav--actions-only .iv-subnav-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.iv-management .iv-subnav--actions-only .iv-icon-button {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid var(--iv-border);
+  border-radius: 8px;
+  color: #526079 !important;
+  background: #fff !important;
+}
+
 .iv-management .iv-subnav > div {
   display: flex;
   align-items: stretch;
@@ -1603,10 +1625,74 @@
   flex-direction: column;
   gap: 10px;
   color: #667085;
+  text-align: center;
+  padding: 24px;
+}
+
+.iv-management .iv-branch-empty h3 {
+  margin: 4px 0 0;
+  color: var(--ent-text, #111827);
+  font-size: 18px;
+}
+
+.iv-management .iv-branch-empty p {
+  max-width: 420px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.iv-management .iv-branch-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.iv-management .iv-branch-empty__primary,
+.iv-management .iv-branch-empty__secondary {
+  height: 38px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: var(--ent-radius-sm, 8px);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.iv-management .iv-branch-empty__primary {
+  border: 0;
+  background: var(--ent-primary, #075ecc);
+  color: #fff;
+}
+
+.iv-management .iv-branch-empty__primary:hover {
+  background: var(--ent-primary-hover, #064faf);
+}
+
+.iv-management .iv-branch-empty__primary svg {
+  width: 16px;
+  height: 16px;
+  color: inherit;
+}
+
+.iv-management .iv-branch-empty__secondary {
+  border: 1px solid var(--ent-border, #d8e0ea);
+  background: #fff;
+  color: var(--ent-text, #111827);
+}
+
+.iv-management .iv-branch-empty__secondary:hover {
+  border-color: #aebdce;
+  color: var(--ent-primary, #075ecc);
 }
 
 .iv-management .iv-action-empty svg,
-.iv-management .iv-branch-empty svg {
+.iv-management .iv-branch-empty > svg {
   width: 32px;
   height: 32px;
   color: #98a2b3;
@@ -3114,11 +3200,19 @@
 .iv-management .iv-dashboard-overview {
   display: grid;
   grid-template-columns: minmax(560px, 1.4fr) minmax(430px, 1fr);
+  align-items: stretch;
   gap: 16px;
 }
 
 .iv-management .iv-overview-area {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.iv-management .iv-overview-metrics {
+  flex: 1;
 }
 
 .iv-management .iv-section-title {
@@ -3316,8 +3410,13 @@
 }
 
 .iv-management .iv-focus-quick {
-  align-self: end;
+  align-self: stretch;
   min-width: 0;
+  /* 高度跟随左侧 overview，超出内容在 body 内滚动 */
+  height: 0;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
 }
 
@@ -3325,6 +3424,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex: none;
   min-height: 45px;
   padding: 0 16px;
   border-bottom: 1px solid #e8ecf2;
@@ -3372,10 +3472,20 @@
 }
 
 .iv-management .iv-focus-head {
+  flex: none;
   min-height: 35px;
   color: #7a8699;
   background: #f8fafc;
   font-size: 10px;
+  border-bottom: 1px solid #e8ecf2;
+}
+
+.iv-management .iv-focus-body {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .iv-management .iv-focus-row {
@@ -3385,7 +3495,7 @@
   font-size: 10px;
 }
 
-.iv-management .iv-focus-head + .iv-focus-row {
+.iv-management .iv-focus-body .iv-focus-row:first-child {
   border-top: 0;
 }
 
@@ -3460,7 +3570,8 @@
 .iv-management .iv-focus-empty {
   display: flex;
   align-items: center;
-  min-height: 165px;
+  min-height: 100%;
+  box-sizing: border-box;
   gap: 12px;
   padding: 20px;
   color: #7a8699;
@@ -3990,6 +4101,9 @@
 
   .iv-management .iv-focus-quick {
     align-self: stretch;
+    height: auto;
+    min-height: 280px;
+    max-height: 420px;
   }
 
   .iv-management .iv-dashboard-main {

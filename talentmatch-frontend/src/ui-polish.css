@@ -823,6 +823,45 @@ select:disabled {
   display: grid;
   gap: 8px;
 }
+.match-sidebar__candidate-preview {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--ent-border, #d8e0ea);
+  border-radius: 10px;
+  background: var(--ent-bg, #f7f9fc);
+}
+.match-sidebar__candidate-avatar {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ent-primary-light, #e8f1fd);
+  color: var(--ent-primary, #075ecc);
+  font-weight: 700;
+}
+.match-sidebar__candidate-preview > span {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.match-sidebar__candidate-preview b {
+  color: var(--ent-text, #111827);
+  font-size: 12px;
+}
+.match-sidebar__candidate-preview small,
+.match-sidebar__candidate-preview em {
+  overflow: hidden;
+  color: var(--ent-text-muted, #667085);
+  font-size: 10px;
+  font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.match-sidebar__candidate-preview em { color: var(--ent-primary, #075ecc); }
 
 .match-sidebar__candidate-select,
 .match-workspace__job-select,
@@ -865,6 +904,44 @@ select:disabled {
   color: #111827;
 }
 
+/* Native/custom dropdown scrollbars — force light track (no black gutter) */
+select,
+.candidate-card__job-menu,
+.nav-dropdown__menu,
+.role-picker__list,
+.comp-evo-picker__list,
+.match-draft-panel__text-list {
+  color-scheme: light;
+  scrollbar-width: thin;
+  scrollbar-color: #C5D0DE #F3F6FA;
+}
+select::-webkit-scrollbar,
+.candidate-card__job-menu::-webkit-scrollbar,
+.nav-dropdown__menu::-webkit-scrollbar,
+.role-picker__list::-webkit-scrollbar,
+.comp-evo-picker__list::-webkit-scrollbar,
+.match-draft-panel__text-list::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+select::-webkit-scrollbar-track,
+.candidate-card__job-menu::-webkit-scrollbar-track,
+.nav-dropdown__menu::-webkit-scrollbar-track,
+.role-picker__list::-webkit-scrollbar-track,
+.comp-evo-picker__list::-webkit-scrollbar-track,
+.match-draft-panel__text-list::-webkit-scrollbar-track {
+  background: #F3F6FA;
+}
+select::-webkit-scrollbar-thumb,
+.candidate-card__job-menu::-webkit-scrollbar-thumb,
+.nav-dropdown__menu::-webkit-scrollbar-thumb,
+.role-picker__list::-webkit-scrollbar-thumb,
+.comp-evo-picker__list::-webkit-scrollbar-thumb,
+.match-draft-panel__text-list::-webkit-scrollbar-thumb {
+  background: #C5D0DE;
+  border-radius: 999px;
+}
+
 .match-sidebar__add-existing,
 .match-sidebar__add {
   width: 100%;
@@ -872,6 +949,10 @@ select:disabled {
 }
 
 .match-sidebar__add-existing {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   border: 1px solid var(--ent-primary, #075ECC);
   border-radius: var(--ent-radius-sm, 8px);
   background: var(--ent-primary, #075ECC);
@@ -885,26 +966,21 @@ select:disabled {
   box-shadow: 0 4px 12px rgba(7, 94, 204, 0.2);
 }
 
-.match-sidebar__add-existing:disabled {
-  border-color: var(--ent-border, #DCE3EC);
-  background: var(--ent-bg, #F4F7FB);
-  color: var(--ent-text-muted, #667085);
+.match-sidebar__library.is-open .match-sidebar__add-existing {
+  border-radius: 8px 8px 0 0;
 }
 
-.match-workspace__job-selector {
-  min-width: min(280px, calc(100vw - 48px));
-}
-
-.match-workspace__job-select {
-  height: 36px;
-  font-weight: 650;
+.match-workspace__job-selector,
+.match-workspace__talent-picker {
+  min-width: 0;
 }
 
 .candidate-card {
   cursor: grab;
   overflow: hidden;
   isolation: isolate;
-  border-radius: 14px !important;
+  border-radius: 12px !important;
+  width: 268px !important;
 }
 
 .candidate-card:active {

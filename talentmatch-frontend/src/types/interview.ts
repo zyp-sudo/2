@@ -89,6 +89,7 @@ export interface InterviewCandidate {
   createdAt: string;
   projectScore?: number;
   collaborationScore?: number;
+  avatar?: string;
 }
 
 // ── Filters ─────────────────────────────────────────────────────────────────

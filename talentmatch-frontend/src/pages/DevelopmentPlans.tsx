@@ -7,6 +7,7 @@ import {
   ChevronDown,
   Circle,
   ClipboardCheck,
+  Clock3,
   Plus,
   RefreshCw,
   Sparkles,
@@ -15,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { authFetch } from "../auth";
+import { CandidateAvatar } from "../components/common/CandidateAvatar";
 import "../development-plans.css";
 
 type Candidate = {
@@ -24,6 +26,7 @@ type Candidate = {
   education?: string;
   experienceYears?: number;
   skills?: string[];
+  avatar?: string;
 };
 
 type PlanTask = {
@@ -56,7 +59,7 @@ type DevelopmentPlan = {
   tasks: PlanTask[];
   progress: number;
   updatedAt: string;
-  candidate?: Candidate | null;
+  candidate?: (Candidate & { avatar?: string }) | null;
 };
 
 const statusLabels: Record<DevelopmentPlan["status"], string> = {
@@ -86,6 +89,7 @@ export default function DevelopmentPlans() {
   const [owner, setOwner] = useState("HR 负责人");
   const [mentor, setMentor] = useState("");
   const [durationDays, setDurationDays] = useState(90);
+  const [updatedAt, setUpdatedAt] = useState("");
 
   const selected = plans.find((plan) => plan.id === selectedId) || plans[0] || null;
   const activeCount = plans.filter((plan) => plan.status === "active").length;
@@ -102,6 +106,9 @@ export default function DevelopmentPlans() {
     [candidates, plans],
   );
 
+  const avatarFor = (plan: DevelopmentPlan) =>
+    plan.candidate?.avatar || candidates.find((row) => row.id === plan.candidateId)?.avatar;
+
   const load = async () => {
     setLoading(true);
     setError("");
@@ -114,6 +121,7 @@ export default function DevelopmentPlans() {
       setPlans(rows);
       const candidateRows = (stateData.candidates || []) as Candidate[];
       setCandidates(candidateRows);
+      setUpdatedAt(new Date().toLocaleString("zh-CN", { hour12: false }));
       setSelectedId((current) => rows.some((plan) => plan.id === current) ? current : rows[0]?.id || "");
       const requestedCandidateId = sessionStorage.getItem("talentmatch-development-candidate-id");
       if (requestedCandidateId && candidateRows.some((candidate) => candidate.id === requestedCandidateId)) {
@@ -192,6 +200,12 @@ export default function DevelopmentPlans() {
           <p>从人岗评估和面试证据出发，由 HR 设定阶段目标、负责人和复评节点。</p>
         </div>
         <div className="development-actions">
+          {updatedAt && (
+            <span className="development-updated">
+              <Clock3 size={15} />
+              更新时间：{updatedAt}
+            </span>
+          )}
           <button className="development-refresh" onClick={load} disabled={loading} aria-label="刷新培养方案">
             <RefreshCw className={loading ? "spin" : ""} size={17} />
             刷新
@@ -241,28 +255,31 @@ export default function DevelopmentPlans() {
               <div><span>人才方案</span><strong>{plans.length}</strong></div>
               <small>按最近更新排序</small>
             </div>
-            {plans.map((plan) => (
-              <button
-                key={plan.id}
-                className={plan.id === selected?.id ? "active" : ""}
-                onClick={() => setSelectedId(plan.id)}
-              >
-                <span className="plan-avatar">{plan.candidateName.slice(0, 1)}</span>
-                <span className="plan-list-copy">
-                  <strong>{plan.candidateName}</strong>
-                  <small>{plan.targetJob}</small>
-                  <span className="plan-mini-progress"><i style={{ width: `${plan.progress}%` }} /></span>
-                </span>
-                <span className={`plan-status ${plan.status}`}>{statusLabels[plan.status]}</span>
-              </button>
-            ))}
+            <div className="plan-list-scroll">
+              {plans.map((plan) => (
+                <button
+                  key={plan.id}
+                  type="button"
+                  className={plan.id === selected?.id ? "active" : ""}
+                  onClick={() => setSelectedId(plan.id)}
+                >
+                  <CandidateAvatar className="plan-avatar" name={plan.candidateName} avatar={avatarFor(plan)} />
+                  <span className="plan-list-copy">
+                    <strong>{plan.candidateName}</strong>
+                    <small>{plan.targetJob}</small>
+                    <span className="plan-mini-progress"><i style={{ width: `${plan.progress}%` }} /></span>
+                  </span>
+                  <span className={`plan-status ${plan.status}`}>{statusLabels[plan.status]}</span>
+                </button>
+              ))}
+            </div>
           </aside>
 
           {selected && (
             <div className="development-detail">
               <header className="development-detail-head">
                 <div className="detail-person">
-                  <span>{selected.candidateName.slice(0, 1)}</span>
+                  <CandidateAvatar className="detail-avatar" name={selected.candidateName} avatar={avatarFor(selected)} />
                   <div>
                     <small>培养对象</small>
                     <h2>{selected.candidateName}</h2>

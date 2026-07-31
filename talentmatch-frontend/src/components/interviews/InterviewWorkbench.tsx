@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Interview } from "../../types/interview";
+import { CandidateAvatar } from "../common/CandidateAvatar";
 import {
   AlertCircle,
   ArrowUpRight,
@@ -26,6 +27,7 @@ type RelatedDestination = "candidate" | "job" | "matching" | "assessment" | "cap
 
 interface AssessmentSummary {
   id: string;
+  candidateId?: string;
   candidateName?: string;
   jobTitle?: string;
   score: number;
@@ -34,6 +36,7 @@ interface AssessmentSummary {
 
 interface Props {
   interviews: Interview[];
+  candidateAvatars: Record<string, string | undefined>;
   favorites: string[];
   assessments: AssessmentSummary[];
   selected: Interview | null;
@@ -45,6 +48,8 @@ interface Props {
   onOpenBranch: (branch: "schedule" | "pipeline" | "records") => void;
   onOpenRelated: (destination: RelatedDestination, interview: Interview) => void;
   onOpenFavoriteList: () => void;
+  onCreateInterview?: () => void;
+  onGoMatching?: () => void;
 }
 
 const palette = ["#075ECC", "#F79009", "#12A167", "#775CD8"];
@@ -120,8 +125,8 @@ function durationMinutes(interview: Interview) {
   return Number.isFinite(duration) && duration >= 15 && duration <= 480 ? duration : 60;
 }
 
-function InterviewAvatar({ name, small = false }: { name: string; small?: boolean }) {
-  return <span className={`iv-person-avatar${small ? " small" : ""}`}>{(name || "待").slice(0, 1)}</span>;
+function InterviewAvatar({ name, avatar, small = false }: { name: string; avatar?: string; small?: boolean }) {
+  return <CandidateAvatar className={`iv-person-avatar${small ? " small" : ""}`} name={name} avatar={avatar}/>;
 }
 
 function DonutChart({ values, labels }: { values: number[]; labels: string[] }) {
@@ -271,6 +276,7 @@ function TrendChart({ values, labels }: { values: number[]; labels: string[] }) 
 
 function TaskRow({
   interview,
+  avatar,
   active,
   onSelect,
   onEdit,
@@ -278,6 +284,7 @@ function TaskRow({
   onOpenRelated,
 }: {
   interview: Interview;
+  avatar?: string;
   active: boolean;
   onSelect: () => void;
   onEdit: () => void;
@@ -291,7 +298,7 @@ function TaskRow({
       <button className="iv-task-main" onClick={onSelect} aria-label={`查看 ${interview.candidateName} 的面试待办`}>
         <span className={`iv-task-priority ${issue.tone}`}><AlertCircle />{priority}</span>
         <span className="iv-task-person">
-          <InterviewAvatar name={interview.candidateName} />
+          <InterviewAvatar name={interview.candidateName} avatar={avatar}/>
           <span><strong>{interview.candidateName}</strong><small>{interview.jobTitle}</small></span>
         </span>
         <span className="iv-task-round">{interview.customRound || interview.round}</span>
@@ -311,6 +318,7 @@ function TaskRow({
 
 export default function InterviewWorkbench({
   interviews,
+  candidateAvatars,
   favorites,
   assessments,
   selected,
@@ -322,6 +330,8 @@ export default function InterviewWorkbench({
   onOpenBranch,
   onOpenRelated,
   onOpenFavoriteList,
+  onCreateInterview,
+  onGoMatching,
 }: Props) {
   const [tab, setTab] = useState<WorkbenchTab>("todo");
 
@@ -387,10 +397,12 @@ export default function InterviewWorkbench({
     : rows[0] || interviews[0] || null;
   const currentIssue = current ? issueFor(current) : null;
   const currentAssessment = current
-    ? assessments.find((item) => (
-      item.candidateName?.trim() === current.candidateName.trim()
-      && (!item.jobTitle || item.jobTitle.trim() === current.jobTitle.trim())
-    )) || assessments.find((item) => item.candidateName?.trim() === current.candidateName.trim())
+    ? assessments.find((item) => item.candidateId && item.candidateId === current.candidateId)
+      || assessments.find((item) => (
+        item.candidateName?.trim() === current.candidateName.trim()
+        && (!item.jobTitle || item.jobTitle.trim() === current.jobTitle.trim())
+      ))
+      || assessments.find((item) => item.candidateName?.trim() === current.candidateName.trim())
     : undefined;
 
   if (loading && interviews.length === 0) {
@@ -402,7 +414,20 @@ export default function InterviewWorkbench({
       <div className="iv-branch-empty">
         <CalendarClock />
         <h3>还没有面试任务</h3>
-        <p>创建第一场面试后，未完成事项、特别关注和跨模块建议会集中出现在这里。</p>
+        <p>可先在人岗评估中完成匹配，再回到这里安排面试；也可以直接新建一场面试。</p>
+        <div className="iv-branch-empty__actions">
+          {onGoMatching && (
+            <button type="button" className="iv-branch-empty__primary" onClick={onGoMatching}>
+              <BarChart3 />
+              去人岗评估
+            </button>
+          )}
+          {onCreateInterview && (
+            <button type="button" className="iv-branch-empty__secondary" onClick={onCreateInterview}>
+              新建面试
+            </button>
+          )}
+        </div>
       </div>
     );
   }
@@ -441,13 +466,14 @@ export default function InterviewWorkbench({
         </div>
 
         <aside className="iv-focus-quick">
-          <header><span><Star fill="currentColor" />特别关注 · 面试快捷入口</span><button onClick={onOpenFavoriteList}>查看全部 <ChevronRight /></button></header>
+                  <header><span><Star fill="currentColor" />特别关注 · 面试快捷入口</span><button onClick={onOpenFavoriteList}>查看全部 <ChevronRight /></button></header>
           <div className="iv-focus-head"><span>候选人</span><span>岗位</span><span>轮次</span><span>时间</span><span>面试官</span><span>操作</span></div>
+          <div className="iv-focus-body">
           {favoriteInterviews.length ? favoriteInterviews.map((interview) => {
             const meetingReady = Boolean(interview.meetingUrl);
             return (
               <div className="iv-focus-row" key={interview.id}>
-                <span className="iv-focus-person"><InterviewAvatar name={interview.candidateName} small /><b>{interview.candidateName}</b></span>
+                <span className="iv-focus-person"><InterviewAvatar name={interview.candidateName} avatar={candidateAvatars[interview.candidateId]} small /><b>{interview.candidateName}</b></span>
                 <span>{interview.jobTitle}</span>
                 <span>{interview.customRound || interview.round}</span>
                 <time>{formatDeadline(interview.startsAt)}</time>
@@ -473,6 +499,7 @@ export default function InterviewWorkbench({
               <button onClick={onOpenFavoriteList}>管理特别关注</button>
             </div>
           )}
+          </div>
         </aside>
       </div>
 
@@ -496,6 +523,7 @@ export default function InterviewWorkbench({
             <TaskRow
               key={interview.id}
               interview={interview}
+              avatar={candidateAvatars[interview.candidateId]}
               active={current?.id === interview.id}
               onSelect={() => onSelect(interview)}
               onEdit={() => onEdit(interview)}
@@ -512,7 +540,7 @@ export default function InterviewWorkbench({
             <header>
               <div><span>下一步建议</span><button aria-label="收起建议">×</button></div>
               <div className="iv-next-candidate">
-                <InterviewAvatar name={current.candidateName} />
+                <InterviewAvatar name={current.candidateName} avatar={candidateAvatars[current.candidateId]}/>
                 <span><strong>{current.candidateName} · {current.jobTitle} · {current.customRound || current.round}</strong><small>{currentIssue.detail}，建议尽快完成当前动作。</small></span>
               </div>
             </header>
