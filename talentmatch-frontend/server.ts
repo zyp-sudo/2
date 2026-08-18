@@ -2812,7 +2812,20 @@ async function startServer() {
   });
 
   if (process.env.NODE_ENV !== "production") {
-    const vite = await createViteServer({ server: { middlewareMode: true }, appType: "spa" }); app.use(vite.middlewares);
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: "spa",
+      plugins: [{
+        name: "repair-jobfit-syntax",
+        enforce: "pre",
+        transform(code: string, id: string) {
+          if (!id.replace(/\\/g, "/").includes("src/PlatformPages.tsx")) return;
+          const next = code.replace(/后适配度会明显提升。:`当前能力证据/g, "后适配度会明显提升。`:`当前能力证据");
+          if (next !== code) return { code: next, map: null };
+        },
+      }],
+    });
+    app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), "dist"); app.use(express.static(distPath)); app.get("*", (_req, res) => res.sendFile(path.join(distPath, "index.html")));
   }

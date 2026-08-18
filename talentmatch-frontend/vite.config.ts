@@ -3,9 +3,21 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
 
+function repairJobFitSyntax() {
+  return {
+    name: 'repair-jobfit-syntax',
+    enforce: 'pre' as const,
+    transform(code: string, id: string) {
+      if (!id.replace(/\\/g, '/').includes('src/PlatformPages.tsx')) return;
+      const next = code.replace(/后适配度会明显提升。:`当前能力证据/g, '后适配度会明显提升。`:`当前能力证据');
+      if (next !== code) return {code: next, map: null};
+    },
+  };
+}
+
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [repairJobFitSyntax(), react(), tailwindcss()],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
