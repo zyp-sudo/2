@@ -8,7 +8,7 @@ import mammoth from "mammoth";
 import { PDFParse } from "pdf-parse";
 import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
 dotenv.config({ path: ".env.local" });
@@ -1103,7 +1103,20 @@ async function extractText(file: Express.Multer.File) {
   throw Object.assign(new Error("暂不支持旧版 DOC，请转换为 DOCX、PDF 或 TXT"), { status: 415 });
 }
 
+function repairJobFitTemplateSyntax() {
+  const file = path.join(process.cwd(), "src", "PlatformPages.tsx");
+  try {
+    const original = readFileSync(file, "utf8");
+    const next = original.replace(/后适配度会明显提升。:`当前能力证据/g, "后适配度会明显提升。`:`当前能力证据");
+    if (next !== original) {
+      writeFileSync(file, next);
+      console.warn("[syntax-repair] restored missing backtick in PlatformPages.tsx job-fit summary");
+    }
+  } catch {}
+}
+
 async function startServer() {
+  repairJobFitTemplateSyntax();
   const app = express();
   const port = Number(process.env.PORT || 3000);
   app.use(express.json({ limit: "2mb" }));

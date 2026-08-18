@@ -1030,7 +1030,7 @@ function buildJobFit(candidate:CandidateRow,profile:typeof jobProfiles[number]):
       matched:(candidate.skills||[]).slice(0,4),
       gaps:missing,
       path:missing.length?[start,"评估岗位",target]:[start,"评估岗位",assessment.jobTitle||profile.label],
-      summary:`与「${assessment.jobTitle||profile.label}」评估结果一致，匹配度 ${Math.round(assessment.score)} 分。`,
+      summary:["与「",assessment.jobTitle||profile.label,"」评估结果一致，匹配度 ",String(Math.round(assessment.score))," 分。"].join(""),
     };
   }
   const resume=String(candidate.profileText||"").trim();
