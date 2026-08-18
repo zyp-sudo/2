@@ -1035,14 +1035,20 @@ function buildJobFit(candidate:CandidateRow,profile:typeof jobProfiles[number]):
   }
   const evidence=`${(candidate.skills||[]).join(" ")} ${candidate.profileText||""}`.toLowerCase();
   const matched=profile.groups.filter(group=>group.some(skill=>evidence.includes(skill.toLowerCase()))).map(group=>group.join("/"));
-  const gaps=profile.groups.filter(group=>!group.some(skill=>evidence.includes(skill.toLowerCase()))).map(group=>group[0]);
+  const missing=profile.groups.filter(group=>!group.some(skill=>evidence.includes(skill.toLowerCase()))).map(group=>group[0]);
+  const start=(candidate.skills||[])[0]||"现有专业能力";
+  const target=missing[0]||"岗位核心能力";
+  const bridge=target.includes("Kubernetes")||target.includes("云原生")?"容器与 Docker":target.includes("分布式")?"微服务与系统设计":target.includes("技术")?"架构决策与项目推动":target.includes("性能")?"性能监控与压测":"岗位项目实践";
   const skillPart=matched.length/profile.groups.length*58;
   const experiencePart=Math.min(1,(candidate.experienceYears||0)/profile.minYears)*22;
   const score=Math.round(Math.min(98,skillPart+experiencePart+(candidate.projectScore||0)*.12+(candidate.collaborationScore||0)*.08));
-  const start=(candidate.skills||[])[0]||"现有专业能力";
-  const target=gaps[0]||"岗位核心能力";
-  const bridge=target.includes("Kubernetes")?"容器与 Docker":target.includes("分布式")?"微服务与系统设计":target.includes("技术管理")?"架构决策与项目推动":target.includes("性能")?"性能监控与压测":"岗位项目实践";
-  return {score,matched,gaps,path:gaps.length?[start,bridge,target]:[start,"复杂项目实践",profile.label],summary:jobFitSummary(score,profile.label,gaps)};
+  return {
+    score,
+    matched,
+    gaps:missing,
+    path:missing.length?[start,bridge,target]:[start,"复杂项目实践",profile.label],
+    summary:jobFitSummary(score,profile.label,missing),
+  };
 }
 /* ── 人才能力图谱：以候选人为圆心的放射状布局 ──
    中心：候选人节点。内环：能力/缺口证据节点。外环：直接与候选人相连的职位节点。
