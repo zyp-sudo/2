@@ -176,6 +176,27 @@ function Stop-ProjectPort {
   throw "Port $Port is still occupied after stopping project PID(s): $($pids -join ', ')."
 }
 
+function Reset-RuntimeLog {
+  param([string]$Path)
+  if (Test-Path -LiteralPath $Path) {
+    Remove-Item -Force -LiteralPath $Path -ErrorAction SilentlyContinue
+  }
+}
+
+function Write-RuntimeLogTail {
+  param([string]$Service, [int]$Lines = 80)
+  foreach ($kind in @("stderr", "stdout")) {
+    $path = Join-Path $RuntimeLogDir ($Service + "." + $kind + ".log")
+    Write-Host ("---- " + $Service + " " + $kind + " (" + $path + ") ----") -ForegroundColor Yellow
+    if (Test-Path -LiteralPath $path) {
+      Get-Content -LiteralPath $path -Tail $Lines -ErrorAction SilentlyContinue |
+        ForEach-Object { Write-Host $_ }
+    } else {
+      Write-Host "(log file missing)" -ForegroundColor DarkGray
+    }
+  }
+}
+
 function Start-TrackedProcess {
   param(
     [string]$Service,
@@ -186,6 +207,9 @@ function Start-TrackedProcess {
   )
   $stdout = Join-Path $RuntimeLogDir ($Service + ".stdout.log")
   $stderr = Join-Path $RuntimeLogDir ($Service + ".stderr.log")
+  # PowerShell 5 Start-Process cannot redirect onto an existing file.
+  Reset-RuntimeLog -Path $stdout
+  Reset-RuntimeLog -Path $stderr
   $process = Start-Process -FilePath $FilePath -ArgumentList $ArgumentList `
     -WorkingDirectory $WorkingDirectory -WindowStyle Hidden -PassThru `
     -RedirectStandardOutput $stdout -RedirectStandardError $stderr
@@ -407,7 +431,10 @@ if(-not ($ReuseMode -and (Test-Port -P 3000))){
   $feProc=Start-TrackedProcess -Service "frontend" -Port 3000 -FilePath $NodeExe `
     -ArgumentList @("`"$TsxCli`"","server.ts") -WorkingDirectory $FeDir
   for($i=0;$i -lt 30;$i++){if(Test-Port -P 3000){break};Start-Sleep -Seconds 1}
-  if(-not (Test-Port -P 3000)){throw "Frontend did not start"}
+  if(-not (Test-Port -P 3000)){
+    Write-RuntimeLogTail -Service "frontend"
+    throw "Frontend did not start. See logs/runtime/frontend.stderr.log"
+  }
   $frontendListenerPid=Confirm-ServiceListener -Service "frontend" -Port 3000
   Write-Host ("    Frontend PID: "+$frontendListenerPid) -ForegroundColor DarkGray
 }else{ Write-Host "==> Reusing frontend on 3000" -ForegroundColor Green }
@@ -574,7 +601,19 @@ if($SkipSmoke){
 }
 
 } catch {
+  Write-Host ""
+  Write-Host ("START FAILED: " + $_) -ForegroundColor Red
+  foreach ($svc in @("frontend", "python", "java")) {
+    Write-RuntimeLogTail -Service $svc -Lines 40
+  }
   Stop-StartedProcesses
+  try {
+    if ([Environment]::UserInteractive) {
+      Write-Host ""
+      Write-Host "Press Enter to close." -ForegroundColor Yellow
+      [void](Read-Host)
+    }
+  } catch {}
   throw
 }
 
