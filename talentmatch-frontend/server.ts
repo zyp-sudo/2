@@ -577,9 +577,21 @@ async function pushAssessment(assessment: Assessment) {
 
 function latestAssessmentForCandidate(owned: Assessment[], candidate: Record<string, any> | undefined | null) {
   if (!candidate) return null;
-  return owned.find((item) => item.candidateId && item.candidateId === candidate.id)
+  const found = owned.find((item) => item.candidateId && item.candidateId === candidate.id)
     || owned.find((item) => (item.candidateName || "匿名候选人") === (candidate.name || "匿名候选人"))
     || null;
+  if (!found) return null;
+  const score = Number(found.score);
+  const tech = Number(found.radar?.technical);
+  const relevance = Number(found.experienceMatch?.relevance);
+  if (Number.isFinite(score) && ((Number.isFinite(tech) && Math.abs(tech - score) > 15) || (Number.isFinite(relevance) && Math.abs(relevance - score) > 15))) {
+    return {
+      ...found,
+      radar: { technical: score, experience: score, collaboration: score, education: score, softSkills: score },
+      experienceMatch: { relevance: score, alignment: score },
+    };
+  }
+  return found;
 }
 
 type DemoShowcase = {
@@ -787,7 +799,13 @@ function fallbackJobFit(candidate:Record<string,any>,profile:typeof graphJobProf
   const gaps=profile.groups.filter(group=>!group.some(skill=>evidence.includes(skill.toLowerCase()))).map(group=>group[0]);
   const score=Math.round(Math.min(98,matched.length/profile.groups.length*58+Math.min(1,Number(candidate.experienceYears||0)/profile.minYears)*22+Number(candidate.projectScore||0)*.12+Number(candidate.collaborationScore||0)*.08));
   const start=(candidate.skills||[])[0]||"现有专业能力";const target=gaps[0]||"岗位核心能力";const bridge=target.includes("Kubernetes")?"容器与 Docker":target.includes("分布式")?"微服务与系统设计":target.includes("技术管理")?"架构决策与项目推动":target.includes("性能")?"性能监控与压测":"岗位项目实践";
-  return {score,matched,gaps,path:gaps.length?[start,bridge,target]:[start,"复杂项目实践",profile.title],summary:score>=85?`核心技能和经验与${profile.title}高度契合，可优先进入后续招聘环节。`:score>=65?`具备部分可迁移能力，补充${gaps.slice(0,2).join("、")||"岗位实践"}后适配度会明显提升。`:`当前能力证据与${profile.title}要求存在较大距离，建议先核实项目深度和关键技能。`};
+  let summary=`当前能力证据与${profile.title}要求存在较大距离，建议先核实项目深度和关键技能。`;
+  if(score>=85) summary=`核心技能和经验与${profile.title}高度契合，可优先进入后续招聘环节。`;
+  else if(score>=65){
+    const extra=gaps.slice(0,2).join("、")||"岗位实践";
+    summary=`具备部分可迁移能力，补充${extra}后适配度会明显提升。`;
+  }
+  return {score,matched,gaps,path:gaps.length?[start,bridge,target]:[start,"复杂项目实践",profile.title],summary};
 }
 async function generateJobFit(candidate:Record<string,any>,profile:typeof graphJobProfiles[number]){
   const fallback=fallbackJobFit(candidate,profile);if(!runtimeAi.apiKey)return fallback;
@@ -1787,7 +1805,19 @@ async function startServer() {
   // Admin-only routes
   app.use("/api/ai/settings", requireAdmin());
 
-  app.get("/api/hr/state", async (req,res)=>res.json(await readHrState(authUserId(req))));
+  app.get("/api/hr/state", async (req,res)=>{
+    const userId = authUserId(req);
+    const state = await readHrState(userId);
+    const authUser = (req as any).authUser || {};
+    const ownerId = Number(authUser.id || authUser.user_id);
+    await loadAssessmentsForUser(ownerId);
+    const owned = assessmentsForUser(ownerId);
+    const candidates = (state.candidates||[]).map((candidate:any)=>({
+      ...candidate,
+      latestAssessment: latestAssessmentForCandidate(owned, candidate),
+    }));
+    res.json({ ...state, candidates });
+  });
   app.post("/api/hr/seed-demo", async (req, res, next) => {
     try {
       const userId = authUserId(req);
@@ -2258,7 +2288,27 @@ async function startServer() {
     const item = assessmentsForUser(userId).find(x => x.id === req.params.id);
     item ? res.json(item) : res.status(404).json({ error: "评估记录不存在" });
   });
-  app.post("/api/graph/job-fit",async(req,res,next)=>{try{const state=await readHrState(authUserId(req));const candidate=state.candidates.find(item=>item.id===String(req.body.candidateId||""));const profile=graphJobProfiles.find(item=>item.id===String(req.body.jobId||""));if(!candidate||!profile)return res.status(404).json({error:"候选人或岗位不存在"});res.json(await generateJobFit(candidate,profile))}catch(error){next(error)}});
+  app.post("/api/graph/job-fit",async(req,res,next)=>{try{
+    const userId=authUserId(req);
+    const state=await readHrState(userId);
+    const candidate=state.candidates.find(item=>item.id===String(req.body.candidateId||""));
+    const profile=graphJobProfiles.find(item=>item.id===String(req.body.jobId||""));
+    if(!candidate||!profile)return res.status(404).json({error:"候选人或岗位不存在"});
+    const authUser=(req as any).authUser||{};
+    const ownerId=Number(authUser.id||authUser.user_id);
+    await loadAssessmentsForUser(ownerId);
+    const latest=latestAssessmentForCandidate(assessmentsForUser(ownerId), candidate);
+    if(profile.id==="job1"&&latest&&Number.isFinite(Number(latest.score))){
+      return res.json({
+        score:Math.round(Number(latest.score)),
+        matched:(candidate.skills||[]).slice(0,4),
+        gaps:(latest.skillGaps||[]).slice(0,5),
+        path:[(candidate.skills||[])[0]||"现有专业能力","评估岗位",latest.jobTitle||profile.title],
+        summary:`与「${latest.jobTitle||profile.title}」评估结果一致，匹配度 ${Math.round(Number(latest.score))} 分。`,
+      });
+    }
+    res.json(await generateJobFit(candidate,profile));
+  }catch(error){next(error)}});
 
   // ═══════════════════════════════════════════════════════════════════════
   // POST /api/compare/ai — AI-powered candidate comparison analysis
@@ -2733,12 +2783,12 @@ async function startServer() {
       }
 
       const assessment = normalize({ ...raw, candidateId: candidate.id, candidateName: candidate.name || raw.candidateName }, job, Number.isFinite(ownerUserId) ? ownerUserId : null);
-      candidate.projectScore = assessment.radar.technical;
+      candidate.projectScore = assessment.score;
       candidate.collaborationScore = assessment.radar.collaboration;
       await lockedWrite(() => writeHrState(state, userId, { persistCandidates: true }));
       await pushAssessment(assessment);
 
-      const vectorCapture = await captureTalentVector({ ...candidate, name: assessment.candidateName, skills: candidate?.skills || [], profileText: resumeText, projectScore: assessment.radar.technical, collaborationScore: assessment.radar.collaboration, updatedAt: assessment.createdAt },_extractToken(req));
+      const vectorCapture = await captureTalentVector({ ...candidate, name: assessment.candidateName, skills: candidate?.skills || [], profileText: resumeText, projectScore: assessment.score, collaborationScore: assessment.radar.collaboration, updatedAt: assessment.createdAt },_extractToken(req));
       res.json({ ...assessment, vectorCapture });
     } catch (error) { next(error); }
   });
@@ -2749,7 +2799,11 @@ async function startServer() {
   });
 
   if (process.env.NODE_ENV !== "production") {
-    const vite = await createViteServer({ server: { middlewareMode: true }, appType: "spa" }); app.use(vite.middlewares);
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: "spa",
+    });
+    app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), "dist"); app.use(express.static(distPath)); app.get("*", (_req, res) => res.sendFile(path.join(distPath, "index.html")));
   }

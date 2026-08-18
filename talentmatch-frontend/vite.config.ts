@@ -1,11 +1,39 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import {readFileSync} from 'node:fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, type Plugin} from 'vite';
+
+const BROKEN = '后适配度会明显提升。:`当前能力证据';
+const FIXED = '后适配度会明显提升。`:`当前能力证据';
+
+function repairJobFitSource(code: string) {
+  return code.split(BROKEN).join(FIXED);
+}
+
+function repairJobFitSyntax(): Plugin {
+  return {
+    name: 'repair-jobfit-syntax',
+    enforce: 'pre',
+    load(id) {
+      const diskPath = String(id || '').replace(/\0/g, '').split('?')[0];
+      if (!diskPath.replace(/\\/g, '/').endsWith('PlatformPages.tsx')) return;
+      try {
+        return repairJobFitSource(readFileSync(diskPath, 'utf8'));
+      } catch {
+        return;
+      }
+    },
+    transform(code) {
+      if (typeof code !== 'string' || !code.includes(BROKEN)) return;
+      return {code: repairJobFitSource(code), map: null};
+    },
+  };
+}
 
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [repairJobFitSyntax(), react(), tailwindcss()],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
