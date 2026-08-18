@@ -1042,7 +1042,7 @@ function buildJobFit(candidate:CandidateRow,profile:typeof jobProfiles[number]):
     const start=(candidate.skills||[])[0]||"现有专业能力";
     const target=missing[0]||"岗位核心能力";
     const bridge=target.includes("Kubernetes")||target.includes("云原生")?"容器与 Docker":target.includes("分布式")?"微服务与系统设计":target.includes("技术")?"架构决策与项目推动":target.includes("性能")?"性能监控与压测":"岗位项目实践";
-    return {score:coverage.score,matched,gaps:missing,path:missing.length?[start,bridge,target]:[start,"复杂项目实践",profile.label],summary:jobFitSummary(coverage.score,profile.label,missing)};
+    return {score:coverage.score,matched,gaps:missing,path:missing.length?[start,bridge,target]:[start,"复杂项目实践",profile.label],summary:coverage.score>=80?`核心技能和经验与${profile.label}高度契合，可优先进入后续招聘环节。`:coverage.score>=60?`具备部分可迁移能力，补充${missing.slice(0,2).join("、")||"岗位实践"}后适配度会明显提升。`:`当前能力证据与${profile.label}要求存在较大距离，建议先核实项目深度和关键技能。`};
   }
   const evidence=`${(candidate.skills||[]).join(" ")} ${candidate.profileText||""}`.toLowerCase();
   const matched=profile.groups.filter(group=>group.some(skill=>evidence.includes(skill.toLowerCase()))).map(group=>group.join("/"));
