@@ -1015,9 +1015,9 @@ const candidateDimensions=(candidate?:CandidateRow)=>{
   return {skills,experience,education,project,collaboration,overall:Math.round((skills+experience+education+project+collaboration)/5)};
 };
 const jobProfiles=[
-  {id:"job1",label:"高级后端工程师",minYears:5,groups:[["Java","Go"],["微服务","分布式架构"],["Redis","MySQL"],["性能优化","高并发"]]},
-  {id:"job2",label:"云原生工程师",minYears:4,groups:[["Kubernetes","K8s"],["Docker","容器"],["Go"],["微服务","云原生"]]},
-  {id:"job3",label:"技术架构师",minYears:7,groups:[["分布式架构","系统设计"],["微服务"],["Java","Go"],["技术管理","架构"]]},
+  {id:"job1",label:"高级后端工程师",roleId:"backend",minYears:5,groups:[["Java","Go"],["微服务","分布式架构"],["Redis","MySQL"],["性能优化","高并发"]]},
+  {id:"job2",label:"云原生工程师",roleId:"devops",minYears:4,groups:[["Kubernetes","K8s"],["Docker","容器"],["Go"],["微服务","云原生"]]},
+  {id:"job3",label:"技术架构师",roleId:"tech-manager",minYears:7,groups:[["分布式架构","系统设计"],["微服务"],["Java","Go"],["技术管理","架构"]]},
 ];
 function buildJobFit(candidate:CandidateRow,profile:typeof jobProfiles[number]):JobFit{
   const assessment=alignedAssessment(candidate.latestAssessment);
@@ -1031,6 +1031,23 @@ function buildJobFit(candidate:CandidateRow,profile:typeof jobProfiles[number]):
       gaps:missing,
       path:missing.length?[start,"评估岗位",target]:[start,"评估岗位",assessment.jobTitle||profile.label],
       summary:`与「${assessment.jobTitle||profile.label}」评估结果一致，匹配度 ${Math.round(assessment.score)} 分。`,
+    };
+  }
+  const resume=String(candidate.profileText||"").trim();
+  if(resume){
+    const haystack=resume.toLowerCase();
+    const matched=profile.groups.filter(group=>group.some(skill=>haystack.includes(skill.toLowerCase()))).map(group=>group.join("/"));
+    const missing=profile.groups.filter(group=>!group.some(skill=>haystack.includes(skill.toLowerCase()))).map(group=>group[0]);
+    const coverage={score:Math.round(Math.min(98,matched.length/profile.groups.length*80+(candidate.projectScore||0)*.12+(candidate.collaborationScore||0)*.08))};
+    const start=(candidate.skills||[])[0]||"现有专业能力";
+    const target=missing[0]||"岗位核心能力";
+    const bridge=target.includes("Kubernetes")||target.includes("云原生")?"容器与 Docker":target.includes("分布式")?"微服务与系统设计":target.includes("技术")?"架构决策与项目推动":target.includes("性能")?"性能监控与压测":"岗位项目实践";
+    return {
+      score:coverage.score,
+      matched,
+      gaps:missing,
+      path:missing.length?[start,bridge,target]:[start,"复杂项目实践",profile.label],
+      summary:jobFitSummary(coverage.score,profile.label,missing),
     };
   }
   const evidence=`${(candidate.skills||[]).join(" ")} ${candidate.profileText||""}`.toLowerCase();
