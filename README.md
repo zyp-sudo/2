@@ -310,7 +310,7 @@ Copy-Item talentmatch-frontend\.env.example talentmatch-frontend\.env.local
 | `AI_PROVIDER` | `google`、`deepseek` 或 `openai` |
 | `AI_BASE_URL` | OpenAI 兼容服务地址 |
 
-AI 模型选择通过管理后台的 **AI Hub → 任务配置** 管理（见第 12 节任务类型表）。支持 Google Gemini、OpenAI、DeepSeek、Anthropic Claude 和本地 Ollama。
+AI 模型选择通过管理后台的 **AI Hub → 任务配置** 管理（见第 12 节任务类型表）。统一聊天代理当前采用 OpenAI 兼容协议，可接入 OpenAI、DeepSeek 及自定义兼容地址；Web 网关另有 Google Gemini 直接调用路径。AI Hub 可登记 Anthropic、Google 和 Ollama 等提供方类型，但原生协议适配需在相应适配器和联调完成后再认定为可用。
 
 #### 8.1 本地开发账号
 
@@ -439,11 +439,14 @@ start.ps1 / start.sh    Windows/Linux 一键启动脚本
 | 面试管理 | 日历/列表/看板三视图 + 完整 CRUD + 通知 | ✅ 完成 | 导航栏 → 面试管理 |
 | 招聘趋势洞察 | 岗位需求时间序列 + 技能热度变化 + 对比模式 | ✅ 完成 | 导航栏 → 招聘趋势 |
 | 特别关注 | 候选人收藏夹 + 最新评估追踪 | ✅ 完成 | 导航栏 → 特别关注 |
+| 人才培养 | 依赖排序的阶段学习路径、课程资源检索、任务进度持久化与基线—复评成效记录 | ✅ 工程闭环完成；真实长期成效待样本积累 | 导航栏 → 人才培养 |
 | AI Hub | 多供应商管理 + 任务模型配置 + Token 用量统计 | ✅ 完成 | 管理后台 → AI Hub |
 | 管理后台 | Dashboard + 实时日志(SSE) + ETL 治理 + 数据质量报告 | ✅ 完成 | `/admin` |
 | 岗位能力图谱 | Competition 模块 + Neo4j 全景图 + 版本 diff | ✅ 完成 | 导航栏 → 岗位能力图谱 |
 | 公司 Agent | 企业定制评分引擎 + 外部 API 适配器 | ✅ 完成 | `/api/company-agent` |
 | 向量检索 | Milvus 人才相似搜索 + 混合检索 | ✅ 完成 | `/api/talent-vectors` |
+| 岗位文档 RAG | ES 全文 + Milvus 证据向量 + Neo4j 扩展 + RRF；版本化重建、删除同步与评测门禁 | ✅ 工程闭环完成，正式指标待标注 | `/api/competition/rag` |
+| 简历解析与 OCR | TXT、文本/扫描/混合 PDF、DOCX、图片解析；中英文 OCR、版式重建、逐页质量记录与字段证据定位 | ✅ 工程闭环完成，正式指标待标注 | `/api/resumes/parse`、`/api/resumes/extract` |
 | 邮件认证 | SMTP / Capture 双模式 + 邮箱验证码 + 安全审计 | ✅ 完成 | 登录/注册流程 |
 
 ### AI 任务类型
@@ -459,6 +462,28 @@ AI Hub 管理后台（`/admin` → AI Hub → 任务配置）支持以下任务�
 | `job_auto_fill` | 岗位描述和要求自动补全 | 添加新岗位时触发 |
 
 > 没有 AI API Key 也可以使用：系统内置了基于关键词和规则的本地 fallback 逻辑。
+
+### 简历解析、OCR 与证据回查
+
+简历上传链路支持 TXT、带文本层 PDF、DOCX、PNG/JPEG/WebP，以及扫描或文本/扫描混合 PDF。系统优先读取原生文本层，对无文本或低质量页面调用随项目内置的中英文 Tesseract OCR 模型，并对双栏页面和 DOCX 表格进行阅读顺序重建。解析接口逐页返回 `native_text`/`ocr` 来源、OCR 页码、版式、质量分和告警；抽取接口为姓名、技能、学历、工作年限、经历和目标岗位返回原文片段、行号及字符偏移，无法在原文中定位的模型字段会被过滤或标记复核。当前 6 类格式工程回归为 6/6 通过、关键词召回率 1.0；该结果仅用于回归测试，不等同于真实生产简历的正式准确率。正式指标仍需使用脱敏真实样本完成双人独立标注与仲裁。
+
+### 匹配计分、困难样本与结果校准
+
+匹配引擎将岗位要求划分为必备技能和加分技能，先对简历证据执行同义归一、词边界判断、否定/学习意向过滤和原文定位，再按岗位权重计算必备技能覆盖分、最高 10 分的加分项奖励、能力维度分及技能缺口。总分、命中项和缺口由 `required_preferred_weighted_coverage_v2` 规则锁定，大模型只能补充自然语言解释。当前 12 类困难样本回归全部通过，覆盖英文子串误命中、中英文否定表达、学习计划、求职意向和加分项上限等场景；该回归不是独立样本准确率。
+
+评估记录可通过 `PUT /api/assessments/:id/outcome` 关联 Offer、录用或淘汰结果，并由 `GET /api/assessments/governance-export` 去标识化导出。`scripts/evaluate_match_governance.py` 支持冻结评分版本、候选人级 80/20 留出、等距回归、Brier 分数、期望校准误差、AUC 和群体审计；样本不足或混入多个评分版本时会阻断结论。仓库目前没有可合法使用的真实招聘结果样本，因此只能说明关联与校准管线已实现，不能宣称已经完成生产效果校准。
+
+### 关键词基线与外部平台比较边界
+
+项目提供一个公开、可复现的朴素关键词基线：对同一岗位要求和同一简历执行不区分字段的大小写无关子串匹配，再与 TalentMatch 的词边界、否定/学习意向过滤、字段证据定位和岗位权重规则进行成对比较。在现有 12 条定向困难样本中，TalentMatch 通过 12 条，关键词基线通过 5 条；差异集中在 `Go`/`Google`、`Spring`/`Springfield`、`SQL`/`SQLAlchemy`、否定表达、学习计划和目标岗位误命中。该结果只说明这些预设对抗场景中的规则行为，不是独立准确率，也不是商业招聘平台用户实验。商业平台对照所需的同条件随机交叉实验方案、任务表和观察表已写入 `docs/commercial-platform-user-study-protocol.md` 与 `data/benchmarks/platform_user_study_*_template.csv`；在取得平台授权、真实招募参与者并完成预注册分析前，项目不得宣称全面优于现有平台。
+
+### 评估报告导出与隐私验收
+
+评估结果页支持将单条记录导出为 PDF 或 DOCX，也可将当前筛选结果批量合并为一份 PDF（单次最多 50 份）。统一报告模型覆盖目标岗位、数据时间、简历解析状态、匹配总分、维度分、命中原文证据、关键缺口、风险提示、学习建议和使用声明；`GET /api/assessments/:id/report` 提供单份下载，`POST /api/assessments/reports/batch` 提供批量生成。导出默认采用 `redacted` 模式，对姓名、邮箱、电话、证件号及证据片段中的敏感内容执行脱敏，并在生成前运行字段完整性和隐私残留检查；响应禁止缓存并返回报告数量、隐私模式和生成耗时。当前 5 项报告专项测试全部通过，50 份 DOCX 与 PDF 同时生成的本机工程基准耗时约 384 ms；该数值用于本版本回归门禁，不代表所有生产部署环境的固定吞吐。
+
+### 学习路径、资源与成效追踪
+
+人才培养模块读取最近一次匹配评估中的缺失技能、权重、能力维度和前置依赖，优先安排阻塞性基础，再生成工程实践与综合复评三个阶段，每项任务包含负责人、截止天数和验收标准。培养方案、任务状态、完成时间和总体进度写入用户隔离的持久化 HR 状态。课程资源接口 `/api/hr/learning-resources/search` 在配置 Microsoft Learn Entra 访问令牌后读取实时官方目录；未配置或远端不可用时返回项目内置的官方教程清单并明确标记 `curated_fallback`。阶段任务完成后，可通过 `/api/hr/development-plans/:id/reviews` 记录同一评分口径下的基线分、复评分、差值、成果证据和评估人。该闭环可以追踪个体阶段变化，但仓库尚无长期真实培养样本，不能据此宣称课程具有因果效果。
 
 ## 13. 候选人数据流转
 
@@ -521,3 +546,61 @@ npm run build
 - 新生成的大体积爬虫原始响应
 
 更多设计说明请查看 [`docs/index.md`](docs/index.md)。
+
+### 岗位技能需求预测与概念漂移
+
+认证后可通过以下接口按稳定岗位族 ID 查询未来 3—6 个月的月度技能需求预测：
+
+```http
+GET /api/competition/trends/forecast?role_id=mobile-engineer&horizon_months=6&confidence_level=0.95
+```
+
+响应同时包含：
+
+- 基于月度需求频次的线性趋势 OLS 预测、均值置信区间和单点预测区间；
+- 基线窗口与近期窗口技能需求分布的 Jensen–Shannon 距离；
+- `stable`、`watch`、`drift_detected` 或 `insufficient_data` 漂移状态；
+- 对漂移贡献最大的上升和下降技能；
+- 历史需求频次、来源数和证据样本数。
+
+少于 4 个时间点或少于 2 个非零时间点的技能不会被外推，而是明确返回 `insufficient_data`。也可以生成离线审计结果：
+
+```powershell
+python scripts/generate_trend_forecast.py mobile-engineer --horizon-months 6 --output outputs/trend_forecast_mobile-engineer.json
+```
+
+跨行业外推使用独立的行业—岗位—技能月度证据表，并在重叠月份数、两侧非零样本数和
+历史迁移拟合度均通过门禁后才输出结果：
+
+```http
+GET /api/competition/trends/cross-industry?role_id=ai-algorithm-engineer&source_industry=通用数字技术&target_industry=金融&skill=LLM&horizon_months=3&confidence_level=0.95
+GET /api/competition/trends/cross-industry/options?role_id=ai-algorithm-engineer
+```
+
+也可以离线生成审计 JSON：
+
+```powershell
+python scripts/generate_cross_industry_forecast.py ai-algorithm-engineer 通用数字技术 金融 --skill LLM --output outputs/cross_industry_forecast.json
+```
+
+该基线返回迁移斜率、截距、重叠月份、拟合度、置信区间和预测区间。重叠证据不足或
+`R² < 0.25` 时返回 `insufficient_data`，不进行外推。结果只用于候选发现，不代表行业间
+存在因果关系，也不能直接作为招聘市场结论。
+
+### 大规模时序聚类与新岗位自动发现
+
+离线运行自动发现、稳定性验证和可选的大模型证据约束定稿：
+
+```powershell
+python scripts/discover_emerging_roles.py --output data/competition/auto_discovery_report.json
+python scripts/discover_emerging_roles.py --llm --output data/competition/auto_discovery_report.json
+```
+
+默认严格模式采用稀有特征倒排索引和加权 Jaccard 在线聚类，并以确定性重采样、跨周语义复现和来源熵验证稳定性。只有多来源、多时间窗、稳定性不低于 `0.58` 且包含新兴技术概念的聚类会进入候选列表。`--llm` 通过 AI Hub 的 `new_role_finalization` 任务生成定义，并移除不在聚类证据白名单中的技能；外发载荷只含去标识化聚合指标，不含记录 ID 和逐来源分布。模型不可用时保留规则草案且 `finalized=false`。
+
+认证后也可通过接口触发和读取报告：
+
+```http
+POST /api/competition/discoveries/auto-discovery/run?auto_finalize=false
+GET  /api/competition/discoveries/auto-discovery/report
+```

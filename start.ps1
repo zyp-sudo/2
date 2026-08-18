@@ -4,6 +4,7 @@
 $ErrorActionPreference = "Stop"
 $ProjectRoot = $PSScriptRoot
 Set-Location $ProjectRoot
+$env:TALENTMATCH_PROJECT_ROOT = $ProjectRoot
 
 $LocalEnv = Join-Path $ProjectRoot "scripts\local-env.ps1"
 if (Test-Path $LocalEnv) { . $LocalEnv }
@@ -321,7 +322,12 @@ if(-not $ReuseMode){
   }
 }
 
-$PythonExe=(Get-Command python -EA Stop).Source
+$VenvPython=Join-Path $ProjectRoot ".venv\Scripts\python.exe"
+if(Test-Path -LiteralPath $VenvPython){
+  $PythonExe=$VenvPython
+}else{
+  $PythonExe=(Get-Command python -EA Stop).Source
+}
 $BuildRoot=Join-Path $env:TEMP "xh-202621-java"
 $RuntimeOut=Join-Path $BuildRoot ("rt-"+[guid]::NewGuid().ToString("N").Substring(0,8))
 

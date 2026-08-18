@@ -1,0 +1,2 @@
+task_id,case_pair_id,job_family,job_level,job_text_id,resume_text_id,difficulty,gold_required_hits,gold_key_gaps,gold_evidence_refs,annotation_version,annotator_count,adjudicated,split
+TASK-001,PAIR-001,backend,senior,JOB-HASH-001,RESUME-HASH-001,hard,"[]","[]","[]",v1,2,false,pilot

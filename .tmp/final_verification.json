@@ -1,0 +1,13 @@
+﻿{
+  "outline_items_expected": 122,
+  "missing_outline_headings": [],
+  "level3_expected": 84,
+  "level3_actual": 84,
+  "tables": 7,
+  "table_geometry_errors": [],
+  "embedded_images": 3,
+  "fact_checklist_leaked_into_body": false,
+  "assignment_rows": 92,
+  "assignment_has_unfinished_boundaries": true,
+  "pass": true
+}

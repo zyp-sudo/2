@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "name": "job document RAG qrels template",
+    "index_version": "replace-with-frozen-index-version",
+    "gold_standard": false,
+    "adjudicated": false,
+    "independent_reviewers": 0,
+    "minimum_formal_cases": 50,
+    "scope": "填写后冻结；未完成双人独立标注和仲裁前仅输出诊断指标"
+  },
+  "cases": [
+    {
+      "case_id": "example-001",
+      "query": "示例查询，正式评测前请替换",
+      "role_id": "",
+      "expected_chunk_ids": [],
+      "expected_document_ids": []
+    }
+  ]
+}

@@ -17,6 +17,7 @@ import {
   UserRound,
 } from "lucide-react";
 import type { AssessmentViewModel } from "../../types";
+import type { ResumeEvidenceAudit, ResumeFieldEvidence } from "../../../resume-evidence";
 import { CandidateAvatar } from "../common/CandidateAvatar";
 
 /* ================================================================
@@ -40,6 +41,18 @@ export interface CardData {
   experience: string;
   resumeText: string;
   rawResumeText?: string;
+  fieldEvidence?: ResumeFieldEvidence[];
+  evidenceCoverage?: ResumeEvidenceAudit["coverage"];
+  parseAudit?: {
+    parser: string;
+    pageCount: number;
+    ocrApplied: boolean;
+    ocrPages: number[];
+    layout: string;
+    qualityStatus: "ok" | "needs_review" | "failed";
+    qualityScore?: number;
+    warnings: string[];
+  };
   sourceCandidateId?: string;
   targetJobId: string;
   targetJobTitle: string;
@@ -52,6 +65,15 @@ export interface CardData {
 
 type JobOption = { id: string; name: string; description?: string };
 
+const EVIDENCE_FIELD_LABELS: Record<ResumeFieldEvidence["field"], string> = {
+  name: "姓名",
+  skill: "技能",
+  years: "工作年限",
+  education: "教育背景",
+  experience: "项目/工作经历",
+  desiredJobTitle: "目标岗位",
+};
+
 /* ================================================================
    CandidateCard props
    ================================================================ */
@@ -61,6 +83,7 @@ interface CandidateCardProps {
   onUpdate: (id: string, patch: Partial<CardData>) => void;
   onDelete: (id: string) => void;
   onArchive?: (id: string) => void | Promise<void>;
+  onOrganize?: (id: string) => void | Promise<void>;
   onEvaluate: (id: string) => void;
   onSelect: (id: string) => void;
   isSelected: boolean;
@@ -79,6 +102,7 @@ export default function CandidateCard({
   onUpdate,
   onDelete,
   onArchive,
+  onOrganize,
   onEvaluate,
   onSelect,
   isSelected,
@@ -89,6 +113,7 @@ export default function CandidateCard({
 }: CandidateCardProps) {
   const [expanded, setExpanded] = useState(false);
   const [archiving, setArchiving] = useState(false);
+  const [organizing, setOrganizing] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef({
     active: false,
@@ -110,6 +135,9 @@ export default function CandidateCard({
     ].join("\n");
     const original=(card.rawResumeText||card.resumeText).trim();
     const text=original?`${structured}\n\n原始简历：\n${original}`:structured;
+    // #region agent log
+    fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"eval-debug",hypothesisId:"O1",location:"CandidateCard.tsx:organizeResume",message:"organize clicked",data:{name:card.name||"",resumeLen:(card.resumeText||"").length,rawLen:(card.rawResumeText||"").length,experienceLen:(card.experience||"").length,outLen:text.length,nested:original.includes("原始简历：")},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
     onUpdate(card.id, { resumeText: text, rawResumeText: original });
   }, [card, onUpdate]);
 
@@ -235,10 +263,11 @@ export default function CandidateCard({
         <motion.div
           ref={cardRef}
           data-card-id={card.id}
-          className={`candidate-card ${expanded ? "candidate-card--expanded" : ""} ${isSelected ? "candidate-card--selected" : ""} ${isLinked ? "candidate-card--linked" : ""} ${card.evaluating ? "candidate-card--evaluating" : ""} ${highlighted && card.result ? "candidate-card--highlighted" : ""}`}
+          data-optimal-talent={highlighted ? "true" : "false"}
+          className={`candidate-card ${expanded ? "candidate-card--expanded" : ""} ${isSelected ? "candidate-card--selected" : ""} ${isLinked ? "candidate-card--linked" : ""} ${card.evaluating ? "candidate-card--evaluating" : ""} ${highlighted ? "candidate-card--highlighted" : ""}`}
           style={{ left: `${card.x}px`, top: `${card.y}px` }}
           role="region"
-          aria-label={`候选人卡片：${card.name || "未命名"}`}
+          aria-label={`候选人卡片：${card.name || "未命名"}${highlighted ? "（当前最优人选）" : ""}`}
           initial={{ opacity: 0, scale: 0.88, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.85, y: 10 }}
@@ -247,6 +276,12 @@ export default function CandidateCard({
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
         >
+          {highlighted && (
+            <span className="candidate-card__optimal-badge" aria-hidden="true">
+              <Sparkles size={12} />
+              最优人选
+            </span>
+          )}
           {/* ── Header bar (drag handle) ── */}
           <div
             className="candidate-card__header"
@@ -401,6 +436,7 @@ export default function CandidateCard({
                         }
                         onPointerDown={(e) => e.stopPropagation()}
                       >
+                        <option value="">未识别</option>
                         <option>本科</option>
                         <option>硕士</option>
                         <option>博士</option>
@@ -433,17 +469,61 @@ export default function CandidateCard({
                       onPointerDown={(e) => e.stopPropagation()}
                     />
                   </label>
+                  {(card.parseAudit || Boolean(card.fieldEvidence?.length)) && (
+                    <section className="candidate-card__evidence" aria-label="简历解析与抽取证据">
+                      <div className="candidate-card__evidence-head">
+                        <strong>解析与抽取证据</strong>
+                        {card.evidenceCoverage && (
+                          <span className={card.evidenceCoverage.status === "complete" ? "is-complete" : "needs-review"}>
+                            已定位 {card.evidenceCoverage.supportedClaims}/{card.evidenceCoverage.totalClaims}
+                          </span>
+                        )}
+                      </div>
+                      {card.parseAudit && (
+                        <p className="candidate-card__parse-audit">
+                          {card.parseAudit.ocrApplied
+                            ? `OCR 已处理第 ${card.parseAudit.ocrPages.join("、") || "1"} 页`
+                            : "使用文档文本层"}
+                          {` · 共 ${card.parseAudit.pageCount} 页 · ${card.parseAudit.layout}`}
+                          {typeof card.parseAudit.qualityScore === "number" ? ` · 质量 ${Math.round(card.parseAudit.qualityScore * 100)}%` : ""}
+                        </p>
+                      )}
+                      {Boolean(card.fieldEvidence?.length) && (
+                        <ul className="candidate-card__evidence-list">
+                          {card.fieldEvidence!.slice(0, 12).map((item, index) => (
+                            <li key={`${item.field}-${item.value}-${index}`}>
+                              <b>{EVIDENCE_FIELD_LABELS[item.field]}</b>
+                              <span>{item.value}</span>
+                              <small>第 {item.line} 行：{item.snippet}</small>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {card.evidenceCoverage?.status === "needs_review" && (
+                        <p className="candidate-card__evidence-warning">未定位字段不会作为可靠证据，建议对照原文复核。</p>
+                      )}
+                    </section>
+                  )}
                 </div>
 
                   {/* ── Card actions inside expanded body ── */}
                   <div className="candidate-card__actions" style={{display:"flex",gap:8,paddingTop:4}}>
                     <button
                       className="candidate-card__generate"
-                      onClick={(e)=>{e.stopPropagation();organizeResume()}}
-                      title="按姓名、技能、经验和学历整理评估内容"
+                      disabled={organizing}
+                      onClick={async(e)=>{
+                        e.stopPropagation();
+                        if(onOrganize){
+                          setOrganizing(true);
+                          try{await onOrganize(card.id)}finally{setOrganizing(false)}
+                          return;
+                        }
+                        organizeResume();
+                      }}
+                      title="用 AI 从简历整理姓名、技能、经验和学历"
                       aria-label="整理评估内容"
                     >
-                      <Sparkles/> 整理
+                      <Sparkles/> {organizing?"整理中…":"整理"}
                     </button>
                     {onArchive&&(
                       <button

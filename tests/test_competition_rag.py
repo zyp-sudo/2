@@ -656,3 +656,65 @@ def test_hash_embed_deterministic():
     assert v1 == v2
     assert len(v1) == 128
     assert abs(sum(x * x for x in v1) - 1.0) < 0.0001
+
+
+def test_multistage_trace_and_citations_are_returned():
+    svc = _make_service()
+    result = svc.generate(
+        EvidenceGenerateRequest(
+            role_id="software-engineer",
+            question="评估",
+            candidate_claims=["精通Python"],
+        )
+    )
+
+    assert result.retrieval_trace
+    stage_names = {stage.stage for stage in result.retrieval_trace[0].stages}
+    assert {"exact_alias", "lexical", "local_vector", "milvus_evidence", "neo4j_graph"} <= stage_names
+    assert result.claims[0].citations
+    assert "exact_alias" in result.claims[0].citations[0].retrieval_stages
+
+
+def test_talent_profile_vector_hit_cannot_be_used_as_evidence():
+    talent_store = MagicMock()
+    talent_store.search.return_value = [
+        {"candidate_id": "other-person", "name": "其他候选人", "score": 0.99}
+    ]
+    svc = _make_service(milvus=talent_store)
+    result = svc.generate(
+        EvidenceGenerateRequest(
+            role_id="software-engineer",
+            question="评估",
+            candidate_claims=["精通Rust量子编译框架"],
+        )
+    )
+
+    assert not result.claims
+    assert result.blocked_claims
+    assert result.blocked_claims[0].source_ids == []
+
+
+def test_dedicated_milvus_evidence_hit_is_citable():
+    evidence_store = MagicMock()
+    evidence_store.search.return_value = [
+        {
+            "evidence_id": "resume:candidate-1:skill-rust",
+            "source_id": "resume:candidate-1",
+            "label": "Rust 项目经历",
+            "text": "候选人使用 Rust 完成编译器项目",
+            "provenance": ["resume:candidate-1"],
+            "score": 0.91,
+        }
+    ]
+    svc = _make_service(milvus=evidence_store)
+    result = svc.generate(
+        EvidenceGenerateRequest(
+            role_id="software-engineer",
+            question="评估",
+            candidate_claims=["候选人具备Rust项目经历"],
+        )
+    )
+
+    assert result.claims
+    assert result.claims[0].citations[0].source_type == "milvus"
+    assert result.mode == "offline+milvus-evidence"

@@ -1,0 +1,2 @@
+participant_id_hash,consent_version,recruiting_experience_years,condition,platform_version,task_id,presentation_order,started_at,completed_at,required_hits_json,key_gaps_json,evidence_refs_json,decision,confidence_1_to_7,usability_1_to_7,manual_corrections,platform_error,notes
+PARTICIPANT-HASH-001,CONSENT-v1,0,talentmatch,VERSION,TASK-001,1,YYYY-MM-DDThh:mm:ssZ,YYYY-MM-DDThh:mm:ssZ,"[]","[]","[]",needs_review,4,4,0,false,

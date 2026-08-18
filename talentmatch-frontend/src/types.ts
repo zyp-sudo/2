@@ -16,6 +16,43 @@ export interface AssessmentViewModel {
   gaps: string[];
   strengths: string[];
   radar: number[];
+  recommendation?: string;
+  scoreSource?: string;
+  scoreLocked?: boolean;
+  matching?: {
+    scoreMeaning: string;
+    configurationValid: boolean;
+    configurationError: string | null;
+    requiredScore?: number;
+    preferredBonus?: number;
+    requiredSkillCount: number;
+    preferredSkillCount?: number;
+    matchedSkills: Array<{
+      skill: string;
+      weight: number;
+      dimension: string;
+      kind?: "required" | "preferred";
+      matchedAlias: string;
+      evidence: { snippet: string; line: number; field: string };
+      requirementEvidence: { relation: string; relationLabel: string; sourceJobId: string; sourceJobTitle: string; sourceRequirement: string };
+    }>;
+    missingSkills: Array<{
+      skill: string;
+      weight: number;
+      dimension: string;
+      prerequisites: string[];
+      learningOrder: number;
+      requirementEvidence: { relation: string; relationLabel: string; sourceJobId: string; sourceJobTitle: string; sourceRequirement: string };
+    }>;
+    missingPreferredSkills?: Array<{
+      skill: string;
+      weight: number;
+      dimension: string;
+      kind: "preferred";
+      requirementEvidence: { relation: string; relationLabel: string; sourceJobId: string; sourceJobTitle: string; sourceRequirement: string };
+    }>;
+    dimensionCoverage: Array<{ dimension: string; score: number; matchedWeight: number; totalWeight: number }>;
+  };
 }
 
 /* ── Competition types (aligned with backend snake_case schemas) ── */

@@ -4,12 +4,35 @@ import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
 import dotenv from "dotenv";
 import multer from "multer";
-import mammoth from "mammoth";
-import { PDFParse } from "pdf-parse";
 import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, statSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
+import { parseResumeFile, pickResumeHeaderName } from "./resume-parser";
+import {
+  buildResumeFieldEvidence,
+  keepEvidenceBackedValues,
+} from "./resume-evidence";
+import {
+  evaluateRequiredSkillCoverage,
+  lockAssessmentToCoverage,
+  roleRequirementsFor,
+  type MatchCoverageResult,
+} from "./match-engine";
+import {
+  evaluateLearningOutcome,
+  generateLearningTasks,
+  searchMicrosoftLearnResources,
+  type LearningGap,
+} from "./learning-path-engine";
+import {
+  auditRedaction,
+  auditReportCompleteness,
+  buildAssessmentReport,
+  renderAssessmentReports,
+  type ReportFormat,
+  type ReportPrivacyMode,
+} from "./assessment-report";
 
 dotenv.config({ path: ".env.local" });
 dotenv.config();
@@ -66,8 +89,8 @@ const _SCORING_SYSTEM_PROMPT = `你是资深招聘评估专家。请根据目标
 
 ## 关键原则
 1. 必须基于简历事实，不要编造信息
-2. 有证据的给高分，没有证据的给中等分(50)，不要给极低分或极高分
-3. score 必须是所有维度的综合加权结果
+2. 无对应证据的维度必须标记证据不足，不得默认给中等分
+3. 最终 score、技能命中和缺口由确定性规则结果锁定；模型只生成自然语言解释和辅助维度分析
 4. skillGaps 列出简历中确实缺少的关键技能，不要写简历中已有的
 5. highlights 总结2-3条核心匹配点
 
@@ -86,40 +109,43 @@ ${resumeText}
 
 // ── Auto job matching from parsed resume fields ─────────────────────────
 function matchResumeToJobs(skills: string[], experience: string): { jobId: string; jobTitle: string; score: number }[] {
-  const results: { jobId: string; jobTitle: string; score: number }[] = [];
-  const skillLower = skills.map(s => s.toLowerCase());
-  const expLower = experience.toLowerCase();
-
-  for (const job of jobs) {
-    const raw = [job.id, job.title, ...job.requirements].join(" ");
-    const tokens = [...new Set(
-      raw
-        .replace(/[^\w一-鿿+/#.-]/g, " ")
-        .split(/\s+/)
-        .filter(t => t.length >= 2)
-    )];
-
-    let score = 0;
-    for (const token of tokens) {
-      const tLower = token.toLowerCase();
-      if (skillLower.some(s => s.includes(tLower) || tLower.includes(s))) score += 3;
-      if (expLower.includes(tLower)) score += 1;
-    }
-    const normalized = Math.min(98, Math.round((score / (tokens.length * 3)) * 100));
-    results.push({ jobId: job.id, jobTitle: job.title, score: normalized });
-  }
-
-  return results.sort((a, b) => b.score - a.score);
+  const evidence = [`核心技能：${skills.join("、")}`, experience].filter(Boolean).join("\n");
+  return jobs
+    .map((job) => ({
+      jobId: job.id,
+      jobTitle: job.title,
+      score: evaluateRequiredSkillCoverage(roleRequirementsFor(job.id, job.title), evidence).score,
+    }))
+    .sort((a, b) => b.score - a.score || a.jobId.localeCompare(b.jobId));
 }
 
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    const allowed = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/msword", "text/plain", "text/markdown"];
-    cb(null, allowed.includes(file.mimetype) || /\.(pdf|docx?|txt|md)$/i.test(file.originalname));
+    const allowed = [
+      "application/pdf",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/msword",
+      "text/plain",
+      "text/markdown",
+      "image/png",
+      "image/jpeg",
+      "image/webp",
+      "image/bmp",
+      "image/tiff",
+    ];
+    cb(null, allowed.includes(file.mimetype) || /\.(pdf|docx?|txt|md|png|jpe?g|webp|bmp|tiff?)$/i.test(file.originalname));
   },
 });
+
+type AssessmentOutcome = {
+  decision: "hired" | "offered" | "rejected" | "withdrawn" | "pending";
+  binaryOutcome: 0 | 1 | null;
+  observedAt: string;
+  source: "ats_import" | "hr_manual" | "api_sync";
+  recordedAt: string;
+};
 
 type Assessment = {
   id: string; createdAt: string; jobId: string; jobTitle: string; candidateName?: string;
@@ -127,11 +153,27 @@ type Assessment = {
   ownerUserId?: number | null;
   score: number; matchLevel: string; radar: Record<string, number>;
   experienceMatch: { relevance: number; alignment: number }; skillGaps: string[]; highlights: string[];
+  recommendation?: string;
+  matching?: MatchCoverageResult;
+  scoreSource?: string;
+  scoreLocked?: boolean;
+  evaluationSource?: string;
+  resumeParse?: {
+    parser?: string;
+    pageCount?: number;
+    ocrApplied?: boolean;
+    ocrPages?: number[];
+    layout?: string;
+    qualityStatus?: string;
+    qualityScore?: number;
+    warnings?: string[];
+  };
+  outcome?: AssessmentOutcome;
 };
 const assessmentSamples=():Assessment[]=>[
-  {id:"sample-linchen",createdAt:new Date(Date.now()-35*60000).toISOString(),jobId:"backend",jobTitle:"高级后端工程师",candidateName:"林晨",ownerUserId:null,score:91,matchLevel:"样本 · 卓越匹配",radar:{technical:94,experience:90,collaboration:84,education:78,softSkills:86},experienceMatch:{relevance:93,alignment:89},skillGaps:["Kubernetes","服务网格"],highlights:["Java、Go 与分布式系统经验覆盖核心岗位要求","具备复杂项目交付和性能优化经验"]},
-  {id:"sample-zhouning",createdAt:new Date(Date.now()-75*60000).toISOString(),jobId:"ai",jobTitle:"AI 算法工程师",candidateName:"周宁",ownerUserId:null,score:89,matchLevel:"样本 · 优秀匹配",radar:{technical:92,experience:83,collaboration:80,education:88,softSkills:82},experienceMatch:{relevance:91,alignment:86},skillGaps:["推理加速","模型评测体系"],highlights:["具备 LLM、RAG 与 PyTorch 项目经验","硕士学历与算法岗位研究要求匹配"]},
-  {id:"sample-anonymous",createdAt:new Date(Date.now()-130*60000).toISOString(),jobId:"frontend",jobTitle:"资深前端工程师",candidateName:"匿名候选人",ownerUserId:null,score:82,matchLevel:"样本 · 良好匹配",radar:{technical:86,experience:74,collaboration:86,education:76,softSkills:84},experienceMatch:{relevance:84,alignment:78},skillGaps:["大型前端架构","性能监控"],highlights:["React、TypeScript 和可视化技能匹配","团队协作证据较完整"]},
+  {id:"sample-shenyuan",createdAt:new Date(Date.now()-35*60000).toISOString(),jobId:"java",jobTitle:"Java 开发工程师",candidateName:"沈予安",ownerUserId:null,score:88,matchLevel:"样本 · 优秀匹配",radar:{technical:90,experience:86,collaboration:84,education:80,softSkills:85},experienceMatch:{relevance:90,alignment:86},skillGaps:["分布式事务","可观测性"],highlights:["Spring Boot / MySQL / Redis 覆盖 Java 岗核心栈","有履约域性能优化与灰度发布证据"]},
+  {id:"sample-hanmuchuan",createdAt:new Date(Date.now()-75*60000).toISOString(),jobId:"data-engineer",jobTitle:"数据工程师",candidateName:"韩沐川",ownerUserId:null,score:91,matchLevel:"样本 · 卓越匹配",radar:{technical:93,experience:90,collaboration:83,education:90,softSkills:84},experienceMatch:{relevance:94,alignment:90},skillGaps:["实时数仓","Flink 生产实践"],highlights:["Spark / Hive / Airflow 覆盖数仓主链路","有质量规则与口径治理的落地证据"]},
+  {id:"sample-guzhiheng",createdAt:new Date(Date.now()-130*60000).toISOString(),jobId:"fe-junior",jobTitle:"前端开发工程师",candidateName:"顾知衡",ownerUserId:null,score:86,matchLevel:"样本 · 优秀匹配",radar:{technical:88,experience:82,collaboration:88,education:78,softSkills:86},experienceMatch:{relevance:87,alignment:84},skillGaps:["E2E 测试","微前端"],highlights:["React / Vue / TypeScript 均有交付证据","具备中后台组件化与首屏优化经历"]},
 ];
 const history: Assessment[] = [];
 // Local development reads ../data. Containers can point this at a read-only
@@ -143,8 +185,8 @@ const databasePath = path.join(runtimeDataDir, "talentmatch.sqlite");
 mkdirSync(path.dirname(databasePath),{recursive:true});
 const database=new DatabaseSync(databasePath);
 
-function authUserId(req: { authUser?: Record<string, unknown> } | null | undefined): number | null {
-  const raw = req?.authUser || {};
+function authUserId(req: express.Request | { authUser?: Record<string, unknown> } | null | undefined): number | null {
+  const raw = (req as any)?.authUser || {};
   const id = Number(raw.id ?? raw.user_id);
   // Reject null/undefined/0 — Number(null)===0 would otherwise look "valid".
   return Number.isFinite(id) && id > 0 ? id : null;
@@ -160,7 +202,7 @@ function hrStateFileFor(userId: number | null | undefined): string {
   return path.join(runtimeDataDir, `hr_state_u${id}.json`);
 }
 
-/** Shared talent-library candidates (all logged-in users). Assessments stay per-user. */
+/** Shared talent-library candidates and assessments (all logged-in users). */
 const sharedCandidatesPath = path.join(runtimeDataDir, "hr_candidates_shared.json");
 let sharedCandidatesReady: Promise<void> | null = null;
 
@@ -213,11 +255,25 @@ async function readSharedCandidates(): Promise<Array<Record<string, any>>> {
   }
 }
 
-async function writeSharedCandidates(candidates: Array<Record<string, any>>) {
+async function readDeletedCandidateIds(): Promise<string[]> {
+  await ensureSharedCandidatesMigrated();
+  try {
+    const raw = JSON.parse(await fs.readFile(sharedCandidatesPath, "utf8"));
+    return Array.isArray(raw?.deletedCandidateIds) ? raw.deletedCandidateIds.map(String).filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+}
+
+async function writeSharedCandidates(candidates: Array<Record<string, any>>, extra?: { deletedCandidateIds?: string[] }) {
   await fs.mkdir(path.dirname(sharedCandidatesPath), { recursive: true });
+  const liveIds = new Set((candidates || []).map((item) => String(item?.id || "").trim()).filter(Boolean));
+  const deletedCandidateIds = Array.from(new Set([
+    ...(extra?.deletedCandidateIds ?? await readDeletedCandidateIds()),
+  ])).filter((id) => id && !liveIds.has(id));
   await fs.writeFile(
     sharedCandidatesPath,
-    JSON.stringify({ candidates: candidates || [], updatedAt: new Date().toISOString() }, null, 2),
+    JSON.stringify({ candidates: candidates || [], deletedCandidateIds, updatedAt: new Date().toISOString() }, null, 2),
     "utf8",
   );
 }
@@ -239,11 +295,24 @@ function debugHrLog(message: string, data: Record<string, unknown>) {
   // #endregion
 }
 
-function appendDebugSessionLog(entry: Record<string, unknown>) {
+function debugUnifyLog(hypothesisId: string, location: string, message: string, data: Record<string, unknown>) {
   // #region agent log
   try {
-    const line = JSON.stringify({ sessionId: "acfb03", timestamp: Date.now(), ...entry }) + "\n";
-    fs.appendFile(path.resolve(process.cwd(), "..", "debug-acfb03.log"), line).catch(() => {});
+    const runId = typeof data.runId === "string" ? String(data.runId) : "unify-db";
+    const line = JSON.stringify({
+      sessionId: "ac4de3",
+      runId,
+      hypothesisId,
+      location,
+      message,
+      data,
+      timestamp: Date.now(),
+    }) + "\n";
+    const targets = [
+      path.join(projectRoot, "debug-ac4de3.log"),
+      path.join(projectRoot, ".cursor", "debug-ac4de3.log"),
+    ];
+    for (const target of targets) fs.appendFile(target, line).catch(() => {});
   } catch {}
   // #endregion
 }
@@ -262,7 +331,7 @@ database.exec(`CREATE TABLE trend_snapshots (
 database.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_trend_version ON trend_snapshots (job_id, dataset_version)");
 
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5-minute cache TTL
-const TREND_TIMEOUT_MS = 5000;      // Java trend fetch timeout
+const TREND_TIMEOUT_MS = 20000;     // Java trend fetch timeout
 const INSIGHT_TIMEOUT_MS = 3000;    // AI insight timeout (non-critical)
 
 // ── In-flight request dedup map ──
@@ -274,6 +343,15 @@ const latestTrend = database.prepare(
 const saveTrend = database.prepare(
   "INSERT OR REPLACE INTO trend_snapshots (job_id, dataset_version, data_source, fetched_at, payload_json) VALUES (?, ?, ?, ?, ?)"
 );
+const deleteTrendCache = database.prepare("DELETE FROM trend_snapshots WHERE job_id = ?");
+
+function skillTrendsMtimeMs() {
+  try {
+    return statSync(path.join(projectRoot, "data", "kg", "skill_trends.csv")).mtimeMs;
+  } catch {
+    return 0;
+  }
+}
 type HrState = {
   candidates:Array<Record<string,any>>;
   interviews:Array<Record<string,any>>;
@@ -288,11 +366,11 @@ let writeLock = Promise.resolve();
 function lockedWrite(fn:()=>Promise<void>){writeLock=writeLock.then(fn,fn);return writeLock}
 const initialHrState:HrState = {
   candidates:[
-    {id:"candidate-linchen",name:"林晨",email:"linchen@example.com",phone:"138****1024",stage:"待评估",skills:["Java","Go","Redis","微服务"],experienceYears:6,education:"本科",projectScore:88,collaborationScore:84,createdAt:new Date().toISOString()},
-    {id:"candidate-zhouning",name:"周宁",email:"zhouning@example.com",phone:"139****3078",stage:"待面试",skills:["Python","LLM","RAG","PyTorch","SQL"],experienceYears:4,education:"硕士",projectScore:92,collaborationScore:80,createdAt:new Date().toISOString()},
-    {id:"candidate-anonymous",name:"匿名候选人",email:"",phone:"",stage:"待评估",skills:["React","TypeScript","可视化"],experienceYears:3,education:"本科",projectScore:76,collaborationScore:86,createdAt:new Date().toISOString()},
+    {id:"demo-shenyuan",name:"沈予安",email:"yuan.shen@example.com",phone:"138****2618",stage:"已评估",skills:["Java","Spring Boot","MySQL","Redis","微服务"],experienceYears:4,education:"本科",projectScore:88,collaborationScore:84,createdAt:new Date().toISOString()},
+    {id:"demo-hanmuchuan",name:"韩沐川",email:"muchuan.han@example.com",phone:"139****7731",stage:"待面试",skills:["Python","SQL","Spark","Airflow","Hive"],experienceYears:6,education:"硕士",projectScore:92,collaborationScore:83,createdAt:new Date().toISOString()},
+    {id:"demo-guzhiheng",name:"顾知衡",email:"zhiheng.gu@example.com",phone:"137****9042",stage:"已评估",skills:["React","TypeScript","Vue","Vite","CSS"],experienceYears:3,education:"本科",projectScore:86,collaborationScore:88,createdAt:new Date().toISOString()},
   ],
-  interviews:[{id:"interview-1",candidateId:"candidate-zhouning",candidateName:"周宁",jobId:"ai",jobTitle:"AI 算法工程师",title:"周宁 · 技术一面",startsAt:new Date(Date.now()+86400000).toISOString(),endsAt:new Date(Date.now()+86400000+3600000).toISOString(),timezone:"Asia/Shanghai",format:"视频",customFormat:"",location:"",meetingUrl:"",recruiterOwner:"王悦",coordinator:"李欣",interviewers:["技术面试官"],round:"技术一面",customRound:"",status:"scheduled",priority:"重要",customPriority:"",tagIds:[],focusAreas:["系统设计","项目深度"],questions:[],internalNotes:"",candidateNotes:"",contactStatus:"not_contacted",reminderMinutes:30,isPinned:false,createdAt:new Date(Date.now()-86400000).toISOString(),updatedAt:new Date().toISOString()}],
+  interviews:[{id:"interview-1",candidateId:"demo-hanmuchuan",candidateName:"韩沐川",jobId:"data-engineer",jobTitle:"数据工程师",title:"韩沐川 · 技术一面",startsAt:new Date(Date.now()+86400000).toISOString(),endsAt:new Date(Date.now()+86400000+3600000).toISOString(),timezone:"Asia/Shanghai",format:"视频",customFormat:"",location:"",meetingUrl:"",recruiterOwner:"王悦",coordinator:"李欣",interviewers:["数据面试官"],round:"技术一面",customRound:"",status:"scheduled",priority:"重要",customPriority:"",tagIds:[],focusAreas:["数仓建模","数据质量"],questions:[],internalNotes:"",candidateNotes:"",contactStatus:"not_contacted",reminderMinutes:30,isPinned:false,createdAt:new Date(Date.now()-86400000).toISOString(),updatedAt:new Date().toISOString()}],
   jobs:[],
   favorites:[],
   interviewTags:[
@@ -506,73 +584,174 @@ const normalize = (value: any, job: typeof jobs[number], ownerUserId?: number | 
   experienceMatch: { relevance: clamp(value.experienceMatch?.relevance), alignment: clamp(value.experienceMatch?.alignment) },
   skillGaps: Array.isArray(value.skillGaps) ? value.skillGaps.slice(0, 5).map(String) : [],
   highlights: Array.isArray(value.highlights) ? value.highlights.slice(0, 5).map(String) : [],
+  recommendation: typeof value.recommendation === "string" ? value.recommendation : undefined,
+  matching: value.matching && typeof value.matching === "object" ? value.matching as MatchCoverageResult : undefined,
+  scoreSource: typeof value.scoreSource === "string" ? value.scoreSource : undefined,
+  scoreLocked: value.scoreLocked === true,
+  evaluationSource: typeof value.evaluationSource === "string" ? value.evaluationSource : undefined,
+  resumeParse: value.resumeParse && typeof value.resumeParse === "object" ? {
+    parser: String(value.resumeParse.parser || "unknown"),
+    pageCount: Number.isFinite(Number(value.resumeParse.pageCount)) ? Number(value.resumeParse.pageCount) : undefined,
+    ocrApplied: typeof value.resumeParse.ocrApplied === "boolean" ? value.resumeParse.ocrApplied : undefined,
+    ocrPages: Array.isArray(value.resumeParse.ocrPages) ? value.resumeParse.ocrPages.map(Number).filter(Number.isFinite) : [],
+    layout: String(value.resumeParse.layout || "unknown"),
+    qualityStatus: String(value.resumeParse.qualityStatus || "needs_review"),
+    qualityScore: Number.isFinite(Number(value.resumeParse.qualityScore)) ? Number(value.resumeParse.qualityScore) : undefined,
+    warnings: Array.isArray(value.resumeParse.warnings) ? value.resumeParse.warnings.map(String).slice(0, 20) : [],
+  } : undefined,
+  outcome: value.outcome && typeof value.outcome === "object" ? value.outcome : undefined,
 });
+
+const sharedAssessmentsPath = path.join(runtimeDataDir, "assessments_shared.json");
+let sharedAssessmentsLoaded = false;
 
 function assessmentsForUser(userId: number | null | undefined): Assessment[] {
   if (!Number.isFinite(Number(userId))) return [];
-  return history.filter((item) => Number(item.ownerUserId) === Number(userId));
+  return history;
 }
 
-function assessmentsFileFor(userId: number) {
-  return path.join(runtimeDataDir, `assessments_u${userId}.json`);
+function assessmentDedupeKey(item: { id?: string; candidateId?: string; jobId?: string }) {
+  const candidateId = String(item.candidateId || "").trim();
+  const jobId = String(item.jobId || "").trim();
+  if (candidateId && jobId) return `${candidateId}::${jobId}`;
+  return String(item.id || "").replace(/-u\d+$/, "");
 }
 
-const loadedAssessmentUsers = new Set<number>();
+function hydrateAssessment(item: any, fallbackOwner: number | null): Assessment | null {
+  if (!item?.id) return null;
+  return {
+    id: String(item.id).replace(/-u\d+$/, ""),
+    createdAt: String(item.createdAt || new Date().toISOString()),
+    jobId: String(item.jobId || ""),
+    jobTitle: String(item.jobTitle || ""),
+    candidateName: item.candidateName ? String(item.candidateName) : undefined,
+    candidateId: item.candidateId ? String(item.candidateId) : undefined,
+    ownerUserId: Number.isFinite(Number(item.ownerUserId)) ? Number(item.ownerUserId) : fallbackOwner,
+    score: clamp(item.score),
+    matchLevel: String(item.matchLevel || "良好匹配"),
+    radar: {
+      technical: clamp(item.radar?.technical),
+      experience: clamp(item.radar?.experience),
+      collaboration: clamp(item.radar?.collaboration),
+      education: clamp(item.radar?.education),
+      softSkills: clamp(item.radar?.softSkills),
+    },
+    experienceMatch: {
+      relevance: clamp(item.experienceMatch?.relevance),
+      alignment: clamp(item.experienceMatch?.alignment),
+    },
+    skillGaps: Array.isArray(item.skillGaps) ? item.skillGaps.slice(0, 5).map(String) : [],
+    highlights: Array.isArray(item.highlights) ? item.highlights.slice(0, 5).map(String) : [],
+    recommendation: typeof item.recommendation === "string" ? item.recommendation : undefined,
+    matching: item.matching && typeof item.matching === "object" ? item.matching as MatchCoverageResult : undefined,
+    scoreSource: typeof item.scoreSource === "string" ? item.scoreSource : undefined,
+    scoreLocked: item.scoreLocked === true,
+    evaluationSource: typeof item.evaluationSource === "string" ? item.evaluationSource : undefined,
+    resumeParse: item.resumeParse && typeof item.resumeParse === "object" ? {
+      parser: String(item.resumeParse.parser || "unknown"),
+      pageCount: Number.isFinite(Number(item.resumeParse.pageCount)) ? Number(item.resumeParse.pageCount) : undefined,
+      ocrApplied: typeof item.resumeParse.ocrApplied === "boolean" ? item.resumeParse.ocrApplied : undefined,
+      ocrPages: Array.isArray(item.resumeParse.ocrPages) ? item.resumeParse.ocrPages.map(Number).filter(Number.isFinite) : [],
+      layout: String(item.resumeParse.layout || "unknown"),
+      qualityStatus: String(item.resumeParse.qualityStatus || "needs_review"),
+      qualityScore: Number.isFinite(Number(item.resumeParse.qualityScore)) ? Number(item.resumeParse.qualityScore) : undefined,
+      warnings: Array.isArray(item.resumeParse.warnings) ? item.resumeParse.warnings.map(String).slice(0, 20) : [],
+    } : undefined,
+    outcome: item.outcome && typeof item.outcome === "object" ? item.outcome : undefined,
+  };
+}
 
 async function loadAssessmentsForUser(userId: number | null | undefined) {
   const id = Number(userId);
-  if (!Number.isFinite(id) || id <= 0 || loadedAssessmentUsers.has(id)) return;
-  loadedAssessmentUsers.add(id);
-  try {
-    const raw = JSON.parse(await fs.readFile(assessmentsFileFor(id), "utf8"));
-    const items = Array.isArray(raw?.items) ? raw.items : Array.isArray(raw) ? raw : [];
-    const existing = new Set(assessmentsForUser(id).map((item) => item.id));
-    for (const item of items) {
-      if (!item?.id || existing.has(String(item.id))) continue;
-      history.push({
-        id: String(item.id),
-        createdAt: String(item.createdAt || new Date().toISOString()),
-        jobId: String(item.jobId || ""),
-        jobTitle: String(item.jobTitle || ""),
-        candidateName: item.candidateName ? String(item.candidateName) : undefined,
-        candidateId: item.candidateId ? String(item.candidateId) : undefined,
-        ownerUserId: id,
-        score: clamp(item.score),
-        matchLevel: String(item.matchLevel || "良好匹配"),
-        radar: {
-          technical: clamp(item.radar?.technical),
-          experience: clamp(item.radar?.experience),
-          collaboration: clamp(item.radar?.collaboration),
-          education: clamp(item.radar?.education),
-          softSkills: clamp(item.radar?.softSkills),
-        },
-        experienceMatch: {
-          relevance: clamp(item.experienceMatch?.relevance),
-          alignment: clamp(item.experienceMatch?.alignment),
-        },
-        skillGaps: Array.isArray(item.skillGaps) ? item.skillGaps.slice(0, 5).map(String) : [],
-        highlights: Array.isArray(item.highlights) ? item.highlights.slice(0, 5).map(String) : [],
-      });
-      existing.add(String(item.id));
+  if (!Number.isFinite(id) || id <= 0) return;
+  if (sharedAssessmentsLoaded) return;
+  sharedAssessmentsLoaded = true;
+  const byKey = new Map<string, Assessment>();
+  const ingest = (items: any[], fallbackOwner: number | null) => {
+    if (!Array.isArray(items)) return;
+    for (const raw of items) {
+      const item = hydrateAssessment(raw, fallbackOwner);
+      if (!item) continue;
+      const key = assessmentDedupeKey(item);
+      const prev = byKey.get(key);
+      if (!prev || String(item.createdAt) > String(prev.createdAt) || (item.score > prev.score && String(item.createdAt) >= String(prev.createdAt))) {
+        byKey.set(key, item);
+      }
     }
-  } catch {
-    /* first run / missing file */
-  }
+  };
+  try {
+    const raw = JSON.parse(await fs.readFile(sharedAssessmentsPath, "utf8"));
+    ingest(Array.isArray(raw?.items) ? raw.items : Array.isArray(raw) ? raw : [], null);
+  } catch { /* first run */ }
+  try {
+    const files = await fs.readdir(runtimeDataDir);
+    for (const file of files) {
+      const matched = /^assessments_u(\d+)\.json$/.exec(file);
+      if (!matched) continue;
+      try {
+        const raw = JSON.parse(await fs.readFile(path.join(runtimeDataDir, file), "utf8"));
+        ingest(Array.isArray(raw?.items) ? raw.items : Array.isArray(raw) ? raw : [], Number(matched[1]));
+      } catch {}
+    }
+  } catch {}
+  history.length = 0;
+  history.push(...[...byKey.values()].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))));
+  await persistAssessmentsForUser(id);
 }
 
 async function persistAssessmentsForUser(userId: number | null | undefined) {
   const id = Number(userId);
   if (!Number.isFinite(id) || id <= 0) return;
-  loadedAssessmentUsers.add(id);
+  sharedAssessmentsLoaded = true;
   await fs.mkdir(runtimeDataDir, { recursive: true });
-  const items = assessmentsForUser(id);
-  await fs.writeFile(assessmentsFileFor(id), JSON.stringify({ items }, null, 2), "utf8");
+  await fs.writeFile(
+    sharedAssessmentsPath,
+    JSON.stringify({ items: history, updatedAt: new Date().toISOString() }, null, 2),
+    "utf8",
+  );
 }
 
 async function pushAssessment(assessment: Assessment) {
   history.unshift(assessment);
   if (history.length > 2000) history.length = 2000;
   await persistAssessmentsForUser(assessment.ownerUserId);
+}
+
+async function persistCandidateAssessment(
+  userId: number | null,
+  candidate: Record<string, any>,
+  raw: any,
+  job: { id: string; title: string; description?: string; requirements?: string[] },
+) {
+  const ownerUserId = Number.isFinite(Number(userId)) && Number(userId) > 0 ? Number(userId) : null;
+  await loadAssessmentsForUser(ownerUserId);
+  const assessment = normalize(
+    { ...raw, candidateId: candidate.id, candidateName: candidate.name || raw.candidateName },
+    job as (typeof jobs)[number],
+    ownerUserId,
+  );
+  const idx = history.findIndex((item) => (
+    Number(item.ownerUserId) === Number(ownerUserId)
+    && item.candidateId === candidate.id
+    && item.jobId === job.id
+  ));
+  if (idx >= 0) {
+    assessment.id = history[idx].id;
+    assessment.createdAt = history[idx].createdAt;
+    history[idx] = assessment;
+    await persistAssessmentsForUser(ownerUserId);
+    return assessment;
+  }
+  await pushAssessment(assessment);
+  return assessment;
+}
+
+function resolveArchiveJob(body: Record<string, any>) {
+  const typedTitle = String(body.jobTitle || "").trim();
+  return jobs.find((item) => item.id === body.jobId)
+    || (typedTitle
+      ? { id: `custom-${typedTitle}`, title: typedTitle, description: "HR 自定义目标岗位", requirements: ["结合候选人技能、经历、学历和项目证据进行综合判断"] }
+      : null);
 }
 
 function latestAssessmentForCandidate(owned: Assessment[], candidate: Record<string, any> | undefined | null) {
@@ -630,7 +809,7 @@ function buildDemoInterviews(templates: Array<Record<string, any>>, now = Date.n
       candidateNotes: "",
       contactStatus: "not_contacted",
       reminderMinutes: 30,
-      isPinned: tpl.candidateId === "demo-zhouning",
+      isPinned: tpl.candidateId === "demo-hanmuchuan",
       createdAt: new Date(now - 86400000).toISOString(),
       updatedAt: new Date(now).toISOString(),
     };
@@ -638,11 +817,12 @@ function buildDemoInterviews(templates: Array<Record<string, any>>, now = Date.n
 }
 
 function injectDemoAssessments(userId: number, assessments: Array<Record<string, any>>, candidates: Array<Record<string, any>>) {
-  const ownedIds = new Set(assessmentsForUser(userId).map((item) => item.id));
+  const ownedKeys = new Set(history.map((item) => assessmentDedupeKey(item)));
   const added: Assessment[] = [];
   assessments.forEach((sample, index) => {
-    const id = `${sample.id}-u${userId}`;
-    if (ownedIds.has(id)) return;
+    const id = String(sample.id);
+    const key = assessmentDedupeKey({ id, candidateId: sample.candidateId, jobId: sample.jobId });
+    if (ownedKeys.has(key)) return;
     const byId = sample.candidateId
       ? candidates.find((item) => item.id === sample.candidateId)
       : undefined;
@@ -663,6 +843,7 @@ function injectDemoAssessments(userId: number, assessments: Array<Record<string,
       skillGaps: Array.isArray(sample.skillGaps) ? sample.skillGaps : [],
       highlights: Array.isArray(sample.highlights) ? sample.highlights : [],
     });
+    ownedKeys.add(key);
   });
   if (added.length) history.unshift(...added);
   return added.length;
@@ -674,7 +855,7 @@ async function seedDemoForUser(userId: number, options?: { replaceIsolationOnly?
   const demo = await loadDemoShowcase();
   const state = await readHrState(userId);
   const existingIds = new Set(state.candidates.map((item) => String(item.id)));
-  const demoCandidates = demo.candidates.map((item) => ({
+  const demoCandidates: Array<Record<string, any>> = demo.candidates.map((item) => ({
     ...item,
     createdAt: item.createdAt || new Date().toISOString(),
   }));
@@ -684,11 +865,14 @@ async function seedDemoForUser(userId: number, options?: { replaceIsolationOnly?
   if (options?.replaceIsolationOnly) {
     candidates = candidates.filter((item) => !String(item.id).startsWith("demo-"));
   }
+  const deletedCandidateIds = new Set(await readDeletedCandidateIds());
   demoCandidates.forEach((candidate) => {
+    if (deletedCandidateIds.has(String(candidate.id))) return;
     const idx = candidates.findIndex((item) => item.id === candidate.id);
     if (idx >= 0) candidates[idx] = { ...candidates[idx], ...candidate };
     else candidates.unshift(candidate);
   });
+  candidates = candidates.filter((item) => !deletedCandidateIds.has(String(item.id)));
 
   const demoInterviewIds = new Set(demo.interviewTemplates.map((item) => String(item.id)));
   const interviews = [
@@ -705,7 +889,11 @@ async function seedDemoForUser(userId: number, options?: { replaceIsolationOnly?
   };
   await lockedWrite(() => writeHrState(next, userId, { persistCandidates: true }));
   await loadAssessmentsForUser(userId);
-  const assessmentAdded = injectDemoAssessments(userId, demo.assessments, next.candidates);
+  const assessmentAdded = injectDemoAssessments(
+    userId,
+    demo.assessments.filter((item) => !deletedCandidateIds.has(String(item.candidateId || ""))),
+    next.candidates,
+  );
   if (assessmentAdded > 0) await persistAssessmentsForUser(userId);
   return {
     userId,
@@ -856,6 +1044,8 @@ function extractResumeFields(text: string) {
           if (_sFirst.includes(first[0]) || _cFirst.has(pf2)) {
             name = first;
           }
+        } else if (/[A-Za-z]/.test(first) && /[一-鿿]/.test(first)) {
+          // Mixed Latin+CJK is OCR garbage (e.g. "AAA主"), not a person name.
         } else {
           // Non-CJK: English name etc. — also reject known tech terms
           if (!/^(Java|Python|React|Vue|Spring|Golang|Node|Angular|Docker|Redis|MySQL|Linux|Nginx|Kafka|Git|Spring\s*Boot)$/i.test(first)) {
@@ -1004,7 +1194,10 @@ function extractResumeFields(text: string) {
     }
   }
 
-  // ── Skills extraction ─────────────────────────────────────────────────
+  if (name && /[A-Za-z]/.test(name) && /[一-鿿]/.test(name)) name = "";
+  if (!name) {
+    name = pickResumeHeaderName(clean);
+  }
   const skillKeywords = [
     "Java","Python","Go","Golang","C++","C#","Rust","JavaScript","TypeScript","React","Vue","Angular",
     "Node.js","Express","Spring","Spring Boot","Django","Flask","FastAPI","Kubernetes","K8s","Docker","AWS","Azure","GCP",
@@ -1042,14 +1235,19 @@ function extractResumeFields(text: string) {
     /(?:工作年限|从业|experience)[：:\s]*\s*(\d+)/i,
     /(\d+)\s*年\s*(?:以上|左右)?\s*(?:工作|开发|项目|从业)/,
     /(\d+)\+?\s*years?/i,
+    /([一二三四五六七八九十两])\s*年(?:以上|左右)?\s*(?:工作|开发|项目|经验|前端|后端)?/,
   ];
+  const chineseYears: Record<string, number> = { 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
   for (const p of yearsPatterns) {
     const m = text.match(p);
-    if (m) { years = Math.min(99, parseInt(m[1])); break; }
+    if (m) {
+      years = Math.min(99, chineseYears[m[1]] ?? parseInt(m[1], 10));
+      if (Number.isFinite(years) && years > 0) break;
+    }
   }
 
   // ── Education ──────────────────────────────────────────────────────────
-  let education = "本科";
+  let education = "";
   if (/博士|Ph\.?D|Doctorate/i.test(text)) education = "博士";
   else if (/硕士|研究生|Master|MBA|EMBA/i.test(text)) education = "硕士";
   else if (/专科|大专|Associate/i.test(text)) education = "专科";
@@ -1074,15 +1272,24 @@ function extractResumeFields(text: string) {
   return { name, skills: skills.slice(0, 8), years: String(years), education, experience, desiredJobTitle };
 }
 
-async function extractText(file: Express.Multer.File) {
-  const ext = path.extname(file.originalname).toLowerCase();
-  if (ext === ".txt" || ext === ".md" || file.mimetype.startsWith("text/")) return file.buffer.toString("utf8");
-  if (ext === ".docx") return (await mammoth.extractRawText({ buffer: file.buffer })).value;
-  if (ext === ".pdf") {
-    const parser = new PDFParse({ data: file.buffer });
-    try { return (await parser.getText()).text; } finally { await parser.destroy(); }
-  }
-  throw Object.assign(new Error("暂不支持旧版 DOC，请转换为 DOCX、PDF 或 TXT"), { status: 415 });
+function matchJobByDesiredTitle(desiredTitle: string) {
+  const normalized = normalizeDetectedJobTitle(desiredTitle);
+  if (!normalized) return null;
+  return jobs.find((item) => normalizeDetectedJobTitle(item.title) === normalized)
+    || jobs.find((item) => {
+      const title = normalizeDetectedJobTitle(item.title);
+      return Boolean(title) && (title.includes(normalized) || normalized.includes(title));
+    })
+    || null;
+}
+
+function attachResumeEvidence(text: string, fields: ReturnType<typeof extractResumeFields>) {
+  const audit = buildResumeFieldEvidence(text, fields);
+  return {
+    ...fields,
+    fieldEvidence: audit.evidence,
+    evidenceCoverage: audit.coverage,
+  };
 }
 
 async function startServer() {
@@ -1216,10 +1423,16 @@ async function startServer() {
     return async (req, res, next) => {
       const token = _extractToken(req);
       if (!token) {
+        if (String(req.originalUrl||req.url||"").includes("/candidates/archive")) {
+          debugUnifyLog("H7", "server.ts:requireAuth", "archive auth missing token", { path: req.originalUrl||req.url, method: req.method });
+        }
         return res.status(401).json({ error: "请先登录" });
       }
       const user = await verifyToken(token);
       if (!user) {
+        if (String(req.originalUrl||req.url||"").includes("/candidates/archive")) {
+          debugUnifyLog("H7", "server.ts:requireAuth", "archive auth verify failed", { path: req.originalUrl||req.url, method: req.method, tokenLen: token.length });
+        }
         return res.status(401).json({ error: "登录已过期，请重新登录" });
       }
       if (role && user.role !== role) {
@@ -1271,6 +1484,17 @@ async function startServer() {
       const forwardPath: string = (isWrapped ? body.url : req.url).replace(/^\/api\/platform\/storage/, "").replace(/^\/api\/platform\/java/, "");
       const forwardMethod: string = isWrapped ? body.method : req.method;
       const forwardBody: any = isWrapped ? body.body : body;
+      // #region agent log
+      if (forwardPath.startsWith("/api/company-agent")) {
+        debugUnifyLog("A5", "server.ts:proxyPlatform", "company-agent proxy request", {
+          runId: "post-fix",
+          baseUrl,
+          wrapped: isWrapped,
+          forwardPath,
+          forwardMethod,
+        });
+      }
+      // #endregion
 
       // ── Auth check ──────────────────────────────────────────────────
       const isPublic = PUBLIC_PROXY_PATHS.has(forwardPath) || forwardPath.startsWith("/docs") || forwardPath.startsWith("/redoc") || forwardPath.startsWith("/openapi.json");
@@ -1330,6 +1554,16 @@ async function startServer() {
         headers: forwardHeaders,
         body: ["GET", "HEAD"].includes(forwardMethod) ? undefined : JSON.stringify(forwardBody || {}),
       });
+      // #region agent log
+      if (forwardPath.startsWith("/api/company-agent")) {
+        debugUnifyLog("A5", "server.ts:proxyPlatform", "company-agent proxy response", {
+          runId: "post-fix",
+          forwardPath,
+          status: upstream.status,
+          contentType: upstream.headers.get("content-type") || "",
+        });
+      }
+      // #endregion
       const contentType = upstream.headers.get("content-type") || "application/json; charset=utf-8";
 
       // ── Forward Set-Cookie headers ─────────────────────────────────
@@ -1778,7 +2012,6 @@ async function startServer() {
   app.use("/api/notifications", requireAuth());
   app.use("/api/assessments", requireAuth());
   app.use("/api/graph", requireAuth());
-  app.use("/api/trends", requireAuth());
   app.use("/api/resumes", requireAuth());
   app.use("/api/evaluate", requireAuth());
   app.use("/api/vector", requireAuth());
@@ -1787,7 +2020,20 @@ async function startServer() {
   // Admin-only routes
   app.use("/api/ai/settings", requireAdmin());
 
-  app.get("/api/hr/state", async (req,res)=>res.json(await readHrState(authUserId(req))));
+  app.get("/api/hr/state", async (req,res)=>{
+    const state = await readHrState(authUserId(req));
+    // #region agent log
+    const stages = (state.candidates||[]).map((c:any)=>({id:c.id,name:c.name,stage:c.stage||""}));
+    debugUnifyLog("H1", "server.ts:/api/hr/state", "hr state candidates", {
+      runId: "post-fix",
+      userId: authUserId(req),
+      total: stages.length,
+      archived: stages.filter((c)=>String(c.stage).includes("归档")).length,
+      stages,
+    });
+    // #endregion
+    res.json(state);
+  });
   app.post("/api/hr/seed-demo", async (req, res, next) => {
     try {
       const userId = authUserId(req);
@@ -1817,14 +2063,91 @@ async function startServer() {
     if(avatarInput&&(!/^data:image\/(png|jpe?g|webp);base64,/.test(avatarInput)||avatarInput.length>1_500_000)){
       return res.status(400).json({error:"头像格式不支持或图片过大，请上传 2MB 以内的 png/jpg/webp 图片"});
     }
-    const state=await readHrState(authUserId(req));const item={id:crypto.randomUUID(),name:String(req.body.name||"匿名候选人").trim()||"匿名候选人",email:String(req.body.email||""),phone:String(req.body.phone||""),stage:String(req.body.stage||"待评估"),skills:Array.isArray(req.body.skills)?req.body.skills:String(req.body.skills||"").split(/[,，、]/).filter(Boolean),experienceYears:Number(req.body.experienceYears||0),education:String(req.body.education||"未填写"),projectScore:Number(req.body.projectScore||0),collaborationScore:Number(req.body.collaborationScore||0),profileText:String(req.body.profileText||req.body.resumeText||""),avatar:avatarInput||undefined,createdAt:new Date().toISOString()};state.candidates.unshift(item);await lockedWrite(()=>writeHrState(state, authUserId(req), { persistCandidates: true }));const vectorCapture=await captureTalentVector(item,_extractToken(req));res.status(201).json({...item,vectorCapture})}catch(e){next(e)}});
+    const state=await readHrState(authUserId(req));const item={id:crypto.randomUUID(),name:String(req.body.name||"匿名候选人").trim()||"匿名候选人",email:String(req.body.email||""),phone:String(req.body.phone||""),stage:String(req.body.stage||"待评估"),skills:Array.isArray(req.body.skills)?req.body.skills:String(req.body.skills||"").split(/[,，、]/).filter(Boolean),experienceYears:Number(req.body.experienceYears||0),education:String(req.body.education||"未填写"),projectScore:Number(req.body.projectScore||0),collaborationScore:Number(req.body.collaborationScore||0),profileText:String(req.body.profileText||req.body.resumeText||""),avatar:avatarInput||undefined,createdAt:new Date().toISOString()};state.candidates.unshift(item);await lockedWrite(()=>writeHrState(state, authUserId(req), { persistCandidates: true }));
+    // #region agent log
+    const uid=authUserId(req);
+    await loadAssessmentsForUser(uid);
+    debugUnifyLog("H2", "server.ts:POST /api/hr/candidates", "candidate created without assessment upsert", {
+      userId: uid,
+      candidateId: item.id,
+      name: item.name,
+      stage: item.stage,
+      assessmentCount: assessmentsForUser(uid).filter((a)=>a.candidateId===item.id || a.candidateName===item.name).length,
+    });
+    // #endregion
+    const vectorCapture=await captureTalentVector(item,_extractToken(req));res.status(201).json({...item,vectorCapture})}catch(e){next(e)}});
+  app.post("/api/hr/candidates/archive", async (req,res,next)=>{try{
+    debugUnifyLog("H2", "server.ts:POST /api/hr/candidates/archive", "archive handler enter", {
+      runId: "post-fix",
+      userId: authUserId(req),
+      candidateId: String(req.body?.candidateId||""),
+      name: String(req.body?.name||""),
+      hasAssessment: Boolean(req.body?.assessment),
+    });
+    const avatarInput=String(req.body.avatar||"");
+    if(avatarInput&&(!/^data:image\/(png|jpe?g|webp);base64,/.test(avatarInput)||avatarInput.length>1_500_000)){
+      return res.status(400).json({error:"头像格式不支持或图片过大，请上传 2MB 以内的 png/jpg/webp 图片"});
+    }
+    const userId=authUserId(req);
+    const state=await readHrState(userId);
+    const requestedId=String(req.body.candidateId||"").trim();
+    const name=String(req.body.name||"匿名候选人").trim()||"匿名候选人";
+    let candidate=(requestedId&&state.candidates.find((item)=>item.id===requestedId))
+      || state.candidates.find((item)=>item.name===name);
+    const skills=Array.isArray(req.body.skills)?req.body.skills:String(req.body.skills||"").split(/[,，、]/).filter(Boolean);
+    if(!candidate){
+      candidate={
+        id:crypto.randomUUID(),
+        name,
+        email:String(req.body.email||""),
+        phone:String(req.body.phone||""),
+        stage:"已归档",
+        skills,
+        experienceYears:Number(req.body.experienceYears||0),
+        education:String(req.body.education||"未填写"),
+        projectScore:Number(req.body.projectScore||0),
+        collaborationScore:Number(req.body.collaborationScore||0),
+        profileText:String(req.body.profileText||req.body.resumeText||""),
+        avatar:avatarInput||undefined,
+        createdAt:new Date().toISOString(),
+      };
+      state.candidates.unshift(candidate);
+    }else{
+      candidate.name=name;
+      candidate.stage="已归档";
+      candidate.education=String(req.body.education||candidate.education||"未填写");
+      candidate.experienceYears=Number(req.body.experienceYears ?? candidate.experienceYears ?? 0);
+      candidate.skills=skills.length?skills:candidate.skills;
+      if(req.body.profileText||req.body.resumeText) candidate.profileText=String(req.body.profileText||req.body.resumeText||"");
+      if(avatarInput) candidate.avatar=avatarInput;
+    }
+    const job=resolveArchiveJob(req.body||{});
+    let assessment=null;
+    if(req.body.assessment&&typeof req.body.assessment==="object"&&job){
+      assessment=await persistCandidateAssessment(userId, candidate, req.body.assessment, job);
+      candidate.projectScore=assessment.radar.technical;
+      candidate.collaborationScore=assessment.radar.collaboration;
+    }
+    await lockedWrite(()=>writeHrState(state, userId, { persistCandidates: true }));
+    if(!assessment){
+      await loadAssessmentsForUser(userId);
+      assessment=latestAssessmentForCandidate(assessmentsForUser(userId), candidate);
+    }
+    // #region agent log
+    debugUnifyLog("H2", "server.ts:POST /api/hr/candidates/archive", "archive unified candidate+assessment", {
+      runId: "post-fix",
+      userId,
+      candidateId: candidate.id,
+      name: candidate.name,
+      stage: candidate.stage,
+      assessmentId: assessment?.id||"",
+      assessmentCount: assessmentsForUser(userId).filter((item)=>item.candidateId===candidate.id || item.candidateName===candidate.name).length,
+    });
+    // #endregion
+    const vectorCapture=await captureTalentVector(candidate,_extractToken(req));
+    res.status(201).json({...candidate,assessment,vectorCapture});
+  }catch(e){next(e)}});
   // ── Node server liveness ──────────────────────────────────────────────
-  // #region agent log
-  app.post("/api/debug-session-log", (req, res) => {
-    appendDebugSessionLog(req.body && typeof req.body === "object" ? req.body : { message: "empty" });
-    res.status(204).end();
-  });
-  // #endregion
   app.get("/api/health", (_req, res) => {
     const sourceFp = process.env.SOURCE_FINGERPRINT || "";
     res.json({
@@ -2062,13 +2385,94 @@ async function startServer() {
     for(const key of allowed){if(req.body[key]!==undefined) (c as any)[key]=req.body[key]}
     if(req.body.skills) c.skills=Array.isArray(req.body.skills)?req.body.skills:String(req.body.skills).split(/[,，、]/).filter(Boolean);
     await lockedWrite(()=>writeHrState(state, authUserId(req), { persistCandidates: true }));
+    // #region agent log
+    const uid=authUserId(req);
+    await loadAssessmentsForUser(uid);
+    debugUnifyLog("H2", "server.ts:PATCH /api/hr/candidates", "candidate patched", {
+      userId: uid,
+      candidateId: c.id,
+      name: c.name,
+      stage: c.stage,
+      assessmentCount: assessmentsForUser(uid).filter((a)=>a.candidateId===c.id || a.candidateName===c.name).length,
+    });
+    // #endregion
     res.json(c);
+  }catch(e){next(e)}});
+
+  app.delete("/api/hr/candidates/:id",async(req,res,next)=>{try{
+    const userId=authUserId(req);
+    const candidateId=String(req.params.id||"").trim();
+    if(!candidateId) return res.status(400).json({error:"缺少候选人编号"});
+    const state=await readHrState(userId);
+    const candidate=state.candidates.find(item=>item.id===candidateId);
+    const candidateName=String(candidate?.name||req.body?.name||"").trim();
+    state.candidates=state.candidates.filter(item=>item.id!==candidateId);
+    state.favorites=state.favorites.filter(id=>id!==candidateId);
+    if(Array.isArray(state.developmentPlans)){
+      state.developmentPlans=state.developmentPlans.filter((plan:Record<string,any>)=>plan.candidateId!==candidateId);
+    }
+    const deletedCandidateIds=Array.from(new Set([...(await readDeletedCandidateIds()), candidateId]));
+    await lockedWrite(async()=>{
+      await writeSharedCandidates(state.candidates||[], { deletedCandidateIds });
+      await writeHrState(state, userId);
+    });
+    await loadAssessmentsForUser(userId);
+    const before=history.length;
+    history.splice(0, history.length, ...history.filter(item=>{
+      if(item.candidateId && item.candidateId===candidateId) return false;
+      if(candidateName && (item.candidateName||"匿名候选人")===candidateName) return false;
+      return true;
+    }));
+    const removedAssessments=before-history.length;
+    await persistAssessmentsForUser(userId);
+    // #region agent log
+    debugUnifyLog("D1", "server.ts:DELETE /api/hr/candidates/:id", "candidate deleted from results+pool", {
+      runId: "post-fix",
+      userId,
+      candidateId,
+      candidateName,
+      removedAssessments,
+      remainingCandidates: state.candidates.length,
+      remainingAssessments: history.length,
+    });
+    // #endregion
+    res.json({deleted:true,candidateId,removedAssessments});
+  }catch(e){next(e)}});
+
+  app.delete("/api/assessments/:id",async(req,res,next)=>{try{
+    const userId=authUserId(req);
+    await loadAssessmentsForUser(userId);
+    const assessmentId=String(req.params.id||"").trim();
+    const idx=history.findIndex(item=>item.id===assessmentId);
+    if(idx<0) return res.status(404).json({error:"评估记录不存在"});
+    const removed=history.splice(idx,1)[0];
+    await persistAssessmentsForUser(userId);
+    debugUnifyLog("D1", "server.ts:DELETE /api/assessments/:id", "assessment record deleted", {
+      runId: "post-fix",
+      userId,
+      assessmentId,
+      candidateId: removed.candidateId||"",
+      name: removed.candidateName||"",
+    });
+    res.json({deleted:true,id:assessmentId});
   }catch(e){next(e)}});
 
   // ── Talent development plans ────────────────────────────────────────────
   // This is the first persistent HR-only talent-development slice. Plans are
   // stored in the same locked HR state repository as candidates/interviews so
   // they survive gateway restarts and cannot be lost through concurrent writes.
+  app.get("/api/hr/learning-resources/search",async(req,res,next)=>{try{
+    const query=String(req.query.q||"").trim();
+    if(query.length<2)return res.status(400).json({error:"请提供至少 2 个字符的技能关键词"});
+    const result=await searchMicrosoftLearnResources({
+      query,
+      token:String(process.env.MICROSOFT_LEARN_API_TOKEN||""),
+      endpoint:String(process.env.MICROSOFT_LEARN_API_URL||"https://learn.microsoft.com/api/v1/modules"),
+      limit:Math.min(12,Math.max(1,Number(req.query.limit||6))),
+    });
+    res.json({query,...result});
+  }catch(e){next(e)}});
+
   app.get("/api/hr/development-plans",async(req,res,next)=>{try{
     const state=await readHrState(authUserId(req));
     const items=(state.developmentPlans||[])
@@ -2101,23 +2505,22 @@ async function startServer() {
     const owner=String(req.body.owner||"HR 负责人").trim()||"HR 负责人";
     const durationDays=Math.min(180,Math.max(30,Number(req.body.durationDays||90)));
     const now=new Date().toISOString();
-    const phaseDays=[30,60,90].filter(day=>day<=durationDays);
-    if(!phaseDays.includes(durationDays))phaseDays.push(durationDays);
     const focus=gaps.length?gaps:["岗位实践","业务理解","协作与沟通"];
-    const tasks=phaseDays.map((day,index)=>{
-      const skill=focus[index%focus.length];
+    const requestGapDetails=Array.isArray(req.body.skillGapDetails)?req.body.skillGapDetails:[];
+    const assessmentGapDetails=Array.isArray(latestAssessment?.matching?.missingSkills)?latestAssessment.matching.missingSkills:[];
+    const availableDetails=requestGapDetails.length?requestGapDetails:assessmentGapDetails;
+    const gapDetails:LearningGap[]=focus.map((skill:string,index:number)=>{
+      const detail=availableDetails.find((item:any)=>String(item.skill)===skill)||{};
       return {
-        id:crypto.randomUUID(),
-        phase:`${day} 天`,
-        title:index===0?`完成 ${skill} 能力基线与学习计划`:index===phaseDays.length-1?`完成 ${skill} 实战复评`:`在真实任务中验证 ${skill}`,
-        description:index===0?`由负责人和人才共同确认 ${skill} 当前水平、目标标准和所需资源。`:index===phaseDays.length-1?`提交成果证据，并按照目标岗位标准进行阶段复评。`:`安排与 ${targetJob} 相关的项目任务，沉淀可验证的交付证据。`,
-        metric:index===0?"基线评估完成并确认目标":index===phaseDays.length-1?"复评分数达到目标岗位要求":"完成至少 1 项真实任务并通过负责人验收",
-        owner,
-        dueDay:day,
-        status:"pending",
-        completedAt:null,
+        skill,
+        weight:Number(detail.weight||Math.max(1,focus.length-index)),
+        dimension:String(detail.dimension||"工程实践"),
+        prerequisites:Array.isArray(detail.prerequisites)?detail.prerequisites.map(String):[],
+        learningOrder:Number(detail.learningOrder||index+1),
+        sourceRequirement:String(detail.requirementEvidence?.sourceRequirement||detail.sourceRequirement||""),
       };
     });
+    const tasks=generateLearningTasks(gapDetails,targetJob,owner,durationDays).map(task=>({...task,id:crypto.randomUUID()}));
     const item={
       id:crypto.randomUUID(),
       candidateId,
@@ -2135,6 +2538,7 @@ async function startServer() {
       reviewDate:String(req.body.reviewDate||new Date(Date.now()+durationDays*86400000).toISOString().slice(0,10)),
       summary:String(req.body.summary||`${candidate.name||"该人才"}具备培养潜力，围绕 ${focus.slice(0,3).join("、")} 建立阶段目标，并通过真实项目证据进行复评。`),
       tasks,
+      reviews:[],
       createdAt:now,
       updatedAt:now,
     };
@@ -2166,6 +2570,58 @@ async function startServer() {
     plan.updatedAt=new Date().toISOString();
     await lockedWrite(()=>writeHrState(state, authUserId(req)));
     res.json({...plan,progress:plan.tasks?.length?Math.round(completed/plan.tasks.length*100):0});
+  }catch(e){next(e)}});
+
+  app.post("/api/hr/development-plans/:id/reviews",async(req,res,next)=>{try{
+    const userId=authUserId(req);
+    const state=await readHrState(userId);
+    const plan=(state.developmentPlans||[]).find(item=>item.id===req.params.id);
+    if(!plan)return res.status(404).json({error:"培养方案不存在"});
+    const completedTasks=(plan.tasks||[]).filter((task:any)=>task.status==="completed");
+    if(!completedTasks.length)return res.status(409).json({error:"至少完成一项阶段任务后才能记录学习成效复评"});
+    const authUser=(req as any).authUser||{};
+    const numericUserId=Number(authUser.id||authUser.user_id);
+    await loadAssessmentsForUser(numericUserId);
+    const sourceAssessmentId=String(req.body.sourceAssessmentId||"").trim();
+    const sourceAssessment=sourceAssessmentId
+      ? assessmentsForUser(numericUserId).find(item=>item.id===sourceAssessmentId)
+      : null;
+    if(sourceAssessmentId&&!sourceAssessment)return res.status(404).json({error:"复评记录不存在或不属于当前用户"});
+    if(sourceAssessment?.candidateId&&String(sourceAssessment.candidateId)!==String(plan.candidateId)){
+      return res.status(400).json({error:"复评记录与培养对象不一致"});
+    }
+    if(!sourceAssessment&&(req.body.scoreAfter===undefined||req.body.scoreAfter==="")){
+      return res.status(400).json({error:"请提供复评分数或关联同一候选人的复评记录"});
+    }
+    const previousReviews=Array.isArray(plan.reviews)?plan.reviews:[];
+    const scoreBefore=previousReviews.length
+      ?Number(previousReviews[previousReviews.length-1].scoreAfter)
+      :Number(plan.baselineScore||0);
+    const evidence=Array.isArray(req.body.evidence)
+      ?req.body.evidence
+      :String(req.body.evidence||"").split(/\r?\n|[；;]/);
+    const observedAt=String(req.body.observedAt||new Date().toISOString());
+    if(!Number.isFinite(Date.parse(observedAt)))return res.status(400).json({error:"observedAt 不是有效时间"});
+    const review=evaluateLearningOutcome({
+      scoreBefore,
+      scoreAfter:sourceAssessment?Number(sourceAssessment.score):Number(req.body.scoreAfter),
+      targetScore:Number(plan.targetScore||100),
+      evidence:evidence.map(String),
+      assessor:String(req.body.assessor||plan.owner||"HR 负责人"),
+      observedAt,
+      sourceAssessmentId:sourceAssessment?.id||null,
+    });
+    if(Date.parse(review.observedAt)<Date.parse(`${plan.startDate}T00:00:00Z`)){
+      return res.status(400).json({error:"复评时间不能早于培养方案开始时间"});
+    }
+    const savedReview={id:crypto.randomUUID(),...review,createdAt:new Date().toISOString()};
+    plan.reviews=[...previousReviews,savedReview];
+    plan.latestScore=review.scoreAfter;
+    plan.effectStatus=review.status;
+    if(review.status==="met_target"&&completedTasks.length===(plan.tasks||[]).length)plan.status="completed";
+    plan.updatedAt=new Date().toISOString();
+    await lockedWrite(()=>writeHrState(state,userId));
+    res.status(201).json({review:savedReview,plan:{...plan,progress:plan.tasks?.length?Math.round(completedTasks.length/plan.tasks.length*100):0}});
   }catch(e){next(e)}});
 
   app.delete("/api/hr/development-plans/:id",async(req,res,next)=>{try{
@@ -2224,6 +2680,15 @@ async function startServer() {
     const userId = Number(authUser.id || authUser.user_id);
     await loadAssessmentsForUser(userId);
     const items = assessmentsForUser(userId).slice(0, 100);
+    // #region agent log
+    debugUnifyLog("H2", "server.ts:GET /api/assessments", "assessments listed", {
+      runId: "post-fix",
+      userId,
+      count: items.length,
+      names: items.map((item)=>item.candidateName||""),
+      candidateIds: items.map((item)=>item.candidateId||""),
+    });
+    // #endregion
     res.json({ items });
   });
   app.post("/api/assessments/samples",async(req,res)=>{
@@ -2233,14 +2698,14 @@ async function startServer() {
     await loadAssessmentsForUser(userId);
     const state = await readHrState(userId);
     const owned = assessmentsForUser(userId);
-    const existing=new Set(owned.map(x=>x.id));
+    const existing=new Set(owned.map(x=>assessmentDedupeKey(x)));
     const added=assessmentSamples()
-      .filter(x=>!existing.has(`${x.id}-${userId}`))
+      .filter(x=>!existing.has(assessmentDedupeKey({id:x.id,candidateId:(x as any).candidateId,jobId:x.jobId})))
       .map(sample=>{
         const linked = state.candidates.find((c) => c.name === sample.candidateName);
         return {
           ...sample,
-          id:`${sample.id}-${userId}`,
+          id:sample.id,
           ownerUserId:userId,
           candidateId: linked?.id ? String(linked.id) : undefined,
         };
@@ -2250,6 +2715,142 @@ async function startServer() {
       await persistAssessmentsForUser(userId);
     }
     res.status(201).json({added:added.length,items:assessmentsForUser(userId).slice(0,100)});
+  });
+  app.get("/api/assessments/governance-export", async (req, res) => {
+    const authUser = (req as any).authUser || {};
+    const userId = Number(authUser.id || authUser.user_id);
+    await loadAssessmentsForUser(userId);
+    const records = assessmentsForUser(userId).map((item) => ({
+      assessment_id: item.id,
+      candidate_id: item.candidateId || "",
+      job_id: item.jobId,
+      score: item.score,
+      score_version: item.scoreSource || "legacy_unspecified",
+      outcome: item.outcome?.binaryOutcome,
+      decision: item.outcome?.decision || "",
+      outcome_observed_at: item.outcome?.observedAt || "",
+      outcome_source: item.outcome?.source || "",
+    }));
+    res.json({
+      records,
+      protectedAttributesIncluded: false,
+      note: "群体属性必须通过独立、合规、去标识化的离线审计数据关联，不从简历推断。",
+    });
+  });
+  app.get("/api/assessments/:id/report", async (req, res, next) => {
+    try {
+      const startedAt = performance.now();
+      const authUser = (req as any).authUser || {};
+      const userId = Number(authUser.id || authUser.user_id);
+      await loadAssessmentsForUser(userId);
+      const assessment = assessmentsForUser(userId).find((item) => item.id === req.params.id);
+      if (!assessment) return res.status(404).json({ error: "评估记录不存在" });
+      const format = String(req.query.format || "pdf").toLowerCase() as ReportFormat;
+      const privacy = String(req.query.privacy || "redacted").toLowerCase() as ReportPrivacyMode;
+      if (format !== "pdf" && format !== "docx") return res.status(400).json({ error: "format 必须为 pdf 或 docx" });
+      if (privacy !== "redacted" && privacy !== "internal") return res.status(400).json({ error: "privacy 必须为 redacted 或 internal" });
+      const state = await readHrState(userId);
+      const candidate = state.candidates.find((item) => assessment.candidateId && item.id === assessment.candidateId)
+        || state.candidates.find((item) => item.name === assessment.candidateName)
+        || null;
+      const report = buildAssessmentReport({ assessment, candidate, privacy });
+      const fieldAudit = auditReportCompleteness(report);
+      if (!fieldAudit.complete) return res.status(500).json({ error: "报告字段完整性检查失败", missing: fieldAudit.missing });
+      if (privacy === "redacted") {
+        const privacyAudit = auditRedaction(report, [assessment.candidateName || "", candidate?.email || "", candidate?.phone || ""]);
+        if (!privacyAudit.passed) return res.status(500).json({ error: "报告脱敏检查失败", findings: privacyAudit.findings });
+      }
+      const content = await renderAssessmentReports([report], format);
+      const elapsedMs = Math.round((performance.now() - startedAt) * 100) / 100;
+      const filename = `TalentMatch_assessment_${report.reportId}.${format}`;
+      res.setHeader("Content-Type", format === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+      res.setHeader("Content-Length", String(content.length));
+      res.setHeader("Cache-Control", "private, no-store");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("X-Report-Count", "1");
+      res.setHeader("X-Report-Privacy", privacy);
+      res.setHeader("X-Report-Generation-Ms", String(elapsedMs));
+      res.end(content);
+    } catch (error) {
+      next(error);
+    }
+  });
+  app.post("/api/assessments/reports/batch", async (req, res, next) => {
+    try {
+      const startedAt = performance.now();
+      const authUser = (req as any).authUser || {};
+      const userId = Number(authUser.id || authUser.user_id);
+      await loadAssessmentsForUser(userId);
+      const ids = Array.isArray(req.body.ids) ? [...new Set(req.body.ids.map(String).filter(Boolean))] : [];
+      if (!ids.length) return res.status(400).json({ error: "至少选择一条评估记录" });
+      if (ids.length > 50) return res.status(400).json({ error: "单次最多批量生成 50 份报告" });
+      const format = String(req.body.format || "pdf").toLowerCase() as ReportFormat;
+      const privacy = String(req.body.privacy || "redacted").toLowerCase() as ReportPrivacyMode;
+      if (format !== "pdf" && format !== "docx") return res.status(400).json({ error: "format 必须为 pdf 或 docx" });
+      if (privacy !== "redacted" && privacy !== "internal") return res.status(400).json({ error: "privacy 必须为 redacted 或 internal" });
+      const owned = assessmentsForUser(userId);
+      const selected = ids.map((id) => owned.find((item) => item.id === id)).filter((item): item is Assessment => Boolean(item));
+      if (selected.length !== ids.length) return res.status(404).json({ error: "部分评估记录不存在或不属于当前用户" });
+      const state = await readHrState(userId);
+      const reports = selected.map((assessment) => {
+        const candidate = state.candidates.find((item) => assessment.candidateId && item.id === assessment.candidateId)
+          || state.candidates.find((item) => item.name === assessment.candidateName)
+          || null;
+        const report = buildAssessmentReport({ assessment, candidate, privacy });
+        const fieldAudit = auditReportCompleteness(report);
+        if (!fieldAudit.complete) throw new Error(`报告 ${assessment.id} 字段不完整：${fieldAudit.missing.join(", ")}`);
+        if (privacy === "redacted") {
+          const privacyAudit = auditRedaction(report, [assessment.candidateName || "", candidate?.email || "", candidate?.phone || ""]);
+          if (!privacyAudit.passed) throw new Error(`报告 ${assessment.id} 脱敏失败：${privacyAudit.findings.join(", ")}`);
+        }
+        return report;
+      });
+      const content = await renderAssessmentReports(reports, format);
+      const elapsedMs = Math.round((performance.now() - startedAt) * 100) / 100;
+      const filename = `TalentMatch_assessments_${reports.length}_${Date.now()}.${format}`;
+      res.setHeader("Content-Type", format === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+      res.setHeader("Content-Length", String(content.length));
+      res.setHeader("Cache-Control", "private, no-store");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("X-Report-Count", String(reports.length));
+      res.setHeader("X-Report-Privacy", privacy);
+      res.setHeader("X-Report-Generation-Ms", String(elapsedMs));
+      res.end(content);
+    } catch (error) {
+      next(error);
+    }
+  });
+  app.put("/api/assessments/:id/outcome", async (req, res, next) => {
+    try {
+      const authUser = (req as any).authUser || {};
+      const userId = Number(authUser.id || authUser.user_id);
+      await loadAssessmentsForUser(userId);
+      const item = assessmentsForUser(userId).find((assessment) => assessment.id === req.params.id);
+      if (!item) return res.status(404).json({ error: "评估记录不存在" });
+      const decisions = new Set(["hired", "offered", "rejected", "withdrawn", "pending"]);
+      const sources = new Set(["ats_import", "hr_manual", "api_sync"]);
+      const decision = String(req.body.decision || "").trim();
+      const source = String(req.body.source || "hr_manual").trim();
+      if (!decisions.has(decision)) return res.status(400).json({ error: "结果必须为 hired、offered、rejected、withdrawn 或 pending" });
+      if (!sources.has(source)) return res.status(400).json({ error: "结果来源必须为 ats_import、hr_manual 或 api_sync" });
+      const observedAt = String(req.body.observedAt || new Date().toISOString());
+      if (!Number.isFinite(Date.parse(observedAt))) return res.status(400).json({ error: "observedAt 不是有效时间" });
+      if (Date.parse(observedAt) < Date.parse(item.createdAt)) return res.status(400).json({ error: "招聘结果时间不能早于评估时间" });
+      const binaryOutcome = decision === "hired" || decision === "offered" ? 1 : decision === "rejected" ? 0 : null;
+      item.outcome = {
+        decision: decision as AssessmentOutcome["decision"],
+        binaryOutcome,
+        observedAt: new Date(observedAt).toISOString(),
+        source: source as "ats_import" | "hr_manual" | "api_sync",
+        recordedAt: new Date().toISOString(),
+      };
+      await persistAssessmentsForUser(userId);
+      res.json({ assessmentId: item.id, outcome: item.outcome });
+    } catch (error) {
+      next(error);
+    }
   });
   app.get("/api/assessments/:id", async (req, res) => {
     const authUser = (req as any).authUser || {};
@@ -2395,7 +2996,10 @@ async function startServer() {
       } | undefined;
       if (cached) {
         const age = now - new Date(cached.fetched_at).getTime();
-        if (age < CACHE_TTL_MS) {
+        const csvMtime = skillTrendsMtimeMs();
+        const cacheTime = new Date(cached.fetched_at).getTime();
+        const csvNewer = csvMtime > 0 && csvMtime > cacheTime;
+        if (age < CACHE_TTL_MS && !csvNewer) {
           const payload = JSON.parse(cached.payload_json);
           return res.json(envelope(payload.evolution, payload.insight, {
             cachedAt: cached.fetched_at,
@@ -2406,6 +3010,8 @@ async function startServer() {
           }));
         }
       }
+    } else {
+      try { deleteTrendCache.run(jobId); } catch { /* best-effort */ }
     }
 
     // ── Step 3: create in-flight promise ──
@@ -2526,8 +3132,8 @@ async function startServer() {
         }
       } catch { /* non-critical — keep whatever roleOptions we have */ }
 
-      // ── Cache: only persisted for real Java responses ──
-      if (dataSource === "java-service" && cacheStatus === "refreshed") {
+      // ── Cache: persist successful upstream payloads (including kg/skill_trends.csv) ──
+      if (cacheStatus === "refreshed" && dataSource !== "local-sample") {
         try {
           saveTrend.run(jobId, finalVersion, dataSource, fetchedAt,
             JSON.stringify({ evolution, insight }));
@@ -2582,9 +3188,15 @@ async function startServer() {
   app.post("/api/resumes/parse", upload.single("resume"), async (req, res, next) => {
     try {
       if (!req.file) return res.status(400).json({ error: "请选择简历文件" });
-      const text = (await extractText(req.file)).replace(/\0/g, "").trim();
-      if (!text) return res.status(422).json({ error: "未能从文件中提取到文字，请确认简历不是纯图片扫描件" });
-      res.json({ fileName: req.file.originalname, text, characters: text.length });
+      const forceOcr = String(req.query.forceOcr || "").toLowerCase() === "true";
+      const parsed = await parseResumeFile(req.file, { forceOcr });
+      if (!parsed.text || parsed.quality.status === "failed") {
+        return res.status(422).json({
+          error: "未能可靠识别简历文字，请上传更清晰的文件或直接粘贴文本",
+          ...parsed,
+        });
+      }
+      res.json({ fileName: req.file.originalname, characters: parsed.text.length, ...parsed });
     } catch (error) { next(error); }
   });
 
@@ -2603,7 +3215,7 @@ async function startServer() {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
           body: JSON.stringify({ resumeText }),
-          signal: AbortSignal.timeout(9000),
+          signal: AbortSignal.timeout(45000),
         });
         if (upstream.ok) {
           const aiData = await upstream.json();
@@ -2641,23 +3253,51 @@ async function startServer() {
               aiNameOk = false;
             }
           }
-          const name = aiNameOk ? compactCjkOcrSpaces(aiName) : fallback.name;
+          const normalizedAiName = compactCjkOcrSpaces(aiName);
+          const name = aiNameOk && buildResumeFieldEvidence(resumeText, { name: normalizedAiName }).evidence.length
+            ? normalizedAiName
+            : fallback.name;
           // Merge: AI skills first, then regex fallback for gaps
           const aiSkills = (Array.isArray(aiData.skills) && aiData.skills.length > 0) ? aiData.skills.map(String) : [];
-          const mergedSkills = [...new Set([...aiSkills, ...fallback.skills])].slice(0, 8);
-          const experience = (String(aiData.experience || fallback.experience || "")).trim().slice(0, 400);
+          const mergedSkills = keepEvidenceBackedValues(
+            resumeText,
+            "skill",
+            [...new Set([...aiSkills, ...fallback.skills])].slice(0, 16),
+          ).slice(0, 8);
+          const aiExperience = (String(aiData.experience || "")).trim().slice(0, 400);
+          const experience = aiExperience && buildResumeFieldEvidence(resumeText, { experience: aiExperience }).evidence.length
+            ? aiExperience
+            : fallback.experience;
           const matchedJobs = matchResumeToJobs(mergedSkills, experience);
           console.log("[extract] final name:", JSON.stringify(name), "skills:", mergedSkills, "source: ai + regex");
-          const desiredJobTitle=normalizeDetectedJobTitle(String(aiData.desiredJobTitle||aiData.jobTitle||aiData.targetJobTitle||fallback.desiredJobTitle||""));
-          return res.json({ name, skills: mergedSkills, years: String(aiData.years || fallback.years || "0"), education: aiData.education || fallback.education, experience, desiredJobTitle, source: "ai+regex", matchedJobs });
+          const aiDesiredJobTitle=normalizeDetectedJobTitle(String(aiData.desiredJobTitle||aiData.jobTitle||aiData.targetJobTitle||""));
+          const desiredJobTitle=aiDesiredJobTitle && buildResumeFieldEvidence(resumeText, { desiredJobTitle: aiDesiredJobTitle }).evidence.length
+            ? aiDesiredJobTitle
+            : fallback.desiredJobTitle;
+          const aiYears = String(aiData.years || "0");
+          const years = aiYears !== "0" && buildResumeFieldEvidence(resumeText, { years: aiYears }).evidence.length
+            ? aiYears
+            : fallback.years;
+          const aiEducation = String(aiData.education || "");
+          const education = aiEducation && buildResumeFieldEvidence(resumeText, { education: aiEducation }).evidence.length
+            ? aiEducation
+            : fallback.education;
+          const fields = { name, skills: mergedSkills, years, education, experience, desiredJobTitle };
+          return res.json({ ...attachResumeEvidence(resumeText, fields), source: "ai+regex", matchedJobs });
         }
-        console.log("[extract] FastAPI returned HTTP", upstream.status);
+        const extractErr = await upstream.text();
+        console.log("[extract] FastAPI returned HTTP", upstream.status, extractErr.slice(0, 240));
+        debugUnifyLog("O1", "server.ts:POST /api/resumes/extract", "fastapi extract result", {
+          runId: "eval-debug",
+          httpStatus: upstream.status,
+          error: extractErr.slice(0, 240),
+        });
       } catch (e) { console.log("[extract] FastAPI unreachable, using regex fallback:", String(e).slice(0, 80)); }
 
       // Regex fallback (no AI or AI unreachable)
       const matchedJobs = matchResumeToJobs(fallback.skills, fallback.experience);
       console.log("[extract] final name:", JSON.stringify(fallback.name), "source: regex");
-      return res.json({ ...fallback, source: "regex", matchedJobs: matchedJobs.slice(0, 3) });
+      return res.json({ ...attachResumeEvidence(resumeText, fallback), source: "regex", matchedJobs: matchedJobs.slice(0, 3) });
     } catch (error) { next(error); }
   });
 
@@ -2665,14 +3305,71 @@ async function startServer() {
     try {
       const resumeText = String(req.body.resumeText || "").trim();
       const typedTitle = String(req.body.jobTitle || "").trim();
-      const job = jobs.find(item => item.id === req.body.jobId)
+      const requestedJob = jobs.find(item => item.id === req.body.jobId)
         || (typedTitle ? { id: `custom-${typedTitle}`, title: typedTitle, description: "HR 自定义目标岗位", requirements: ["结合候选人技能、经历、学历和项目证据进行综合判断", "识别与自定义岗位名称相关的可迁移能力"] } : null);
-      if (!job) return res.status(400).json({ error: "请选择或输入目标岗位" });
+      if (!requestedJob) return res.status(400).json({ error: "请选择或输入目标岗位" });
       if (resumeText.length < 30) return res.status(400).json({ error: "简历内容过短，请上传或输入完整简历" });
+
+      let job = requestedJob;
+      let ruleCoverage = evaluateRequiredSkillCoverage(
+        roleRequirementsFor(job.id, job.title),
+        resumeText,
+      );
+      const inferredTitle = extractResumeFields(resumeText).desiredJobTitle || "";
+      const inferredJob = matchJobByDesiredTitle(inferredTitle);
+      let jobRematched = false;
+      if (inferredJob && inferredJob.id !== job.id && ruleCoverage.score === 0) {
+        const inferredCoverage = evaluateRequiredSkillCoverage(
+          roleRequirementsFor(inferredJob.id, inferredJob.title),
+          resumeText,
+        );
+        debugUnifyLog("O7", "server.ts:POST /api/evaluate", "job rematch check", {
+          runId: "post-fix",
+          requestedJobId: requestedJob.id,
+          requestedJobTitle: requestedJob.title,
+          requestedScore: ruleCoverage.score,
+          inferredTitle,
+          inferredJobId: inferredJob.id,
+          inferredJobTitle: inferredJob.title,
+          inferredScore: inferredCoverage.score,
+        });
+        if (inferredCoverage.score > ruleCoverage.score) {
+          job = inferredJob;
+          ruleCoverage = inferredCoverage;
+          jobRematched = true;
+        }
+      } else {
+        debugUnifyLog("O7", "server.ts:POST /api/evaluate", "job rematch skipped", {
+          runId: "post-fix",
+          requestedJobId: requestedJob.id,
+          requestedJobTitle: requestedJob.title,
+          requestedScore: ruleCoverage.score,
+          inferredTitle,
+          inferredJobId: inferredJob?.id || "",
+        });
+      }
 
       // ── Try FastAPI AI evaluate first ──
       let raw: any = null;
       let evalSource = "regex";
+
+      // Performance: when deterministic coverage is already clearly strong/weak,
+      // skip the slow AI evaluation and rely on local fallback + lock().
+      const shouldSkipAi =
+        typeof ruleCoverage?.score === "number"
+        && (ruleCoverage.score <= 25 || ruleCoverage.score >= 75);
+      if (shouldSkipAi) {
+        debugUnifyLog("O8", "server.ts:POST /api/evaluate", "skip AI evaluate (deterministic strong/weak)", {
+          runId: "eval-debug",
+          jobId: job.id,
+          jobTitle: job.title,
+          deterministicScore: ruleCoverage.score,
+          requiredSkillCount: ruleCoverage.requiredSkillCount,
+          missingRequiredCount: ruleCoverage.missingSkills?.filter((s) => s.kind !== "preferred")?.length ?? ruleCoverage.missingSkills?.length ?? 0,
+        });
+        raw = fallbackAssessment(job, resumeText);
+        evalSource = "regex";
+      } else {
       try {
         const upstream = await fetch(`${STORAGE_API}/api/ai/evaluate`, {
           method: "POST",
@@ -2682,17 +3379,45 @@ async function startServer() {
             jobDescription: job.description,
             jobRequirements: job.requirements,
             candidateName: String(req.body.candidateName || ""),
+            deterministicResult: ruleCoverage,
           }),
-          signal: AbortSignal.timeout(60000),
+          signal: AbortSignal.timeout(30000),
         });
         if (upstream.ok) {
           raw = await upstream.json();
           evalSource = "ai";
           console.log("[evaluate] AI score:", raw.score, "backend eval source: ai");
         } else {
-          console.log("[evaluate] FastAPI returned HTTP", upstream.status);
+          const errText = await upstream.text();
+          console.log("[evaluate] FastAPI returned HTTP", upstream.status, errText.slice(0, 240));
+          debugUnifyLog("O2", "server.ts:POST /api/evaluate", "fastapi evaluate result", {
+            runId: "eval-debug",
+            httpStatus: upstream.status,
+            evalSource,
+            jobTitle: job.title,
+            resumeLen: resumeText.length,
+            error: errText.slice(0, 240),
+          });
         }
-      } catch (e) { console.log("[evaluate] FastAPI unreachable, using local fallback:", String(e).slice(0, 80)); }
+        if (upstream.ok) {
+          debugUnifyLog("O2", "server.ts:POST /api/evaluate", "fastapi evaluate result", {
+            runId: "eval-debug",
+            httpStatus: upstream.status,
+            evalSource,
+            jobTitle: job.title,
+            resumeLen: resumeText.length,
+          });
+        }
+      } catch (e) {
+        console.log("[evaluate] FastAPI unreachable, using local fallback:", String(e).slice(0, 80));
+        debugUnifyLog("O2", "server.ts:POST /api/evaluate", "fastapi evaluate error", {
+          runId: "eval-debug",
+          error: String(e).slice(0, 160),
+          jobTitle: job.title,
+          resumeLen: resumeText.length,
+        });
+      }
+      }
 
       if (!raw) {
         // Fallback to local regex/keyword scoring
@@ -2701,7 +3426,18 @@ async function startServer() {
         console.log("[evaluate] local fallback score:", raw.score);
       }
 
+      // The model may contribute dimension estimates, but the published score,
+      // hits, gaps and evidence are always replaced by the deterministic rule result.
+      raw = lockAssessmentToCoverage(raw, ruleCoverage);
+      raw.evaluationSource = evalSource === "ai" ? "rules_with_model_dimensions" : "rules_only";
+      raw.jobId = job.id;
+      raw.jobTitle = job.title;
+      raw.jobRematched = jobRematched;
+      raw.requestedJobTitle = requestedJob.title;
+      console.log("[evaluate] deterministic score:", raw.score, "locked:", raw.scoreLocked, "job:", job.title, "rematched:", jobRematched);
+
       raw.candidateName = String(req.body.candidateName || raw.candidateName || "匿名候选人").trim() || "匿名候选人";
+      if (req.body.resumeParse && typeof req.body.resumeParse === "object") raw.resumeParse = req.body.resumeParse;
       const authUser = (req as any).authUser || {};
       const ownerUserId = Number(authUser.id || authUser.user_id);
       const userId = authUserId(req);
@@ -2732,15 +3468,61 @@ async function startServer() {
         if (resumeText && resumeText.length > 20) candidate.profileText = resumeText;
       }
 
-      const assessment = normalize({ ...raw, candidateId: candidate.id, candidateName: candidate.name || raw.candidateName }, job, Number.isFinite(ownerUserId) ? ownerUserId : null);
+      const assessment = await persistCandidateAssessment(
+        Number.isFinite(ownerUserId) ? ownerUserId : userId,
+        candidate,
+        raw,
+        job,
+      );
       candidate.projectScore = assessment.radar.technical;
       candidate.collaborationScore = assessment.radar.collaboration;
+      debugUnifyLog("H8", "server.ts:POST /api/evaluate", "candidate metrics before hr write", {
+        runId: "post-fix",
+        userId,
+        candidateId: candidate.id,
+        candidateName: candidate.name,
+        assessmentId: assessment.id,
+        projectScore: candidate.projectScore,
+        collaborationScore: candidate.collaborationScore,
+        radarTechnical: assessment.radar.technical,
+        radarCollaboration: assessment.radar.collaboration,
+        score: assessment.score,
+      });
       await lockedWrite(() => writeHrState(state, userId, { persistCandidates: true }));
-      await pushAssessment(assessment);
+      // #region agent log
+      debugUnifyLog("H3", "server.ts:POST /api/evaluate", "evaluate persisted candidate+assessment", {
+        runId: "post-fix",
+        userId,
+        ownerUserId,
+        requestedCandidateId,
+        candidateId: candidate.id,
+        candidateCreated: !requestedCandidateId || requestedCandidateId !== candidate.id,
+        assessmentId: assessment.id,
+        name: assessment.candidateName,
+        stage: candidate.stage,
+      });
+      // #endregion
 
       const vectorCapture = await captureTalentVector({ ...candidate, name: assessment.candidateName, skills: candidate?.skills || [], profileText: resumeText, projectScore: assessment.radar.technical, collaborationScore: assessment.radar.collaboration, updatedAt: assessment.createdAt },_extractToken(req));
+      debugUnifyLog("O4", "server.ts:POST /api/evaluate", "evaluate done", {
+        runId: "post-fix",
+        evalSource,
+        candidateId: candidate.id,
+        assessmentId: assessment.id,
+        score: assessment.score,
+        jobId: job.id,
+        jobTitle: job.title,
+        jobRematched,
+        requestedJobTitle: requestedJob.title,
+      });
       res.json({ ...assessment, vectorCapture });
-    } catch (error) { next(error); }
+    } catch (error) {
+      debugUnifyLog("O4", "server.ts:POST /api/evaluate", "evaluate handler error", {
+        runId: "eval-debug",
+        error: error instanceof Error ? error.message : String(error),
+      });
+      next(error);
+    }
   });
 
   app.use((error: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {

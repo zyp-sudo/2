@@ -16,6 +16,10 @@ RUN npm ci
 # Copy source and config files
 COPY tsconfig.json vite.config.ts index.html ./
 COPY server.ts ./
+COPY resume-parser.ts ./
+COPY match-engine.ts ./
+COPY learning-path-engine.ts ./
+COPY assessment-report.ts ./
 COPY src/ ./src/
 COPY public/ ./public/
 
@@ -30,6 +34,7 @@ LABEL org.xh202621.port="3000"
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
+    fonts-noto-cjk \
     && rm -rf /var/lib/apt/lists/*
 
 RUN groupadd -r xh && useradd -r -g xh -d /app xh

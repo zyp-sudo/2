@@ -9,6 +9,7 @@ class _Indices:
         self.created = []
         self.deleted = []
         self.refreshed = []
+        self.alias_actions = []
 
     def exists(self, index):
         return index in self.present
@@ -24,6 +25,12 @@ class _Indices:
     def refresh(self, index):
         self.refreshed.append(index)
 
+    def get_alias(self, name, ignore_unavailable=True):
+        return {}
+
+    def update_aliases(self, actions):
+        self.alias_actions.extend(actions)
+
 
 class FakeNativeES:
     def __init__(self, **kwargs):
@@ -31,6 +38,7 @@ class FakeNativeES:
         self.indices = _Indices()
         self.searches = []
         self.indexed = []
+        self.deleted_by_query = []
 
     def ping(self):
         return True
@@ -43,7 +51,27 @@ class FakeNativeES:
 
     def search(self, index, body):
         self.searches.append((index, body))
+        if index == module.RAG_EVIDENCE_INDEX:
+            return {
+                "hits": {
+                    "hits": [
+                        {
+                            "_score": 4.0,
+                            "_source": {
+                                "id": "job-1:0000",
+                                "chunk_id": "job-1:0000",
+                                "document_id": "job-1",
+                                "active": True,
+                            },
+                        }
+                    ]
+                }
+            }
         return {"body": body}
+
+    def delete_by_query(self, **kwargs):
+        self.deleted_by_query.append(kwargs)
+        return {"deleted": 2}
 
 
 def _client(monkeypatch):
@@ -96,3 +124,15 @@ def test_analysis_queries_and_bulk(monkeypatch):
 
     monkeypatch.setattr(module.helpers, "bulk", fake_bulk)
     assert client.bulk_index("job_index", [{"id": 1}]) == (1, [])
+
+
+def test_evidence_search_and_delete_use_stable_document_ids(monkeypatch):
+    client = _client(monkeypatch)
+    client.create_index(module.RAG_EVIDENCE_INDEX)
+    hits = client.search_evidence("Python", role_id="backend", limit=5)
+    body = client.client.searches[-1][1]
+    assert hits[0]["document_id"] == "job-1"
+    assert hits[0]["score"] == 1.0
+    assert body["query"]["bool"]["filter"][1]["bool"]["minimum_should_match"] == 1
+    assert client.delete_evidence_document("job-1") == 2
+    assert client.client.deleted_by_query[0]["query"] == {"term": {"document_id": "job-1"}}

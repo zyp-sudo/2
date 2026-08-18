@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import logging
 import os
@@ -22,12 +23,18 @@ logger = logging.getLogger(__name__)
 # 数据目录
 # ---------------------------------------------------------------------------
 
-_DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "competition"
+_PROJECT_DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+_DATA_DIR = _PROJECT_DATA_DIR / "competition"
+_KG_DIR = _PROJECT_DATA_DIR / "kg"
 
 _DISCOVERIES_PATH = _DATA_DIR / "discoveries.json"
 _ROLES_PATH = _DATA_DIR / "roles.json"
 _REVIEWS_PATH = _DATA_DIR / "reviews.json"
-_PANORAMA_PATH = _DATA_DIR / "panorama.json"
+_DEFAULT_PANORAMA_PATH = _DATA_DIR / "panorama.json"
+_PANORAMA_PATH = _DEFAULT_PANORAMA_PATH
+_KG_NODES_PATH = _KG_DIR / "nodes.csv"
+_KG_EDGES_PATH = _KG_DIR / "edges.csv"
+_KG_MANIFEST_PATH = _KG_DIR / "kg_manifest.json"
 
 # ---------------------------------------------------------------------------
 # Per-file locks — protect full read-modify-write cycles
@@ -49,6 +56,14 @@ def _read_json(path: Path) -> Any:
         return [] if path.suffix == ".json" and path != _PANORAMA_PATH else {}
     with open(path, "r", encoding="utf-8") as fh:
         return json.load(fh)
+
+
+def _read_csv(path: Path) -> list[dict[str, str]]:
+    """Read a UTF-8 CSV artifact without leaking file handles."""
+    if not path.exists():
+        return []
+    with open(path, "r", encoding="utf-8-sig", newline="") as fh:
+        return list(csv.DictReader(fh))
 
 
 def _write_json(path: Path, data: Any) -> None:
@@ -355,34 +370,205 @@ def _build_reason(
 # ---------------------------------------------------------------------------
 
 
+_STACK_BY_CATEGORY = {
+    "ai_algorithm": "ai",
+    "data_engineering": "data",
+    "frontend_client": "frontend",
+    "design": "frontend",
+    "backend_engineering": "backend",
+    "cloud_infra": "backend",
+    "security": "backend",
+    "testing_quality": "backend",
+    "product_operation": "product",
+    "other": "other",
+}
+
+_PANORAMA_RELATION_BY_KG_TYPE = {
+    "requires": "requires",
+    "belongs_to": "related_to",
+    "part_of": "related_to",
+    "demonstrates": "demonstrates",
+    "related_to": "related_to",
+}
+
+
+def _parse_properties(value: str | None) -> dict[str, Any]:
+    if not value:
+        return {}
+    try:
+        parsed = json.loads(value)
+    except (TypeError, ValueError):
+        return {}
+    return parsed if isinstance(parsed, dict) else {}
+
+
+def _load_kg_panorama() -> dict[str, Any] | None:
+    """Adapt the canonical KG CSV artifacts to the panorama API contract.
+
+    The competition panorama used to be an independent seed JSON file.  The
+    product page now reads the canonical graph artifacts so its node and edge
+    counts stay aligned with the graph summary and Neo4j import.
+    """
+    node_rows = _read_csv(_KG_NODES_PATH)
+    edge_rows = _read_csv(_KG_EDGES_PATH)
+    if not node_rows or not edge_rows:
+        return None
+
+    nodes: list[dict[str, Any]] = []
+    node_ids: set[str] = set()
+    sources_by_node: dict[str, set[str]] = {}
+    stacks: set[str] = set()
+    versions: set[str] = set()
+
+    for row in node_rows:
+        node_id = str(row.get("id") or "").strip()
+        raw_type = str(row.get("type") or "").strip()
+        node_type = "role" if raw_type in {"job", "role"} else raw_type
+        label = str(row.get("label") or "").strip()
+        if not node_id or not label or node_type not in {"role", "skill", "capability"}:
+            continue
+
+        properties = _parse_properties(row.get("properties"))
+        category = str(properties.get("category") or "").strip()
+        stack = _STACK_BY_CATEGORY.get(category, category or None) if node_type == "role" else None
+        version = str(row.get("last_seen") or "").strip()
+        version = version if version and version != "unknown" else None
+
+        if stack:
+            stacks.add(stack)
+        if version:
+            versions.add(version)
+
+        nodes.append({
+            "id": node_id,
+            "type": node_type,
+            "label": label,
+            "stack": stack,
+            "level": None,
+            "version": version,
+            "source_ids": [],
+        })
+        node_ids.add(node_id)
+        sources_by_node[node_id] = set()
+
+    edges: list[dict[str, Any]] = []
+    for row in edge_rows:
+        source = str(row.get("from") or row.get("source") or "").strip()
+        target = str(row.get("to") or row.get("target") or "").strip()
+        raw_relation = str(row.get("type") or row.get("relation") or "").strip()
+        relation = _PANORAMA_RELATION_BY_KG_TYPE.get(raw_relation)
+        if source not in node_ids or target not in node_ids or relation is None:
+            continue
+
+        evidence = str(row.get("evidence") or "").strip()
+        edge_id = str(row.get("id") or f"{source}->{raw_relation}->{target}").strip()
+        source_ids = [evidence] if evidence else [f"data/kg/edges.csv#{edge_id}"]
+        edges.append({
+            "source": source,
+            "target": target,
+            "relation": relation,
+            "source_ids": source_ids,
+        })
+        sources_by_node[source].update(source_ids)
+        sources_by_node[target].update(source_ids)
+
+    for node in nodes:
+        evidence = sorted(sources_by_node.get(node["id"], set()))
+        node["source_ids"] = evidence or [f"data/kg/nodes.csv#{node['id']}"]
+
+    generated_at = None
+    try:
+        manifest = _read_json(_KG_MANIFEST_PATH)
+        if isinstance(manifest, dict):
+            generated_at = manifest.get("generated_at")
+    except (OSError, ValueError, json.JSONDecodeError):
+        logger.warning("Unable to read KG manifest metadata", exc_info=True)
+
+    return {
+        "meta": {
+            "description": "Canonical role-capability knowledge graph",
+            "generated_at": generated_at,
+            "source": "data/kg/nodes.csv + data/kg/edges.csv",
+            "stacks": sorted(stacks),
+            "levels": [],
+            "versions": sorted(versions),
+            "node_count": len(nodes),
+            "edge_count": len(edges),
+        },
+        "nodes": nodes,
+        "edges": edges,
+    }
+
+
+def _filter_panorama(
+    nodes: list[dict[str, Any]],
+    edges: list[dict[str, Any]],
+    *,
+    stack: str | None,
+    level: str | None,
+    version: str | None,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    if not (stack or level or version):
+        return nodes, edges
+
+    role_nodes = [node for node in nodes if node.get("type") == "role"]
+    matched_role_ids = {
+        node["id"]
+        for node in role_nodes
+        if (not stack or node.get("stack") == stack)
+        and (not level or node.get("level") == level)
+        and (not version or node.get("version") == version)
+    }
+    non_role_ids = {node["id"] for node in nodes if node.get("type") != "role"}
+    included_ids = set(matched_role_ids)
+
+    # Retain the skills and capability hierarchy attached to matching roles,
+    # without pulling unrelated roles back in through shared skill nodes.
+    changed = True
+    while changed:
+        changed = False
+        for edge in edges:
+            source = edge.get("source")
+            target = edge.get("target")
+            if source in included_ids and target in non_role_ids and target not in included_ids:
+                included_ids.add(target)
+                changed = True
+            if target in included_ids and source in non_role_ids and source not in included_ids:
+                included_ids.add(source)
+                changed = True
+
+    filtered_nodes = [node for node in nodes if node.get("id") in included_ids]
+    filtered_edges = [
+        edge for edge in edges
+        if edge.get("source") in included_ids and edge.get("target") in included_ids
+    ]
+    return filtered_nodes, filtered_edges
+
+
 def get_panorama(
     stack: str | None = None,
     level: str | None = None,
     version: str | None = None,
 ) -> dict[str, Any]:
     """返回岗位能力全景图谱数据，支持按 stack/level/version 过滤。"""
-    raw = _read_json(_PANORAMA_PATH)
+    # Tests and explicit alternate paths keep using their isolated panorama
+    # fixture.  The production path is backed by the canonical KG artifacts.
+    raw = (
+        _load_kg_panorama()
+        if _PANORAMA_PATH == _DEFAULT_PANORAMA_PATH
+        else None
+    ) or _read_json(_PANORAMA_PATH)
 
     nodes: list[dict[str, Any]] = raw.get("nodes", [])
     edges: list[dict[str, Any]] = raw.get("edges", [])
 
-    if stack or level or version:
-        filtered_nodes: list[dict[str, Any]] = []
-        for node in nodes:
-            if stack and node.get("stack") and node.get("stack") != stack:
-                continue
-            if level and node.get("level") and node.get("level") != level:
-                continue
-            if version and node.get("version") and node.get("version") != version:
-                continue
-            filtered_nodes.append(node)
-        nodes = filtered_nodes
-
-        node_ids = {n["id"] for n in nodes}
-        edges = [
-            e for e in edges
-            if e.get("source") in node_ids and e.get("target") in node_ids
-        ]
+    nodes, edges = _filter_panorama(
+        nodes,
+        edges,
+        stack=stack,
+        level=level,
+        version=version,
+    )
 
     return {
         "meta": raw.get("meta", {}),

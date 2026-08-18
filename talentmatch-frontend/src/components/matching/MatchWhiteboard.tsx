@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
-import { agentLog } from "../../debugAgentLog";
 /* ================================================================
    MatchWhiteboard — controlled freeform drawing canvas
    Tools & state are managed externally via DraftPanel / App.tsx
@@ -142,10 +141,6 @@ export default function MatchWhiteboard({
   /* ── Restore / clear saved drawing ── */
   useEffect(() => {
     const drawing = data?.drawing || "";
-    const wasBlocked = !drawing && latestDrawingRef.current.length > 0;
-    // #region agent log
-    agentLog({hypothesisId:'A2',location:'MatchWhiteboard.tsx:restoreEffect',message:'drawing sync effect',data:{drawingLen:drawing.length,latestLen:latestDrawingRef.current.length,willSkip:drawing===latestDrawingRef.current,clearedEmpty:wasBlocked&&drawing!==latestDrawingRef.current}});
-    // #endregion
     if (drawing === latestDrawingRef.current) return;
     latestDrawingRef.current = drawing;
     const container = containerRef.current;

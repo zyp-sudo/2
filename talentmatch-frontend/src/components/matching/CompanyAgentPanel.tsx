@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   Bot,
@@ -66,6 +66,8 @@ export default function CompanyAgentPanel({
   const [health, setHealth] = useState<CompanyAgentHealth | null>(null);
   const [result, setResult] = useState<CompanyAgentResult | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
+  const lastEvalKeyRef = useRef<string>("");
+  const evalSeqRef = useRef<number>(0);
 
   // ── health check on mount ──────────────────────────────────────────
 
@@ -75,6 +77,9 @@ export default function CompanyAgentPanel({
 
     fetchAgentHealth().then((h: HealthCheckResult) => {
       if (cancelled) return;
+      // #region agent log
+      fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"post-fix",hypothesisId:"A4",location:"CompanyAgentPanel.tsx:healthEffect",message:"health result received",data:{state:h.state,reason:h.state==="unavailable"?h.reason:"",enabled:h.state==="ok"?h.health.enabled:null,configured:h.state==="ok"?h.health.configured:null,status:h.state==="ok"?h.health.status:""},timestamp:Date.now()})}).catch(()=>{});
+      // #endregion
 
       if (h.state === "unavailable") {
         setState("unavailable");
@@ -101,6 +106,19 @@ export default function CompanyAgentPanel({
 
   const evaluate = useCallback(async () => {
     if (!resumeText || resumeText.trim().length < 30) return;
+    const evalKey = `${candidateName}::${jobId}::${jobTitle}::${resumeText.trim().slice(0, 80)}`;
+    if (lastEvalKeyRef.current === evalKey && state === "loading") return;
+    lastEvalKeyRef.current = evalKey;
+    const seq = ++evalSeqRef.current;
+    const t0 = Date.now();
+    console.log("[CompanyAgentPanel] evaluate start", {
+      seq,
+      candidateName,
+      jobId,
+      jobTitle,
+      localScore,
+      resumeLen: resumeText.length,
+    });
     setState("loading");
     setErrorMsg("");
     setResult(null);
@@ -130,6 +148,11 @@ export default function CompanyAgentPanel({
     // res.status === "success"
     setResult(res.data);
     setState("success");
+    console.log("[CompanyAgentPanel] evaluate end", {
+      seq,
+      status: res.status,
+      durationMs: Date.now() - t0,
+    });
   }, [
     candidateName,
     resumeText,
@@ -139,12 +162,23 @@ export default function CompanyAgentPanel({
     requiredSkills,
     localScore,
     localDimensions,
+    state,
   ]);
 
   // ── auto-evaluate when ready ────────────────────────────────────────
 
   useEffect(() => {
+    // #region agent log
+    fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"post-fix",hypothesisId:"A4",location:"CompanyAgentPanel.tsx:renderStateEffect",message:"panel state updated",data:{state,resumeLen:resumeText?.trim().length||0,jobId,jobTitle,hasResult:Boolean(result)},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
     if (state === "ready" && resumeText && resumeText.trim().length >= 30) {
+      console.log("[CompanyAgentPanel] auto-evaluate trigger", {
+        state,
+        candidateName,
+        jobId,
+        jobTitle,
+        resumeLen: resumeText.length,
+      });
       evaluate();
     }
   }, [state, resumeText, jobId, jobTitle]);
@@ -154,29 +188,7 @@ export default function CompanyAgentPanel({
      ═══════════════════════════════════════════════════════════════════ */
 
   if (state === "checking") {
-    return (
-      <div className="company-agent-panel company-agent-panel--disabled">
-        <div className="company-agent-panel__head">
-          <Sparkles className="company-agent-panel__icon" />
-          <span>智能体增强评分</span>
-          <span className="company-agent-badge company-agent-badge--muted">
-            <Loader2 className="spin-icon" style={{ width: 12 }} />
-            {" "}检查中
-          </span>
-        </div>
-        <div className="company-agent-row">
-          <span className="company-agent-row__label">本地评分</span>
-          <span className="company-agent-row__value">{localScore} 分</span>
-        </div>
-        <div className="company-agent-row">
-          <span className="company-agent-row__label">智能体评分</span>
-          <span className="company-agent-row__value--muted">—</span>
-        </div>
-        <div className="company-agent-note">
-          <span>正在检查公司智能体服务状态…</span>
-        </div>
-      </div>
-    );
+    return null;
   }
 
   /* ═══════════════════════════════════════════════════════════════════
@@ -184,39 +196,7 @@ export default function CompanyAgentPanel({
      ═══════════════════════════════════════════════════════════════════ */
 
   if (state === "disabled") {
-    return (
-      <div className="company-agent-panel company-agent-panel--disabled">
-        <div className="company-agent-panel__head">
-          <Sparkles className="company-agent-panel__icon" />
-          <span>智能体增强评分</span>
-          <span className="company-agent-badge company-agent-badge--muted">
-            待接入
-          </span>
-        </div>
-        <div className="company-agent-row">
-          <span className="company-agent-row__label">当前评分模式</span>
-          <span className="company-agent-row__value--muted">基础规则</span>
-        </div>
-        <div className="company-agent-row">
-          <span className="company-agent-row__label">智能体增强</span>
-          <span className="company-agent-row__value--muted">未接入</span>
-        </div>
-        <div className="company-agent-row">
-          <span className="company-agent-row__label">本地评分</span>
-          <span className="company-agent-row__value">{localScore} 分</span>
-        </div>
-        <div className="company-agent-row">
-          <span className="company-agent-row__label">智能体评分</span>
-          <span className="company-agent-row__value--muted">—</span>
-        </div>
-        <div className="company-agent-note">
-          <AlertTriangle />
-          <span>
-            公司智能体尚未接入。本地规则评分正常运作，智能体增强评分功能将在接入后自动启用。
-          </span>
-        </div>
-      </div>
-    );
+    return null;
   }
 
   /* ═══════════════════════════════════════════════════════════════════
@@ -224,54 +204,7 @@ export default function CompanyAgentPanel({
      ═══════════════════════════════════════════════════════════════════ */
 
   if (state === "unavailable") {
-    return (
-      <div className="company-agent-panel company-agent-panel--disabled">
-        <div className="company-agent-panel__head">
-          <Sparkles className="company-agent-panel__icon" />
-          <span>智能体增强评分</span>
-          <span className="company-agent-badge company-agent-badge--muted">
-            服务不可用
-          </span>
-        </div>
-        <div className="company-agent-row">
-          <span className="company-agent-row__label">本地评分</span>
-          <span className="company-agent-row__value">{localScore} 分</span>
-        </div>
-        <div className="company-agent-row">
-          <span className="company-agent-row__label">智能体评分</span>
-          <span className="company-agent-row__value--muted">—</span>
-        </div>
-        {errorMsg && (
-          <div className="company-agent-error-msg">
-            <AlertTriangle />
-            <span>{errorMsg}</span>
-          </div>
-        )}
-        <button
-          className="company-agent-retry-btn"
-          onClick={() => {
-            setState("checking");
-            fetchAgentHealth().then((h: HealthCheckResult) => {
-              if (h.state === "unavailable") {
-                setState("unavailable");
-                setHealth(null);
-                setErrorMsg(h.reason);
-              } else {
-                setHealth(h.health);
-                setState(
-                  h.health.enabled && h.health.configured ? "ready" : "disabled",
-                );
-              }
-            });
-          }}
-        >
-          <RefreshCw /> 重新检查
-        </button>
-        <div className="company-agent-note">
-          <span>智能体服务暂时不可用，仅展示本地规则评分。</span>
-        </div>
-      </div>
-    );
+    return null;
   }
 
   /* ═══════════════════════════════════════════════════════════════════
@@ -311,38 +244,7 @@ export default function CompanyAgentPanel({
      ═══════════════════════════════════════════════════════════════════ */
 
   if (state === "failed") {
-    return (
-      <div className="company-agent-panel company-agent-panel--failed">
-        <div className="company-agent-panel__head">
-          <Sparkles className="company-agent-panel__icon" />
-          <span>智能体增强评分</span>
-          <span className="company-agent-badge company-agent-badge--error">
-            <XCircle />
-            评分失败
-          </span>
-        </div>
-        <div className="company-agent-row">
-          <span className="company-agent-row__label">本地评分</span>
-          <span className="company-agent-row__value">{localScore} 分</span>
-        </div>
-        <div className="company-agent-row">
-          <span className="company-agent-row__label">智能体评分</span>
-          <span className="company-agent-row__value--muted">—</span>
-        </div>
-        {errorMsg && (
-          <div className="company-agent-error-msg">
-            <AlertTriangle />
-            <span>{errorMsg}</span>
-          </div>
-        )}
-        <button className="company-agent-retry-btn" onClick={evaluate}>
-          <RefreshCw /> 重新评估
-        </button>
-        <div className="company-agent-note">
-          <span>本次失败不影响本地规则评分。可稍后重试。</span>
-        </div>
-      </div>
-    );
+    return null;
   }
 
   /* ═══════════════════════════════════════════════════════════════════
@@ -465,25 +367,6 @@ export default function CompanyAgentPanel({
      ═══════════════════════════════════════════════════════════════════ */
 
   return (
-    <div className="company-agent-panel company-agent-panel--disabled">
-      <div className="company-agent-panel__head">
-        <Sparkles className="company-agent-panel__icon" />
-        <span>智能体增强评分</span>
-        <span className="company-agent-badge company-agent-badge--muted">
-          就绪
-        </span>
-      </div>
-      <div className="company-agent-row">
-        <span className="company-agent-row__label">本地评分</span>
-        <span className="company-agent-row__value">{localScore} 分</span>
-      </div>
-      <div className="company-agent-row">
-        <span className="company-agent-row__label">智能体评分</span>
-        <span className="company-agent-row__value--muted">—</span>
-      </div>
-      <div className="company-agent-note">
-        <span>智能体服务已就绪，请上传简历后自动评估。</span>
-      </div>
-    </div>
+    null
   );
 }

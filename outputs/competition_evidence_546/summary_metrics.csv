@@ -1,0 +1,6 @@
+﻿status,method,evaluable_query_count,precision@10,recall@10,f1@10,mrr@10,ndcg@10
+diagnostic_only,keyword,2,0.15,1.0,0.257576,0.666667,0.75
+diagnostic_only,fulltext_bm25,2,0.15,1.0,0.257576,0.75,0.846713
+diagnostic_only,vector_hash_128,2,0.1,0.75,0.174243,0.666667,0.653287
+diagnostic_only,graph_enhanced,2,0.15,1.0,0.257576,0.75,0.846713
+diagnostic_only,current_hybrid,2,0.15,1.0,0.257576,1.0,0.959861

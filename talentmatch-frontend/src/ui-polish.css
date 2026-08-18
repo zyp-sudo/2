@@ -996,12 +996,31 @@ select::-webkit-scrollbar-thumb,
 }
 
 .candidate-card--highlighted {
-  border-color: rgba(7, 94, 204, 0.72) !important;
+  border-color: #c47b16 !important;
   box-shadow:
-    0 0 0 2px rgba(7, 94, 204, 0.26),
-    0 0 0 7px rgba(7, 94, 204, 0.09),
-    0 0 30px rgba(7, 94, 204, 0.18),
+    0 0 0 3px rgba(196, 123, 22, 0.35),
+    0 0 0 8px rgba(196, 123, 22, 0.12),
+    0 0 36px rgba(196, 123, 22, 0.22),
     0 14px 38px rgba(16, 47, 86, 0.20) !important;
+}
+
+.candidate-card__optimal-badge {
+  position: absolute;
+  top: -12px;
+  right: 12px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f0a33a 0%, #c47b16 100%);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 6px 16px rgba(196, 123, 22, 0.35);
+  pointer-events: none;
 }
 
 .candidate-card--evaluating {
@@ -1028,11 +1047,13 @@ select::-webkit-scrollbar-thumb,
   cursor: auto;
 }
 
+/* Avoid %-based max-height: abspos card inside transformed canvas can
+   resolve 100% to ~0, collapsing the expanded card to ~1px. Use vh. */
 .candidate-card--expanded {
   display: flex;
   flex-direction: column;
   overflow: hidden !important;
-  max-height: min(calc(100% - 100px), 600px);
+  max-height: min(70vh, 640px);
 }
 
 .candidate-card--expanded .candidate-card__header {
@@ -1042,6 +1063,7 @@ select::-webkit-scrollbar-thumb,
 .candidate-card--expanded .candidate-card__body {
   flex: 1 1 auto;
   min-height: 0;
+  max-height: min(58vh, 520px);
   overflow-y: auto;
   overflow-x: hidden;
 }
@@ -1069,6 +1091,90 @@ select::-webkit-scrollbar-thumb,
   padding-right: 34px !important;
   appearance: auto !important;
   -webkit-appearance: auto !important;
+}
+
+.candidate-card__evidence {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #dbe7f5;
+  border-radius: 10px;
+  background: #f7faff;
+}
+
+.candidate-card__evidence-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #183153;
+  font-size: 12px;
+}
+
+.candidate-card__evidence-head span {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+}
+
+.candidate-card__evidence-head .is-complete {
+  color: #067647;
+  background: #ecfdf3;
+}
+
+.candidate-card__evidence-head .needs-review {
+  color: #9a6700;
+  background: #fff8db;
+}
+
+.candidate-card__parse-audit,
+.candidate-card__evidence-warning {
+  margin: 0;
+  color: #667085;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.candidate-card__evidence-list {
+  display: grid;
+  gap: 6px;
+  max-height: 180px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.candidate-card__evidence-list li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 7px;
+  padding: 7px 8px;
+  border-radius: 7px;
+  background: #fff;
+  font-size: 10px;
+}
+
+.candidate-card__evidence-list b {
+  color: #075ecc;
+}
+
+.candidate-card__evidence-list span {
+  min-width: 0;
+  overflow: hidden;
+  color: #344054;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.candidate-card__evidence-list small {
+  grid-column: 1 / -1;
+  color: #667085;
+  line-height: 1.45;
+}
+
+.candidate-card__evidence-warning {
+  color: #9a6700;
 }
 
 .candidate-card__footer {
@@ -1388,6 +1494,7 @@ main.rcg-page {
   border-radius: 50%;
 }
 
+.rcg__summary-dot--category { background: #6D28D9; }
 .rcg__summary-dot--role { background: #075ECC; }
 .rcg__summary-dot--skill { background: #059669; }
 .rcg__summary-dot--capability { background: #D97706; }
@@ -1783,6 +1890,12 @@ main.rcg-page {
   border: 1px solid #BFDBFE;
   background: #EFF6FF !important;
   color: #075ECC !important;
+}
+
+.rcg__node-type-badge--category {
+  border: 1px solid #DDD6FE;
+  background: #F5F3FF !important;
+  color: #6D28D9 !important;
 }
 
 .rcg__node-type-badge--skill {

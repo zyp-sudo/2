@@ -22,6 +22,7 @@ import logging
 import math
 import os
 import re
+import time
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
@@ -30,9 +31,12 @@ from typing import Any
 from app.schemas.competition_rag import (
     AuditRecord,
     CandidateClaim,
+    ClaimRetrievalTrace,
+    EvidenceCitation,
     EvidenceClaim,
     EvidenceGenerateRequest,
     EvidenceGenerateResponse,
+    RetrievalStageTrace,
 )
 
 logger = logging.getLogger("xh.competition_rag")
@@ -110,6 +114,18 @@ class MilvusEvidenceRetriever:
         except Exception:
             logger.debug("Milvus evidence retrieval unavailable", exc_info=True)
             return []
+
+
+class ElasticsearchEvidenceRetriever:
+    """Optional authoritative full-text retrieval for job/evidence chunks."""
+
+    def __init__(self, client: Any | None = None):
+        self.client = client
+
+    def search(self, claim: str, role_id: str, limit: int = 20) -> list[dict[str, Any]]:
+        if self.client is None:
+            return []
+        return self.client.search_evidence(claim, role_id=role_id or None, limit=limit)
 
 
 class Neo4jEvidenceRetriever:
@@ -235,17 +251,20 @@ class CompetitionRAGService:
         self,
         evidence_path: str | Path | None = None,
         audit_path: str | Path | None = None,
+        elasticsearch: Any | None = None,
         milvus: Any | None = None,
         neo4j_graph: Any | None = None,
     ):
         self.evidence_path = Path(evidence_path or PROJECT_ROOT / "data" / "competition" / "evidence_sources.json")
         self.audit_path = Path(audit_path or PROJECT_ROOT / "data" / "competition" / "rag_audit.jsonl")
+        self._elasticsearch = ElasticsearchEvidenceRetriever(elasticsearch)
         self._milvus = MilvusEvidenceRetriever(milvus)
         self._neo4j = Neo4jEvidenceRetriever(neo4j_graph)
 
         # Indexes built at init
         self._alias_index: dict[str, dict[str, Any]] = {}
         self._comp_by_id: dict[str, dict[str, Any]] = {}
+        self._canonical_by_name: dict[str, dict[str, Any]] = {}
         self._role_index: dict[str, dict[str, Any]] = {}
         self._sources_used: list[str] = []
         self._load_evidence()
@@ -288,9 +307,13 @@ class CompetitionRAGService:
         # Build indexes
         self._comp_by_id = {}
         self._alias_index = {}
+        self._canonical_by_name = {}
         for comp in competencies:
             cid = comp.get("id", "")
             self._comp_by_id[cid] = comp
+            normalized_name = str(comp.get("name") or "").strip().lower()
+            if normalized_name and normalized_name not in self._canonical_by_name:
+                self._canonical_by_name[normalized_name] = comp
             # Index by name + aliases (normalized)
             for alias in [comp.get("name", "")] + comp.get("aliases", []):
                 key = alias.strip().lower()
@@ -346,101 +369,296 @@ class CompetitionRAGService:
     # Claim verification
     # ------------------------------------------------------------------
 
+    @staticmethod
+    def _document_text(comp: dict[str, Any]) -> str:
+        return " ".join(
+            [
+                str(comp.get("name") or comp.get("label") or ""),
+                *[str(alias) for alias in comp.get("aliases", [])],
+                str(comp.get("text") or ""),
+            ]
+        ).strip()
+
+    def _retrieve_evidence(
+        self, claim_text: str, role_id: str, limit: int = 8
+    ) -> tuple[list[dict[str, Any]], float, ClaimRetrievalTrace]:
+        """Run all retrieval stages, fuse with RRF, then verify support.
+
+        Local feature-hash similarity can improve recall, but it is never
+        sufficient by itself to publish a claim.  A candidate must also have
+        lexical, graph, or evidence-collection support.
+        """
+        tokens = _tokenize(claim_text)
+        trace_rows: list[RetrievalStageTrace] = []
+        if not tokens:
+            return [], 0.0, ClaimRetrievalTrace(
+                claim_hash=_short_hash(claim_text),
+                stages=[],
+                fused_candidate_count=0,
+                selected_source_ids=[],
+            )
+
+        generic_fragments = {
+            "熟练",
+            "熟悉",
+            "使用",
+            "进行",
+            "开发",
+            "编程",
+            "技术",
+            "工作",
+            "负责",
+            "能力",
+            "具备",
+            "能够",
+            "编写",
+            "查询",
+            "项目",
+            "经验",
+            "同时",
+            "and",
+            "with",
+        }
+        query_tokens = {
+            token
+            for token in tokens
+            if not any(fragment in token for fragment in generic_fragments)
+            and token not in {"和", "与", "的"}
+        } or set(tokens)
+        fused: dict[str, dict[str, Any]] = {}
+
+        def run_stage(
+            stage: str,
+            producer: Any,
+            *,
+            enabled: bool = True,
+            weight: float = 1.0,
+        ) -> None:
+            started = time.perf_counter()
+            if not enabled:
+                trace_rows.append(
+                    RetrievalStageTrace(
+                        stage=stage,
+                        status="跳过（skipped）",
+                        candidate_count=0,
+                        duration_ms=0.0,
+                    )
+                )
+                return
+            try:
+                rows: list[tuple[dict[str, Any], float, float]] = producer()
+                status = "成功（ok）"
+            except Exception:
+                logger.debug("RAG retrieval stage failed: %s", stage, exc_info=True)
+                rows = []
+                status = "降级（degraded）"
+            for rank, (candidate, stage_score, verification_score) in enumerate(rows, 1):
+                candidate_id = str(candidate.get("id") or candidate.get("evidence_id") or "").strip()
+                if not candidate_id:
+                    continue
+                if not candidate.get("source_type"):
+                    canonical = self._canonical_by_name.get(
+                        str(candidate.get("name") or "").strip().lower()
+                    )
+                    if canonical:
+                        candidate = canonical
+                        candidate_id = str(canonical.get("id") or candidate_id)
+                entry = fused.setdefault(
+                    candidate_id,
+                    {
+                        **candidate,
+                        "id": candidate_id,
+                        "_rrf": 0.0,
+                        "_stage_score": 0.0,
+                        "_verification": 0.0,
+                        "_retrieval_stages": [],
+                    },
+                )
+                entry["_rrf"] += weight / (60.0 + rank)
+                entry["_stage_score"] = max(entry["_stage_score"], float(stage_score))
+                entry["_verification"] = max(entry["_verification"], float(verification_score))
+                if stage not in entry["_retrieval_stages"]:
+                    entry["_retrieval_stages"].append(stage)
+            trace_rows.append(
+                RetrievalStageTrace(
+                    stage=stage,
+                    status=status,
+                    candidate_count=len(rows),
+                    duration_ms=round((time.perf_counter() - started) * 1000, 3),
+                )
+            )
+
+        def exact_rows() -> list[tuple[dict[str, Any], float, float]]:
+            hits: dict[str, dict[str, Any]] = {}
+            lowered = claim_text.lower()
+            for token in tokens:
+                comp = self._alias_index.get(token)
+                if comp:
+                    hits[comp["id"]] = comp
+            for alias, comp in self._alias_index.items():
+                if len(alias) < 3:
+                    continue
+                if alias.isascii():
+                    present = re.search(
+                        rf"(?<![a-z0-9]){re.escape(alias)}(?![a-z0-9])", lowered
+                    ) is not None
+                else:
+                    present = alias in lowered
+                if present:
+                    hits[comp["id"]] = comp
+            return [(item, 1.0, 1.0) for item in hits.values()]
+
+        def lexical_rows() -> list[tuple[dict[str, Any], float, float]]:
+            scored: list[tuple[dict[str, Any], float, float]] = []
+            for comp in self._comp_by_id.values():
+                doc_tokens = set(_tokenize(self._document_text(comp)))
+                overlap = len(query_tokens & doc_tokens) / max(1, min(len(query_tokens), len(doc_tokens)))
+                if overlap > 0:
+                    scored.append((comp, overlap, min(0.9, 0.55 + overlap * 0.35)))
+            return sorted(scored, key=lambda row: (-row[1], str(row[0].get("id"))))[:20]
+
+        query_vector = _hash_embed(claim_text)
+
+        def local_vector_rows() -> list[tuple[dict[str, Any], float, float]]:
+            scored = []
+            for comp in self._comp_by_id.values():
+                score = _cosine_similarity(query_vector, _hash_embed(self._document_text(comp)))
+                if score >= 0.15:
+                    # Retrieval-only signal: deliberately below publication floor.
+                    scored.append((comp, score, min(0.25, score * 0.25)))
+            return sorted(scored, key=lambda row: (-row[1], str(row[0].get("id"))))[:20]
+
+        def elasticsearch_rows() -> list[tuple[dict[str, Any], float, float]]:
+            rows = []
+            for hit in self._elasticsearch.search(claim_text, role_id, limit=20):
+                chunk_id = hit.get("chunk_id") or hit.get("id")
+                document_id = hit.get("document_id") or hit.get("source_id")
+                if not chunk_id or not document_id:
+                    continue
+                score = max(0.0, min(1.0, float(hit.get("score") or 0.0)))
+                rows.append(
+                    (
+                        {
+                            "id": str(chunk_id),
+                            "name": hit.get("title") or "",
+                            "text": hit.get("text") or "",
+                            "category": "elasticsearch_evidence",
+                            "source_type": "elasticsearch",
+                            "source_files": [
+                                str(hit.get("source_uri") or hit.get("source") or document_id)
+                            ],
+                            "related_roles": [hit.get("role_id")] if hit.get("role_id") else [],
+                            "confidence": score,
+                        },
+                        score,
+                        score if score >= 0.45 else 0.0,
+                    )
+                )
+            return rows
+
+        def milvus_rows() -> list[tuple[dict[str, Any], float, float]]:
+            rows = []
+            for hit in self._milvus.search(claim_text, limit=10):
+                # Reject talent-profile hits. Only the dedicated evidence schema
+                # has evidence_id/source_id and can be cited.
+                evidence_id = hit.get("evidence_id") or hit.get("source_id")
+                if not evidence_id:
+                    continue
+                score = max(0.0, min(1.0, float(hit.get("score", 0.0))))
+                rows.append(
+                    (
+                        {
+                            "id": str(hit.get("evidence_id") or evidence_id),
+                            "name": hit.get("label") or hit.get("name") or "",
+                            "text": hit.get("text") or "",
+                            "category": "milvus_evidence",
+                            "source_type": "milvus",
+                            "source_files": hit.get("provenance") or [str(hit.get("source_id"))],
+                            "related_roles": hit.get("related_roles") or [],
+                            "confidence": score,
+                        },
+                        score,
+                        score if score >= 0.72 else 0.0,
+                    )
+                )
+            return rows
+
+        def graph_rows() -> list[tuple[dict[str, Any], float, float]]:
+            graph = self._neo4j.related_subgraph(tokens, limit=20)
+            rows = []
+            for node in graph.get("nodes", []):
+                node_id = str(node.get("id") or "")
+                label = str(node.get("label") or "")
+                label_tokens = set(_tokenize(label))
+                direct = bool(query_tokens & label_tokens) or any(
+                    len(token) >= 2 and token in label.lower() for token in query_tokens
+                )
+                score = 0.75 if direct else 0.35
+                rows.append(
+                    (
+                        {
+                            "id": node_id,
+                            "name": label,
+                            "category": "kg_node",
+                            "source_type": "neo4j",
+                            "source_files": ["neo4j"],
+                            "related_roles": [],
+                            "confidence": 0.65,
+                        },
+                        score,
+                        0.7 if direct else 0.0,
+                    )
+                )
+            return rows
+
+        run_stage("exact_alias", exact_rows, weight=1.5)
+        run_stage("lexical", lexical_rows, weight=1.0)
+        run_stage(
+            "elasticsearch_bm25",
+            elasticsearch_rows,
+            enabled=self._elasticsearch.client is not None,
+            weight=1.3,
+        )
+        run_stage("local_vector", local_vector_rows, weight=0.7)
+        run_stage("milvus_evidence", milvus_rows, enabled=self._milvus.store is not None, weight=1.1)
+        run_stage("neo4j_graph", graph_rows, enabled=self._neo4j.graph is not None, weight=1.1)
+
+        ranked = sorted(
+            fused.values(),
+            key=lambda item: (-item["_rrf"], -item["_verification"], str(item["id"])),
+        )
+        eligible = [item for item in ranked if item["_verification"] >= CLAIM_CONFIDENCE_FLOOR][:limit]
+        max_rrf = max((item["_rrf"] for item in ranked), default=1.0)
+        for item in eligible:
+            item["_fusion_score"] = round(item["_rrf"] / max_rrf, 6)
+
+        if not eligible:
+            confidence = 0.0
+        else:
+            confidences = [
+                float(item.get("confidence", 0.5)) * float(item["_verification"])
+                for item in eligible
+            ]
+            confidence = sum(confidences) / len(confidences)
+            unique_sources = len({s for item in eligible for s in item.get("source_files", [])})
+            confidence = min(1.0, confidence + min(0.10, 0.02 * unique_sources))
+            if any(role_id in item.get("related_roles", []) for item in eligible):
+                confidence = min(1.0, confidence + 0.05)
+
+        trace = ClaimRetrievalTrace(
+            claim_hash=_short_hash(claim_text),
+            stages=trace_rows,
+            fused_candidate_count=len(ranked),
+            selected_source_ids=[str(item["id"]) for item in eligible],
+        )
+        return eligible, round(confidence, 4), trace
+
     def _find_evidence(
         self, claim_text: str, role_id: str
     ) -> tuple[list[dict[str, Any]], float]:
-        """Return (matched_competencies, confidence) for a single claim."""
-        tokens = _tokenize(claim_text)
-        if not tokens:
-            return [], 0.0
-
-        matched: list[dict[str, Any]] = []
-        seen_ids: set[str] = set()
-
-        # Strategy 1: direct alias lookups
-        for token in tokens:
-            comp = self._alias_index.get(token)
-            if comp and comp["id"] not in seen_ids:
-                matched.append(comp)
-                seen_ids.add(comp["id"])
-
-        # Strategy 2: substring matching for longer Chinese tokens
-        for token in tokens:
-            if len(token) < 3:
-                continue
-            for alias, comp in self._alias_index.items():
-                if comp["id"] in seen_ids:
-                    continue
-                if token in alias or alias in token:
-                    matched.append(comp)
-                    seen_ids.add(comp["id"])
-
-        # Strategy 3: optional Milvus semantic search
-        if not matched and self._milvus.store is not None:
-            try:
-                milvus_results = self._milvus.search(claim_text, limit=3)
-                for mr in milvus_results:
-                    mrid = mr.get("candidate_id") or mr.get("id") or ""
-                    if mrid not in seen_ids:
-                        matched.append(
-                            {
-                                "id": mrid,
-                                "name": mr.get("name", ""),
-                                "category": "milvus_match",
-                                "aliases": [],
-                                "job_count": 0,
-                                "source_files": ["milvus"],
-                                "related_roles": [],
-                                "confidence": mr.get("score", 0.5),
-                            }
-                        )
-                        seen_ids.add(mrid)
-            except Exception:
-                logger.debug("Milvus fallback search failed", exc_info=True)
-
-        # Strategy 4: optional Neo4j evidence
-        if not matched and self._neo4j.graph is not None:
-            try:
-                graph_evidence = self._neo4j.related_subgraph(tokens, limit=10)
-                for node in graph_evidence.get("nodes", []):
-                    nid = node.get("id", "")
-                    if nid not in seen_ids:
-                        matched.append(
-                            {
-                                "id": nid,
-                                "name": node.get("label", ""),
-                                "category": "kg_node",
-                                "aliases": [],
-                                "job_count": 0,
-                                "source_files": ["neo4j"],
-                                "related_roles": [],
-                                "confidence": 0.60,
-                            }
-                        )
-                        seen_ids.add(nid)
-            except Exception:
-                logger.debug("Neo4j fallback search failed", exc_info=True)
-
-        # Calculate confidence
-        if not matched:
-            return [], 0.0
-
-        # Confidence = weighted average of individual competency confidences
-        # Boosted by match count (more matches → higher confidence)
-        confidences = [c.get("confidence", 0.5) for c in matched]
-        avg_conf = sum(confidences) / len(confidences)
-        # Small bonus for multi-source corroboration
-        unique_sources = len({s for c in matched for s in c.get("source_files", [])})
-        corroboration_bonus = min(0.10, 0.02 * unique_sources)
-        raw_confidence = min(1.0, avg_conf + corroboration_bonus)
-
-        # Role relevance check: if evidence relates to the requested role, boost
-        for c in matched:
-            if role_id in c.get("related_roles", []):
-                raw_confidence = min(1.0, raw_confidence + 0.05)
-                break
-
-        return matched, round(raw_confidence, 4)
+        """Compatibility wrapper returning evidence and confidence."""
+        matched, confidence, _ = self._retrieve_evidence(claim_text, role_id)
+        return matched, confidence
 
     # ------------------------------------------------------------------
     # Answer generation
@@ -510,6 +728,8 @@ class CompetitionRAGService:
         claims: list[EvidenceClaim],
         blocked: list[EvidenceClaim],
         overall_confidence: float,
+        mode: str,
+        retrieval_trace: list[ClaimRetrievalTrace],
     ) -> str:
         """Write immutable audit record to JSONL and return audit_id."""
         audit_id = uuid.uuid4().hex[:16]
@@ -525,7 +745,7 @@ class CompetitionRAGService:
         record = AuditRecord(
             audit_id=audit_id,
             timestamp=datetime.now(UTC).isoformat(),
-            mode="offline",
+            mode=mode,
             request_summary={
                 "role_id": request.role_id,
                 "question_hash": _short_hash(request.question),
@@ -538,6 +758,8 @@ class CompetitionRAGService:
                 "overall_confidence": overall_confidence,
                 "needs_review": needs_review,
                 "blocked_claims_text": [c.text for c in blocked],
+                "retrieval_trace": [item.model_dump() for item in retrieval_trace],
+                "citation_count": sum(len(c.citations) for c in claims),
             },
             review_status="needs_review" if needs_review else "auto",
         )
@@ -560,15 +782,31 @@ class CompetitionRAGService:
         """Run evidence-based generation for all claims."""
         claims: list[EvidenceClaim] = []
         blocked: list[EvidenceClaim] = []
+        retrieval_trace: list[ClaimRetrievalTrace] = []
 
         for claim_text in request.candidate_claims:
-            matched, confidence = self._find_evidence(claim_text, request.role_id)
+            matched, confidence, claim_trace = self._retrieve_evidence(
+                claim_text, request.role_id
+            )
+            retrieval_trace.append(claim_trace)
+
+            citations = []
+            for candidate in matched:
+                provenance = [str(item) for item in candidate.get("source_files", [])]
+                first_source = provenance[0] if provenance else "unknown"
+                citations.append(
+                    EvidenceCitation(
+                        source_id=f"{candidate.get('id')}@{first_source}",
+                        label=str(candidate.get("name") or candidate.get("label") or ""),
+                        source_type=str(candidate.get("source_type") or "structured"),
+                        retrieval_stages=list(candidate.get("_retrieval_stages", [])),
+                        score=float(candidate.get("_fusion_score", 0.0)),
+                        provenance=provenance,
+                    )
+                )
 
             if matched and confidence >= CLAIM_CONFIDENCE_FLOOR:
-                source_ids = [
-                    f"{c.get('id')}@{c.get('source_files', ['unknown'])[0]}"
-                    for c in matched
-                ]
+                source_ids = [citation.source_id for citation in citations]
                 claims.append(
                     EvidenceClaim(
                         text=claim_text,
@@ -576,16 +814,13 @@ class CompetitionRAGService:
                         supported=True,
                         confidence=confidence,
                         needs_review=confidence < CONFIDENCE_THRESHOLD,
+                        citations=citations,
                     )
                 )
             else:
                 # No evidence or confidence too low → blocked
                 if matched:
-                    # Had matches but below confidence floor
-                    source_ids = [
-                        f"{c.get('id')}@{c.get('source_files', ['unknown'])[0]}"
-                        for c in matched
-                    ]
+                    source_ids = [citation.source_id for citation in citations]
                 else:
                     source_ids = []
                 blocked.append(
@@ -595,6 +830,7 @@ class CompetitionRAGService:
                         supported=False,
                         confidence=confidence,
                         needs_review=True,
+                        citations=citations,
                     )
                 )
 
@@ -607,19 +843,22 @@ class CompetitionRAGService:
         )
         overall = round(overall, 4)
 
+        mode_parts = ["offline"]
+        if self._elasticsearch.client is not None:
+            mode_parts.append("elasticsearch")
+        if self._milvus.store is not None:
+            mode_parts.append("milvus-evidence")
+        if self._neo4j.graph is not None:
+            mode_parts.append("neo4j")
+        mode = "+".join(mode_parts)
+
         # Generate answer
         answer = self._build_answer(claims, blocked, request)
 
         # Write audit
-        audit_id = self._write_audit(request, claims, blocked, overall)
-
-        # Determine mode string
-        mode_parts = ["offline"]
-        if self._milvus.store is not None:
-            mode_parts.append("milvus")
-        if self._neo4j.graph is not None:
-            mode_parts.append("neo4j")
-        mode = "+".join(mode_parts)
+        audit_id = self._write_audit(
+            request, claims, blocked, overall, mode, retrieval_trace
+        )
 
         return EvidenceGenerateResponse(
             answer=answer,
@@ -628,6 +867,7 @@ class CompetitionRAGService:
             confidence=overall,
             audit_id=audit_id,
             mode=mode,
+            retrieval_trace=retrieval_trace,
         )
 
 

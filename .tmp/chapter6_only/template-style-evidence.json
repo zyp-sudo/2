@@ -1,0 +1,173 @@
+{
+  "input": "D:\\2\\TalentMatch2_\u7b2c\u516d\u7ae0\u6d4b\u8bd5\u5b8c\u5584\u7248.docx",
+  "fonts_by_char_count": {
+    "Times New Roman": 26462,
+    "\u5b8b\u4f53": 5340,
+    "MS Mincho": 13,
+    "\u5fae\u8f6f\u96c5\u9ed1": 6
+  },
+  "direct_run_formatting_runs": 2689,
+  "direct_paragraph_formatting_paragraphs": 466,
+  "heading_like_paragraphs_not_heading_style": [
+    {
+      "para_index": 1,
+      "text": "TalentMatch",
+      "style": "Normal"
+    },
+    {
+      "para_index": 2,
+      "text": "\u5c97\u4f4d\u80fd\u529b\u56fe\u8c31\u4e0e\u4eba\u624d\u667a\u80fd\u5339\u914d\u5e73\u53f0",
+      "style": "Normal"
+    },
+    {
+      "para_index": 3,
+      "text": "\u9879\u76ee\u8bf4\u660e\u4e66\uff08\u7ade\u8d5b\u521d\u7248\uff09",
+      "style": "Normal"
+    },
+    {
+      "para_index": 5,
+      "text": "\u6587\u6863\u7248\u672c\uff1aV0.1\uff08\u521d\u7248\uff0c\u53ef\u5199\u5c3d\u5199\uff1b\u672a\u95ed\u5408\u9879\u4ee5\u7ea2\u8272\u3010\u672a\u5b8c\u6210\u3011\u6807\u6ce8\uff09",
+      "style": "Normal"
+    },
+    {
+      "para_index": 8,
+      "text": "\u76ee\u5f55",
+      "style": "Normal"
+    },
+    {
+      "para_index": 134,
+      "text": "1 \u9879\u76ee\u80cc\u666f",
+      "style": "Normal"
+    },
+    {
+      "para_index": 141,
+      "text": "1.1 \u56fd\u5185\u5916\u7814\u7a76\u73b0\u72b6",
+      "style": "Normal"
+    },
+    {
+      "para_index": 142,
+      "text": "1.1.1 \u56fd\u5185\u7814\u7a76\u73b0\u72b6",
+      "style": "Normal"
+    },
+    {
+      "para_index": 147,
+      "text": "1.1.2 \u56fd\u5916\u7814\u7a76\u73b0\u72b6",
+      "style": "Normal"
+    },
+    {
+      "para_index": 151,
+      "text": "1.1.3 \u73b0\u6709\u65b9\u6848\u4e0d\u8db3\u4e0e\u672c\u6587\u5207\u5165\u70b9",
+      "style": "Normal"
+    },
+    {
+      "para_index": 155,
+      "text": "1.2 \u75db\u70b9\u5206\u6790",
+      "style": "Normal"
+    },
+    {
+      "para_index": 156,
+      "text": "1.2.1 \u65b0\u5174\u5c97\u4f4d\u8bc6\u522b\u6ede\u540e",
+      "style": "Normal"
+    },
+    {
+      "para_index": 160,
+      "text": "1.2.2 \u65e2\u6709\u5c97\u4f4d\u80fd\u529b\u6f02\u79fb",
+      "style": "Normal"
+    },
+    {
+      "para_index": 163,
+      "text": "\u3010\u672a\u5b8c\u6210\u3011\u8d8b\u52bf\u9884\u6d4b\u6a21\u578b\u3001\u65f6\u95f4\u56de\u6d4b\u4e0e\u8bef\u5dee\u6307\u6807\u5c1a\u672a\u5b8c\u6210\uff0c\u6b63\u6587\u4e0d\u62a5\u544a\u9884\u6d4b\u51c6\u786e\u7387\u3002",
+      "style": "Normal"
+    },
+    {
+      "para_index": 164,
+      "text": "1.2.3 \u4eba\u5c97\u5339\u914d\u7f3a\u5c11\u53ef\u89e3\u91ca\u8bc1\u636e",
+      "style": "Normal"
+    },
+    {
+      "para_index": 167,
+      "text": "1.3 \u9879\u76ee\u5b9a\u4f4d",
+      "style": "Normal"
+    },
+    {
+      "para_index": 168,
+      "text": "1.3.1 \u5efa\u8bbe\u76ee\u6807\u4e0e\u670d\u52a1\u5bf9\u8c61",
+      "style": "Normal"
+    },
+    {
+      "para_index": 172,
+      "text": "1.3.2 \u603b\u4f53\u6280\u672f\u8def\u7ebf",
+      "style": "Normal"
+    },
+    {
+      "para_index": 176,
+      "text": "1.3.3 \u6587\u6863\u7ec4\u7ec7\u8bf4\u660e",
+      "style": "Normal"
+    },
+    {
+      "para_index": 179,
+      "text": "2 \u6838\u5fc3\u6280\u672f",
+      "style": "Normal"
+    }
+  ],
+  "examples": {
+    "direct_paragraph_formatting": [
+      {
+        "para_index": 1,
+        "text": "TalentMatch",
+        "style": "Normal"
+      },
+      {
+        "para_index": 2,
+        "text": "\u5c97\u4f4d\u80fd\u529b\u56fe\u8c31\u4e0e\u4eba\u624d\u667a\u80fd\u5339\u914d\u5e73\u53f0",
+        "style": "Normal"
+      },
+      {
+        "para_index": 3,
+        "text": "\u9879\u76ee\u8bf4\u660e\u4e66\uff08\u7ade\u8d5b\u521d\u7248\uff09",
+        "style": "Normal"
+      },
+      {
+        "para_index": 4,
+        "text": "\u8d5b\u9898\u65b9\u5411\uff1a\u591a\u6e90\u5f02\u6784\u6570\u636e\u9a71\u52a8\u5c97\u4f4d\u548c\u80fd\u529b\u56fe\u8c31\u6784\u5efa\u4e0e\u52a8\u6001\u6f14\u5316\u5206\u6790\u7814\u7a76",
+        "style": "Normal"
+      },
+      {
+        "para_index": 5,
+        "text": "\u6587\u6863\u7248\u672c\uff1aV0.1\uff08\u521d\u7248\uff0c\u53ef\u5199\u5c3d\u5199\uff1b\u672a\u95ed\u5408\u9879\u4ee5\u7ea2\u8272\u3010\u672a\u5b8c\u6210\u3011\u6807\u6ce8\uff09",
+        "style": "Normal"
+      }
+    ],
+    "direct_run_formatting": [
+      {
+        "para_index": 1,
+        "run_text": "TalentMatch",
+        "style": "Normal"
+      },
+      {
+        "para_index": 2,
+        "run_text": "\u5c97\u4f4d\u80fd\u529b\u56fe\u8c31\u4e0e\u4eba\u624d\u667a\u80fd\u5339\u914d\u5e73\u53f0",
+        "style": "Normal"
+      },
+      {
+        "para_index": 3,
+        "run_text": "\u9879\u76ee\u8bf4\u660e\u4e66\uff08\u7ade\u8d5b\u521d\u7248\uff09",
+        "style": "Normal"
+      },
+      {
+        "para_index": 4,
+        "run_text": "\u8d5b\u9898\u65b9\u5411\uff1a\u591a\u6e90\u5f02\u6784\u6570\u636e\u9a71\u52a8\u5c97\u4f4d\u548c\u80fd\u529b\u56fe\u8c31\u6784\u5efa\u4e0e\u52a8\u6001\u6f14\u5316\u5206\u6790\u7814\u7a76",
+        "style": "Normal"
+      },
+      {
+        "para_index": 5,
+        "run_text": "\u6587\u6863\u7248\u672c\uff1a",
+        "style": "Normal"
+      }
+    ]
+  },
+  "notes": [
+    "Direct formatting is not always wrong, but it often causes inconsistent output when templates change.",
+    "Heading-like paragraphs not using Heading styles can break TOC and accessibility."
+  ]
+}

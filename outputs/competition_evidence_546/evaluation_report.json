@@ -1,0 +1,433 @@
+{
+  "status": "diagnostic_only_blocked_formal_metrics",
+  "formal_metrics": null,
+  "diagnostic_metrics": {
+    "keyword": {
+      "evaluable_query_count": 2,
+      "precision@10": 0.15,
+      "recall@10": 1.0,
+      "f1@10": 0.257576,
+      "mrr@10": 0.666667,
+      "ndcg@10": 0.75
+    },
+    "fulltext_bm25": {
+      "evaluable_query_count": 2,
+      "precision@10": 0.15,
+      "recall@10": 1.0,
+      "f1@10": 0.257576,
+      "mrr@10": 0.75,
+      "ndcg@10": 0.846713
+    },
+    "vector_hash_128": {
+      "evaluable_query_count": 2,
+      "precision@10": 0.1,
+      "recall@10": 0.75,
+      "f1@10": 0.174243,
+      "mrr@10": 0.666667,
+      "ndcg@10": 0.653287
+    },
+    "graph_enhanced": {
+      "evaluable_query_count": 2,
+      "precision@10": 0.15,
+      "recall@10": 1.0,
+      "f1@10": 0.257576,
+      "mrr@10": 0.75,
+      "ndcg@10": 0.846713
+    },
+    "current_hybrid": {
+      "evaluable_query_count": 2,
+      "precision@10": 0.15,
+      "recall@10": 1.0,
+      "f1@10": 0.257576,
+      "mrr@10": 1.0,
+      "ndcg@10": 0.959861
+    },
+    "without_graph": {
+      "evaluable_query_count": 2,
+      "precision@10": 0.15,
+      "recall@10": 1.0,
+      "f1@10": 0.257576,
+      "mrr@10": 1.0,
+      "ndcg@10": 0.959861
+    },
+    "without_evidence": {
+      "evaluable_query_count": 2,
+      "precision@10": 0.15,
+      "recall@10": 1.0,
+      "f1@10": 0.257576,
+      "mrr@10": 1.0,
+      "ndcg@10": 0.959861
+    },
+    "without_rules": {
+      "evaluable_query_count": 2,
+      "precision@10": 0.15,
+      "recall@10": 1.0,
+      "f1@10": 0.257576,
+      "mrr@10": 0.75,
+      "ndcg@10": 0.82546
+    },
+    "full_system": {
+      "evaluable_query_count": 2,
+      "precision@10": 0.15,
+      "recall@10": 1.0,
+      "f1@10": 0.257576,
+      "mrr@10": 1.0,
+      "ndcg@10": 0.959861
+    }
+  },
+  "metric_scope": "surviving judged IDs only; unjudged candidates treated as non-relevant; not suitable for competition claims",
+  "k": 10,
+  "methods": [
+    "keyword",
+    "fulltext_bm25",
+    "vector_hash_128",
+    "graph_enhanced",
+    "current_hybrid"
+  ],
+  "ablations": [
+    "without_graph",
+    "without_evidence",
+    "without_rules",
+    "full_system"
+  ],
+  "formal_readiness": {
+    "ready": false,
+    "reviewers_declared": 1,
+    "expired_qrel_rows": 37,
+    "queries_without_valid_labels": [
+      "Java 后台",
+      "产品经理"
+    ],
+    "blockers": [
+      "qrels have fewer than two independent reviewers",
+      "37 qrel rows reference jobs outside the 546-job snapshot",
+      "2 queries have no surviving labels"
+    ]
+  },
+  "per_query": {
+    "keyword": [
+      {
+        "query": "大模型推理",
+        "metrics": {
+          "precision@10": 0.1,
+          "recall@10": 1.0,
+          "f1@10": 0.181818,
+          "mrr@10": 0.333333,
+          "ndcg@10": 0.5,
+          "valid_relevant_count": 1
+        },
+        "valid_qrels": 1
+      },
+      {
+        "query": "Java 后台",
+        "metrics": null,
+        "valid_qrels": 0
+      },
+      {
+        "query": "产品经理",
+        "metrics": null,
+        "valid_qrels": 0
+      },
+      {
+        "query": "游戏引擎",
+        "metrics": {
+          "precision@10": 0.2,
+          "recall@10": 1.0,
+          "f1@10": 0.333333,
+          "mrr@10": 1.0,
+          "ndcg@10": 1.0,
+          "valid_relevant_count": 2
+        },
+        "valid_qrels": 2
+      }
+    ],
+    "fulltext_bm25": [
+      {
+        "query": "大模型推理",
+        "metrics": {
+          "precision@10": 0.1,
+          "recall@10": 1.0,
+          "f1@10": 0.181818,
+          "mrr@10": 1.0,
+          "ndcg@10": 1.0,
+          "valid_relevant_count": 1
+        },
+        "valid_qrels": 1
+      },
+      {
+        "query": "Java 后台",
+        "metrics": null,
+        "valid_qrels": 0
+      },
+      {
+        "query": "产品经理",
+        "metrics": null,
+        "valid_qrels": 0
+      },
+      {
+        "query": "游戏引擎",
+        "metrics": {
+          "precision@10": 0.2,
+          "recall@10": 1.0,
+          "f1@10": 0.333333,
+          "mrr@10": 0.5,
+          "ndcg@10": 0.693426,
+          "valid_relevant_count": 2
+        },
+        "valid_qrels": 2
+      }
+    ],
+    "vector_hash_128": [
+      {
+        "query": "大模型推理",
+        "metrics": {
+          "precision@10": 0.1,
+          "recall@10": 1.0,
+          "f1@10": 0.181818,
+          "mrr@10": 1.0,
+          "ndcg@10": 1.0,
+          "valid_relevant_count": 1
+        },
+        "valid_qrels": 1
+      },
+      {
+        "query": "Java 后台",
+        "metrics": null,
+        "valid_qrels": 0
+      },
+      {
+        "query": "产品经理",
+        "metrics": null,
+        "valid_qrels": 0
+      },
+      {
+        "query": "游戏引擎",
+        "metrics": {
+          "precision@10": 0.1,
+          "recall@10": 0.5,
+          "f1@10": 0.166667,
+          "mrr@10": 0.333333,
+          "ndcg@10": 0.306574,
+          "valid_relevant_count": 2
+        },
+        "valid_qrels": 2
+      }
+    ],
+    "graph_enhanced": [
+      {
+        "query": "大模型推理",
+        "metrics": {
+          "precision@10": 0.1,
+          "recall@10": 1.0,
+          "f1@10": 0.181818,
+          "mrr@10": 1.0,
+          "ndcg@10": 1.0,
+          "valid_relevant_count": 1
+        },
+        "valid_qrels": 1
+      },
+      {
+        "query": "Java 后台",
+        "metrics": null,
+        "valid_qrels": 0
+      },
+      {
+        "query": "产品经理",
+        "metrics": null,
+        "valid_qrels": 0
+      },
+      {
+        "query": "游戏引擎",
+        "metrics": {
+          "precision@10": 0.2,
+          "recall@10": 1.0,
+          "f1@10": 0.333333,
+          "mrr@10": 0.5,
+          "ndcg@10": 0.693426,
+          "valid_relevant_count": 2
+        },
+        "valid_qrels": 2
+      }
+    ],
+    "current_hybrid": [
+      {
+        "query": "大模型推理",
+        "metrics": {
+          "precision@10": 0.1,
+          "recall@10": 1.0,
+          "f1@10": 0.181818,
+          "mrr@10": 1.0,
+          "ndcg@10": 1.0,
+          "valid_relevant_count": 1
+        },
+        "valid_qrels": 1
+      },
+      {
+        "query": "Java 后台",
+        "metrics": null,
+        "valid_qrels": 0
+      },
+      {
+        "query": "产品经理",
+        "metrics": null,
+        "valid_qrels": 0
+      },
+      {
+        "query": "游戏引擎",
+        "metrics": {
+          "precision@10": 0.2,
+          "recall@10": 1.0,
+          "f1@10": 0.333333,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.919721,
+          "valid_relevant_count": 2
+        },
+        "valid_qrels": 2
+      }
+    ],
+    "without_graph": [
+      {
+        "query": "大模型推理",
+        "metrics": {
+          "precision@10": 0.1,
+          "recall@10": 1.0,
+          "f1@10": 0.181818,
+          "mrr@10": 1.0,
+          "ndcg@10": 1.0,
+          "valid_relevant_count": 1
+        },
+        "valid_qrels": 1
+      },
+      {
+        "query": "Java 后台",
+        "metrics": null,
+        "valid_qrels": 0
+      },
+      {
+        "query": "产品经理",
+        "metrics": null,
+        "valid_qrels": 0
+      },
+      {
+        "query": "游戏引擎",
+        "metrics": {
+          "precision@10": 0.2,
+          "recall@10": 1.0,
+          "f1@10": 0.333333,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.919721,
+          "valid_relevant_count": 2
+        },
+        "valid_qrels": 2
+      }
+    ],
+    "without_evidence": [
+      {
+        "query": "大模型推理",
+        "metrics": {
+          "precision@10": 0.1,
+          "recall@10": 1.0,
+          "f1@10": 0.181818,
+          "mrr@10": 1.0,
+          "ndcg@10": 1.0,
+          "valid_relevant_count": 1
+        },
+        "valid_qrels": 1
+      },
+      {
+        "query": "Java 后台",
+        "metrics": null,
+        "valid_qrels": 0
+      },
+      {
+        "query": "产品经理",
+        "metrics": null,
+        "valid_qrels": 0
+      },
+      {
+        "query": "游戏引擎",
+        "metrics": {
+          "precision@10": 0.2,
+          "recall@10": 1.0,
+          "f1@10": 0.333333,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.919721,
+          "valid_relevant_count": 2
+        },
+        "valid_qrels": 2
+      }
+    ],
+    "without_rules": [
+      {
+        "query": "大模型推理",
+        "metrics": {
+          "precision@10": 0.1,
+          "recall@10": 1.0,
+          "f1@10": 0.181818,
+          "mrr@10": 1.0,
+          "ndcg@10": 1.0,
+          "valid_relevant_count": 1
+        },
+        "valid_qrels": 1
+      },
+      {
+        "query": "Java 后台",
+        "metrics": null,
+        "valid_qrels": 0
+      },
+      {
+        "query": "产品经理",
+        "metrics": null,
+        "valid_qrels": 0
+      },
+      {
+        "query": "游戏引擎",
+        "metrics": {
+          "precision@10": 0.2,
+          "recall@10": 1.0,
+          "f1@10": 0.333333,
+          "mrr@10": 0.5,
+          "ndcg@10": 0.650921,
+          "valid_relevant_count": 2
+        },
+        "valid_qrels": 2
+      }
+    ],
+    "full_system": [
+      {
+        "query": "大模型推理",
+        "metrics": {
+          "precision@10": 0.1,
+          "recall@10": 1.0,
+          "f1@10": 0.181818,
+          "mrr@10": 1.0,
+          "ndcg@10": 1.0,
+          "valid_relevant_count": 1
+        },
+        "valid_qrels": 1
+      },
+      {
+        "query": "Java 后台",
+        "metrics": null,
+        "valid_qrels": 0
+      },
+      {
+        "query": "产品经理",
+        "metrics": null,
+        "valid_qrels": 0
+      },
+      {
+        "query": "游戏引擎",
+        "metrics": {
+          "precision@10": 0.2,
+          "recall@10": 1.0,
+          "f1@10": 0.333333,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.919721,
+          "valid_relevant_count": 2
+        },
+        "valid_qrels": 2
+      }
+    ]
+  }
+}

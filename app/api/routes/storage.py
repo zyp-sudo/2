@@ -160,6 +160,7 @@ def jobs(
 @router.get("/real-jobs")
 def real_jobs(
     mysql: Annotated[MySQLJobRepository, Depends(get_job_repository)],
+    user: dict = Depends(get_current_user),
     limit: int = Query(default=100, ge=0, le=1000),
 ) -> dict:
     try:

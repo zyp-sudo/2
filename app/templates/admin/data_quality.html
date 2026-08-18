@@ -126,14 +126,30 @@
     const el = document.getElementById('dq-coverage');
     let html = '';
     if (fc && typeof fc === 'object') {
-      for (const [field, info] of Object.entries(fc)) {
-        const pct = info.total ? (info.non_null / info.total * 100).toFixed(1) : 0;
+      const total = Number(fc.records) || 0;
+      const fieldLabels = { education: '学历', salary: '薪资' };
+      const fields = Object.entries(fc).filter(([, info]) =>
+        info && typeof info === 'object' &&
+        Object.prototype.hasOwnProperty.call(info, 'non_null') &&
+        Number.isFinite(Number(info.non_null))
+      );
+
+      for (const [field, info] of fields) {
+        const nonNull = Number(info.non_null) || 0;
+        const reportedPct = Number(info.coverage_percent);
+        const rawPct = total
+          ? (nonNull / total * 100)
+          : (Number.isFinite(reportedPct) ? reportedPct : 0);
+        const pct = Math.min(100, Math.max(0, rawPct));
+        const pctText = pct.toFixed(1);
+        const label = fieldLabels[field] || field;
+        const method = info.confidence_boundary || info.method || '';
         html += `<div class="bar-row">
-          <div class="bar-label">${field}</div>
-          <div class="bar-track"><div class="bar-fill" style="width:${pct}%;"></div></div>
-          <div class="bar-value">${pct}%</div>
+          <div class="bar-label">${Admin.escapeHtml(label)}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pctText}%;"></div></div>
+          <div class="bar-value">${pctText}%</div>
         </div>`;
-        html += `<p style="font-size:10px;color:var(--text-muted);margin:0 0 8px 130px;">${info.non_null?.toLocaleString() || 0} / ${info.total?.toLocaleString() || 0} &middot; ${Admin.escapeHtml(info.method || '')}</p>`;
+        html += `<p style="font-size:10px;color:var(--text-muted);margin:0 0 8px 130px;">${nonNull.toLocaleString()} / ${total.toLocaleString()} &middot; ${Admin.escapeHtml(method)}</p>`;
       }
     }
     el.innerHTML = html || '<p style="color:var(--text-muted);">暂无覆盖率数据</p>';

@@ -1,0 +1,91 @@
+{
+  "run_id": "20260815_210126",
+  "generated_at": "2026-08-15T21:02:26.909459+08:00",
+  "workspace": "D:\\2",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python": "Python 3.12.13",
+  "node": "v24.19.0",
+  "all_passed": true,
+  "gates": [
+    {
+      "name": "backend-pytest",
+      "status": "passed",
+      "exit_code": 0,
+      "started_at": "2026-08-15T21:01:26.453428+08:00",
+      "finished_at": "2026-08-15T21:02:07.756882+08:00",
+      "duration_seconds": 41.303,
+      "command": "C:\\Users\\34254\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe D:\\2\\.tmp\\run_pytest_with_workspace_site.py --junitxml=D:\\2\\outputs\\chapter6-test-evidence\\backend-junit.xml --cov-report=json:D:\\2\\outputs\\chapter6-test-evidence\\backend-coverage.json --basetemp=D:\\2\\.tmp\\pytest_ch6_20260815_210126",
+      "log": "outputs/chapter6-test-evidence/backend-pytest.log"
+    },
+    {
+      "name": "frontend-unit",
+      "status": "passed",
+      "exit_code": 0,
+      "started_at": "2026-08-15T21:02:07.757901+08:00",
+      "finished_at": "2026-08-15T21:02:08.564597+08:00",
+      "duration_seconds": 0.807,
+      "command": "C:\\Users\\34254\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\node\\bin\\node.exe --experimental-strip-types --test D:\\2\\talentmatch-frontend\\tests\\assessment-report.test.ts D:\\2\\talentmatch-frontend\\tests\\keyword-baseline.test.ts D:\\2\\talentmatch-frontend\\tests\\learning-path-engine.test.ts D:\\2\\talentmatch-frontend\\tests\\match-engine.test.ts D:\\2\\talentmatch-frontend\\tests\\resume-evidence.test.ts D:\\2\\talentmatch-frontend\\tests\\resume-parser.test.ts",
+      "log": "outputs/chapter6-test-evidence/frontend-unit.log"
+    },
+    {
+      "name": "frontend-typecheck",
+      "status": "passed",
+      "exit_code": 0,
+      "started_at": "2026-08-15T21:02:08.564597+08:00",
+      "finished_at": "2026-08-15T21:02:15.872130+08:00",
+      "duration_seconds": 7.307,
+      "command": "C:\\Users\\34254\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\node\\bin\\node.exe D:\\2\\talentmatch-frontend\\node_modules\\typescript\\bin\\tsc --noEmit",
+      "log": "outputs/chapter6-test-evidence/frontend-typecheck.log"
+    },
+    {
+      "name": "frontend-vite-build",
+      "status": "passed",
+      "exit_code": 0,
+      "started_at": "2026-08-15T21:02:15.873129+08:00",
+      "finished_at": "2026-08-15T21:02:21.760273+08:00",
+      "duration_seconds": 5.888,
+      "command": "C:\\Users\\34254\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\node\\bin\\node.exe D:\\2\\talentmatch-frontend\\node_modules\\vite\\bin\\vite.js build",
+      "log": "outputs/chapter6-test-evidence/frontend-vite-build.log"
+    },
+    {
+      "name": "frontend-server-build",
+      "status": "passed",
+      "exit_code": 0,
+      "started_at": "2026-08-15T21:02:21.761451+08:00",
+      "finished_at": "2026-08-15T21:02:21.878981+08:00",
+      "duration_seconds": 0.117,
+      "command": "C:\\Users\\34254\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\node\\bin\\node.exe D:\\2\\talentmatch-frontend\\node_modules\\esbuild\\bin\\esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
+      "log": "outputs/chapter6-test-evidence/frontend-server-build.log"
+    },
+    {
+      "name": "resume-parser-benchmark",
+      "status": "passed",
+      "exit_code": 0,
+      "started_at": "2026-08-15T21:02:21.879982+08:00",
+      "finished_at": "2026-08-15T21:02:26.626686+08:00",
+      "duration_seconds": 4.747,
+      "command": "C:\\Users\\34254\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\node\\bin\\node.exe --experimental-strip-types D:\\2\\talentmatch-frontend\\scripts\\verify-resume-parser.ts --manifest D:\\2\\talentmatch-frontend\\tests\\fixtures\\resume-parser\\manifest.json --output D:\\2\\outputs\\chapter6-test-evidence\\resume-parser-benchmark.json",
+      "log": "outputs/chapter6-test-evidence/resume-parser-benchmark.log"
+    },
+    {
+      "name": "match-hard-cases",
+      "status": "passed",
+      "exit_code": 0,
+      "started_at": "2026-08-15T21:02:26.627549+08:00",
+      "finished_at": "2026-08-15T21:02:26.770059+08:00",
+      "duration_seconds": 0.143,
+      "command": "C:\\Users\\34254\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\node\\bin\\node.exe --experimental-strip-types D:\\2\\talentmatch-frontend\\scripts\\verify-match-engine.ts --manifest D:\\2\\talentmatch-frontend\\tests\\fixtures\\match-engine\\hard-cases.json --output D:\\2\\outputs\\chapter6-test-evidence\\match-hard-cases.json",
+      "log": "outputs/chapter6-test-evidence/match-hard-cases.log"
+    },
+    {
+      "name": "keyword-baseline-comparison",
+      "status": "passed",
+      "exit_code": 0,
+      "started_at": "2026-08-15T21:02:26.771054+08:00",
+      "finished_at": "2026-08-15T21:02:26.907447+08:00",
+      "duration_seconds": 0.138,
+      "command": "C:\\Users\\34254\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\node\\bin\\node.exe --experimental-strip-types D:\\2\\talentmatch-frontend\\scripts\\compare-keyword-baseline.ts --manifest D:\\2\\talentmatch-frontend\\tests\\fixtures\\match-engine\\hard-cases.json --output D:\\2\\outputs\\chapter6-test-evidence\\keyword-baseline-comparison.json",
+      "log": "outputs/chapter6-test-evidence/keyword-baseline-comparison.log"
+    }
+  ]
+}

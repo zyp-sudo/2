@@ -16,6 +16,18 @@ services:
       timeout: 5s
       retries: 30
 
+  adminer:
+    image: adminer:4
+    container_name: ${ADMINER_CONTAINER_NAME:-xh-job-adminer}
+    restart: unless-stopped
+    environment:
+      ADMINER_DEFAULT_SERVER: mysql
+    ports:
+      - "${ADMINER_PORT:-8082}:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
   neo4j:
     image: neo4j:5.26-community
     container_name: ${NEO4J_CONTAINER_NAME:-xh-job-neo4j}

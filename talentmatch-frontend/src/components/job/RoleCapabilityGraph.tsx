@@ -32,36 +32,218 @@ import useGraphViewport from "../../utils/useGraphViewport";
 const API = "/api/platform/storage/api/competition/panorama";
 
 const NODE_COLORS: Record<string, string> = {
+  category: "#6D28D9",
   role: "#075ECC",
   skill: "#059669",
   capability: "#D97706",
 };
 
 const NODE_BACKGROUNDS: Record<string, string> = {
+  category: "#F5F3FF",
   role: "#EFF6FF",
   skill: "#ECFDF3",
   capability: "#FFF7ED",
 };
 
 const NODE_DIMENSIONS: Record<string, { width: number; height: number }> = {
+  category: { width: 15, height: 6.8 },
   role: { width: 15, height: 6.6 },
   skill: { width: 14, height: 6.2 },
   capability: { width: 15, height: 6.4 },
 };
 
 const DEFAULT_DIMENSIONS = { width: 14, height: 6.2 };
-const TYPE_ORDER = ["role", "skill", "capability"];
+const TYPE_ORDER = ["category", "role", "skill", "capability"];
 const MAX_ROWS = 8;
 const COLUMN_GAP = 4;
 const ROW_GAP = 3.7;
 
+const IT_JOB_FAMILIES = [
+  { stack: "ai", label: "AI 与算法" },
+  { stack: "data", label: "数据工程与分析" },
+  { stack: "frontend", label: "前端与客户端" },
+  { stack: "backend", label: "后端与基础设施" },
+] as const;
+
+const IT_STACKS = new Set<string>(IT_JOB_FAMILIES.map((family) => family.stack));
+const IT_FAMILY_LABELS = new Map<string, string>(
+  IT_JOB_FAMILIES.map((family) => [family.stack, family.label]),
+);
+
 const RELATION_LABELS: Record<string, string> = {
+  contains: "包含",
   requires: "需要",
   demonstrates: "体现",
   related_to: "关联",
 };
 
 type LayoutNode = ValidatedPanoramaNode & { x: number; y: number };
+
+type ItPanoramaSummary = {
+  data: ValidatedPanoramaResponse;
+  nodeIdByRoleTitle: Map<string, string>;
+};
+
+function normalizeRoleTitle(value: string) {
+  return value.replace(/\s+/g, "").toLowerCase();
+}
+
+function standardRoleLabel(stack: string, title: string) {
+  const value = normalizeRoleTitle(title);
+  if (stack === "ai") {
+    if (/(大模型|llm|agent|智能体|aigc|提示词|prompt)/i.test(value)) return "大模型与智能体工程师";
+    if (/(视觉|图像|cv|ocr|多模态|检测|识别)/i.test(value)) return "计算机视觉算法工程师";
+    if (/(nlp|自然语言|语音|文本|对话)/i.test(value)) return "NLP 与语音算法工程师";
+    if (/(推荐|搜索|广告|排序|召回|风控)/i.test(value)) return "推荐与搜索算法工程师";
+    if (/(机器学习|深度学习|machinelearning|算法)/i.test(value)) return "AI 算法工程师";
+    return "AI 应用工程师";
+  }
+  if (stack === "data") {
+    if (/(分析|bi|商业智能|经营)/i.test(value)) return "数据分析师";
+    if (/(科学|挖掘|建模)/i.test(value)) return "数据科学家";
+    if (/(数仓|仓库|湖仓|etl|离线)/i.test(value)) return "数据仓库工程师";
+    if (/(数据库|dba|mysql|oracle)/i.test(value)) return "数据库工程师";
+    return "数据工程师";
+  }
+  if (stack === "frontend") {
+    if (/(android|安卓)/i.test(value)) return "Android 工程师";
+    if (/(ios|鸿蒙|harmony)/i.test(value)) return "iOS 与鸿蒙工程师";
+    if (/(游戏|unity|unreal|ue4|ue5|客户端)/i.test(value)) return "游戏与客户端工程师";
+    if (/(设计|ui|ux|交互|视觉)/i.test(value)) return "UI/UX 设计师";
+    return "前端工程师";
+  }
+  if (/(测试|测开|qa|质量|自动化测试)/i.test(value)) return "测试开发工程师";
+  if (/(安全|攻防|渗透|风控|合规)/i.test(value)) return "信息安全工程师";
+  if (/(运维|sre|devops|云平台|云计算|kubernetes|k8s|基础设施|网络工程)/i.test(value)) return "云平台与运维工程师";
+  if (/(架构师|架构专家|技术架构)/i.test(value)) return "软件架构师";
+  if (/(java|spring)/i.test(value)) return "Java 后端工程师";
+  if (/(golang|go开发|go工程)/i.test(value)) return "Go 后端工程师";
+  if (/(python|django|flask)/i.test(value)) return "Python 后端工程师";
+  if (/(c\+\+|c语言|c\/c\+\+|系统软件|嵌入式)/i.test(value)) return "C/C++ 系统工程师";
+  return "后端开发工程师";
+}
+
+function standardRoleId(stack: string, label: string) {
+  return `standard-role:${stack}:${encodeURIComponent(label)}`;
+}
+
+export function summarizeItPanorama(data: ValidatedPanoramaResponse): ItPanoramaSummary {
+  const nodeMap = new Map(data.nodes.map((node) => [node.id, node]));
+  const roleToStandardRole = new Map<string, string>();
+  const nodeIdByRoleTitle = new Map<string, string>();
+  const familyRoleLabels = new Map<string, Set<string>>();
+  const standardRoles = new Map<string, { label: string; stack: string; rawLabels: Set<string> }>();
+
+  for (const role of data.nodes) {
+    if (role.type !== "role" || !role.stack || !IT_STACKS.has(role.stack)) continue;
+    const label = standardRoleLabel(role.stack, role.label);
+    const roleId = standardRoleId(role.stack, label);
+    roleToStandardRole.set(role.id, roleId);
+    nodeIdByRoleTitle.set(normalizeRoleTitle(role.label), roleId);
+    if (!familyRoleLabels.has(role.stack)) familyRoleLabels.set(role.stack, new Set());
+    familyRoleLabels.get(role.stack)?.add(role.label);
+    if (!standardRoles.has(roleId)) {
+      standardRoles.set(roleId, { label, stack: role.stack, rawLabels: new Set() });
+    }
+    standardRoles.get(roleId)?.rawLabels.add(role.label);
+  }
+
+  const familyNodes: ValidatedPanoramaNode[] = IT_JOB_FAMILIES
+    .filter((family) => familyRoleLabels.has(family.stack))
+    .map((family) => ({
+      id: `role-family:${family.stack}`,
+      type: "category",
+      label: family.label,
+      stack: family.stack,
+      level: null,
+      version: null,
+      source_ids: [...(familyRoleLabels.get(family.stack) || [])],
+    }));
+
+  const roleNodes: ValidatedPanoramaNode[] = [...standardRoles.entries()].map(([id, role]) => ({
+    id,
+    type: "role",
+    label: role.label,
+    stack: role.stack,
+    level: null,
+    version: null,
+    source_ids: [...role.rawLabels],
+  }));
+
+  const includedNonRoleIds = new Set<string>();
+  const edgeSources = new Map<string, Set<string>>();
+
+  const addEdge = (source: string, target: string, relation: string, sourceIds: string[]) => {
+    const key = `${source}\u0000${target}\u0000${relation}`;
+    if (!edgeSources.has(key)) edgeSources.set(key, new Set());
+    for (const sourceId of sourceIds) edgeSources.get(key)?.add(sourceId);
+  };
+
+  for (const [roleId, role] of standardRoles) {
+    addEdge(`role-family:${role.stack}`, roleId, "contains", [...role.rawLabels]);
+  }
+
+  for (const edge of data.edges) {
+    const sourceRole = roleToStandardRole.get(edge.source);
+    const targetRole = roleToStandardRole.get(edge.target);
+    if (!sourceRole && !targetRole) continue;
+
+    const source = sourceRole || edge.source;
+    const target = targetRole || edge.target;
+    if (sourceRole && targetRole) continue;
+    if (!sourceRole) includedNonRoleIds.add(edge.source);
+    if (!targetRole) includedNonRoleIds.add(edge.target);
+    addEdge(source, target, edge.relation, edge.source_ids);
+  }
+
+  let expanded = true;
+  while (expanded) {
+    expanded = false;
+    for (const edge of data.edges) {
+      const sourceNode = nodeMap.get(edge.source);
+      const targetNode = nodeMap.get(edge.target);
+      if (!sourceNode || !targetNode || sourceNode.type === "role" || targetNode.type === "role") continue;
+      if (includedNonRoleIds.has(edge.source) && !includedNonRoleIds.has(edge.target)) {
+        includedNonRoleIds.add(edge.target);
+        expanded = true;
+      }
+      if (includedNonRoleIds.has(edge.target) && !includedNonRoleIds.has(edge.source)) {
+        includedNonRoleIds.add(edge.source);
+        expanded = true;
+      }
+    }
+  }
+
+  for (const edge of data.edges) {
+    if (includedNonRoleIds.has(edge.source) && includedNonRoleIds.has(edge.target)) {
+      addEdge(edge.source, edge.target, edge.relation, edge.source_ids);
+    }
+  }
+
+  const edges: ValidatedPanoramaEdge[] = [...edgeSources.entries()].map(([key, sourceIds]) => {
+    const [source, target, relation] = key.split("\u0000");
+    return { source, target, relation, source_ids: [...sourceIds] };
+  });
+  const nodes = [
+    ...familyNodes,
+    ...roleNodes,
+    ...data.nodes.filter((node) => node.type !== "role" && includedNonRoleIds.has(node.id)),
+  ];
+
+  return {
+    data: {
+      meta: {
+        ...data.meta,
+        stacks: IT_JOB_FAMILIES
+          .map((family) => family.stack)
+          .filter((stackName) => data.meta.stacks.includes(stackName)),
+      },
+      nodes,
+      edges,
+    },
+    nodeIdByRoleTitle,
+  };
+}
 
 function formatTime(date: Date) {
   return new Intl.DateTimeFormat("zh-CN", {
@@ -74,7 +256,8 @@ function formatTime(date: Date) {
 }
 
 function nodeTypeLabel(type: string) {
-  if (type === "role") return "岗位";
+  if (type === "category") return "岗位大类";
+  if (type === "role") return "标准岗位";
   if (type === "capability") return "能力维度";
   return "技能点";
 }
@@ -192,6 +375,7 @@ export default function RoleCapabilityGraph() {
   const [focusedNodeId, setFocusedNodeId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const canvasRef = useRef<HTMLDivElement>(null);
+  const nodeIdByRoleTitleRef = useRef(new Map<string, string>());
   const viewport = useGraphViewport(canvasRef);
 
   const load = useCallback(async () => {
@@ -209,7 +393,9 @@ export default function RoleCapabilityGraph() {
       }
       const validated = await validatePanoramaResponse(response) as
         ValidatedPanoramaResponse & { _filteredEdges?: number };
-      setData(validated);
+      const summarized = summarizeItPanorama(validated);
+      nodeIdByRoleTitleRef.current = summarized.nodeIdByRoleTitle;
+      setData(summarized.data);
       setFilteredEdgeCount(validated._filteredEdges || 0);
       setUpdated(formatTime(new Date()));
       setSelectedNodeId(null);
@@ -268,6 +454,7 @@ export default function RoleCapabilityGraph() {
   );
 
   const counts = useMemo(() => ({
+    category: nodes.filter((node) => node.type === "category").length,
     role: nodes.filter((node) => node.type === "role").length,
     skill: nodes.filter((node) => node.type === "skill").length,
     capability: nodes.filter((node) => node.type === "capability").length,
@@ -303,12 +490,9 @@ export default function RoleCapabilityGraph() {
   useEffect(() => {
     const requestedTitle = sessionStorage.getItem("talentmatch-capability-job-title") || "";
     if (!requestedTitle || !nodes.length) return;
-    const normalize = (value: string) => value.replace(/\s+/g, "").toLowerCase();
-    const requested = normalize(requestedTitle);
-    const target = nodes.find((node) => node.type === "role" && normalize(node.label) === requested)
-      || nodes.find((node) => node.type === "role" && (
-        normalize(node.label).includes(requested) || requested.includes(normalize(node.label))
-      ));
+    const requested = normalizeRoleTitle(requestedTitle);
+    const nodeId = nodeIdByRoleTitleRef.current.get(requested);
+    const target = nodeId ? nodeMap.get(nodeId) : undefined;
     if (target) jumpToNode(target.id);
     sessionStorage.removeItem("talentmatch-capability-job-title");
   }, [jumpToNode, nodes]);
@@ -340,7 +524,8 @@ export default function RoleCapabilityGraph() {
     <section className="rcg" aria-label="岗位能力图谱">
       <header className="rcg__titlebar rcg__titlebar--actions-only" aria-label="岗位能力图谱">
         <div className="rcg__summary" aria-label="图谱摘要">
-          <span><i className="rcg__summary-dot rcg__summary-dot--role" />{counts.role} 个岗位</span>
+          <span><i className="rcg__summary-dot rcg__summary-dot--category" />{counts.category} 个岗位大类</span>
+          <span><i className="rcg__summary-dot rcg__summary-dot--role" />{counts.role} 个标准岗位</span>
           <span><i className="rcg__summary-dot rcg__summary-dot--skill" />{counts.skill} 个技能点</span>
           <span><i className="rcg__summary-dot rcg__summary-dot--capability" />{counts.capability} 个能力维度</span>
           <span className="rcg__updated"><Clock3 size={13} />{updated || "等待数据"}</span>
@@ -351,26 +536,32 @@ export default function RoleCapabilityGraph() {
         <div className="rcg__filters">
           <span className="rcg__toolbar-label"><Filter size={14} />筛选</span>
           <label>
-            <span className="sr-only">技术栈</span>
+            <span className="sr-only">IT 岗位分类</span>
             <select value={stack} onChange={(event) => setStack(event.target.value)}>
-              <option value="all">全部技术栈</option>
-              {(meta?.stacks || []).map((item) => <option key={item} value={item}>{item}</option>)}
+              <option value="all">全部 IT 岗位</option>
+              {(meta?.stacks || []).map((item) => (
+                <option key={item} value={item}>{IT_FAMILY_LABELS.get(item) || item}</option>
+              ))}
             </select>
           </label>
-          <label>
-            <span className="sr-only">级别</span>
-            <select value={level} onChange={(event) => setLevel(event.target.value)}>
-              <option value="all">全部级别</option>
-              {(meta?.levels || []).map((item) => <option key={item} value={item}>{item}</option>)}
-            </select>
-          </label>
-          <label>
-            <span className="sr-only">版本</span>
-            <select value={version} onChange={(event) => setVersion(event.target.value)}>
-              <option value="all">全部版本</option>
-              {(meta?.versions || []).map((item) => <option key={item} value={item}>{item}</option>)}
-            </select>
-          </label>
+          {(meta?.levels || []).length > 0 && (
+            <label>
+              <span className="sr-only">级别</span>
+              <select value={level} onChange={(event) => setLevel(event.target.value)}>
+                <option value="all">全部级别</option>
+                {(meta?.levels || []).map((item) => <option key={item} value={item}>{item}</option>)}
+              </select>
+            </label>
+          )}
+          {(meta?.versions || []).length > 1 && (
+            <label>
+              <span className="sr-only">数据月份</span>
+              <select value={version} onChange={(event) => setVersion(event.target.value)}>
+                <option value="all">全部数据月份</option>
+                {(meta?.versions || []).map((item) => <option key={item} value={item}>{item}</option>)}
+              </select>
+            </label>
+          )}
           {hasFilters && <button className="rcg__text-button" onClick={resetFilters}>清除筛选</button>}
           {skippedEdgeCount > 0 && (
             <span className="rcg__filter-note" title="无效或无对应节点的关系未展示">
@@ -402,7 +593,7 @@ export default function RoleCapabilityGraph() {
           <div className="rcg__center-state" role="status" aria-busy="true">
             <RefreshCw className="spin" size={28} />
             <h2>正在整理图谱关系</h2>
-            <p>加载岗位、技能点与能力维度数据</p>
+            <p>加载岗位大类、标准岗位、技能点与能力维度数据</p>
           </div>
         )}
 
@@ -442,7 +633,7 @@ export default function RoleCapabilityGraph() {
               viewBox={viewport.viewBox}
               preserveAspectRatio="xMidYMid meet"
               role="img"
-              aria-label="岗位、技能点与能力维度的关系图谱"
+              aria-label="岗位大类、标准岗位、技能点与能力维度的关系图谱"
             >
               <g className="rcg__edges">
                 {validEdges.map((edge) => {
@@ -616,7 +807,10 @@ export default function RoleCapabilityGraph() {
                   {selectedNode.level && <div><dt>级别</dt><dd>{selectedNode.level}</dd></div>}
                   {selectedNode.version && <div><dt>版本</dt><dd>{selectedNode.version}</dd></div>}
                   <div><dt>关联节点</dt><dd>{relatedNodeIds.size} 个</dd></div>
-                  <div><dt>来源证据</dt><dd>{selectedNode.source_ids.length} 条</dd></div>
+                  <div>
+                    <dt>{selectedNode.type === "category" ? "包含原始岗位" : selectedNode.type === "role" ? "归纳岗位" : "来源证据"}</dt>
+                    <dd>{selectedNode.source_ids.length} {selectedNode.type === "category" || selectedNode.type === "role" ? "个" : "条"}</dd>
+                  </div>
                 </dl>
               </section>
 
@@ -653,7 +847,10 @@ export default function RoleCapabilityGraph() {
 
               {selectedNode.source_ids.length > 0 && (
                 <details className="rcg__detail-sources">
-                  <summary>查看来源证据（{selectedNode.source_ids.length}）</summary>
+                  <summary>
+                    {selectedNode.type === "category" ? "查看包含岗位" : selectedNode.type === "role" ? "查看归纳岗位" : "查看来源证据"}
+                    （{selectedNode.source_ids.length}）
+                  </summary>
                   <div>
                     {selectedNode.source_ids.map((sourceId) => <code key={sourceId}>{sourceId}</code>)}
                   </div>

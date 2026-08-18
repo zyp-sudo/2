@@ -1,0 +1,12 @@
+{
+  "package": "TalentMatch 546-job frozen competition evaluation evidence",
+  "created_at_utc": "2026-08-12T07:16:39.208759+00:00",
+  "git_commit": "a8e2757194f1e1eb2f2c057ab1195bcc3293dedb",
+  "formal_metrics_status": "blocked",
+  "formal_metrics": null,
+  "blockers": [
+    "37 of 40 legacy qrel job IDs are expired",
+    "2 of 4 legacy queries have no surviving labels",
+    "only one reviewer is declared and zero complete dual-annotation pairs exist"
+  ]
+}

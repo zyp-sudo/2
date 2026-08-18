@@ -2,8 +2,8 @@
 
 POST  /api/competition/evidence/generate
 
-This router is intentionally NOT registered in ``app/api/router.py`` — the
-integration owner will add it when ready.
+The router is registered in ``app/api/router.py`` and protected by the normal
+authentication dependency.
 
 Design:
 - Every claim is verified against local evidence sources.
@@ -22,9 +22,18 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import ValidationError
 
 from app.core.config import Settings, get_settings
-from app.core.security import get_current_user
-from app.schemas.competition_rag import EvidenceGenerateRequest, EvidenceGenerateResponse
+from app.core.security import get_current_admin, get_current_user
+from app.schemas.competition_rag import (
+    EvidenceGenerateRequest,
+    EvidenceGenerateResponse,
+    KnowledgeDeleteResponse,
+    KnowledgeIndexRequest,
+    KnowledgeIndexResponse,
+    KnowledgeRetrieveRequest,
+    KnowledgeRetrieveResponse,
+)
 from app.services.competition_rag import CompetitionRAGService, get_competition_rag_service
+from app.services.job_document_rag import JobDocumentRAGService
 
 router = APIRouter(prefix="/api/competition/rag", tags=["competition-rag"])
 
@@ -40,15 +49,23 @@ def _get_service(
     """Build service, optionally wiring Milvus / Neo4j when available."""
     service = get_competition_rag_service()
 
+    if service._elasticsearch.client is None:
+        try:
+            from app.services.es_client import get_es_client
+
+            service._elasticsearch.client = get_es_client()
+        except Exception:
+            pass
+
     # Wire optional Milvus — lazy, only if the URI looks real
     if settings.milvus_uri and "mock" not in settings.milvus_uri:
         try:
-            from app.services.milvus_talent import TalentVectorStore
+            from app.services.milvus_talent import EvidenceVectorStore
 
-            store = TalentVectorStore(
+            store = EvidenceVectorStore(
                 settings.milvus_uri,
                 settings.milvus_token,
-                settings.milvus_collection,
+                settings.milvus_evidence_collection,
                 settings.talent_vector_dim,
             )
             service._milvus.store = store
@@ -65,6 +82,43 @@ def _get_service(
             pass
 
     return service
+
+
+def _get_index_service(settings: Settings = Depends(get_settings)) -> JobDocumentRAGService:
+    """Build the knowledge-index coordinator with lazy storage clients."""
+    elasticsearch = None
+    milvus = None
+    neo4j_graph = None
+    try:
+        from app.services.es_client import get_es_client
+
+        elasticsearch = get_es_client()
+    except Exception:
+        pass
+    if settings.milvus_uri and "mock" not in settings.milvus_uri:
+        try:
+            from app.services.milvus_talent import EvidenceVectorStore
+
+            milvus = EvidenceVectorStore(
+                settings.milvus_uri,
+                settings.milvus_token,
+                settings.milvus_evidence_collection,
+                settings.talent_vector_dim,
+            )
+        except Exception:
+            pass
+    if settings.neo4j_uri and "mock" not in settings.neo4j_uri:
+        try:
+            from app.api.deps import get_graph_repository
+
+            neo4j_graph = get_graph_repository()
+        except Exception:
+            pass
+    return JobDocumentRAGService(
+        elasticsearch=elasticsearch,
+        milvus=milvus,
+        neo4j_graph=neo4j_graph,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -96,6 +150,54 @@ def evidence_generate(
             status_code=503,
             detail=f"证据生成服务不可用: {type(exc).__name__}",
         ) from exc
+
+
+@router.post("/documents/index", response_model=KnowledgeIndexResponse)
+def index_knowledge_documents(
+    body: KnowledgeIndexRequest,
+    user: dict = Depends(get_current_admin),
+    service: JobDocumentRAGService = Depends(_get_index_service),
+) -> KnowledgeIndexResponse:
+    """Incrementally replace versioned job/evidence documents across stores."""
+    try:
+        return service.index(body)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/documents/rebuild", response_model=KnowledgeIndexResponse)
+def rebuild_knowledge_documents(
+    body: KnowledgeIndexRequest,
+    user: dict = Depends(get_current_admin),
+    service: JobDocumentRAGService = Depends(_get_index_service),
+) -> KnowledgeIndexResponse:
+    """Build a new ES physical index and synchronize the vector collection."""
+    try:
+        return service.rebuild(body)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.delete("/documents/{document_id}", response_model=KnowledgeDeleteResponse)
+def delete_knowledge_document(
+    document_id: str,
+    user: dict = Depends(get_current_admin),
+    service: JobDocumentRAGService = Depends(_get_index_service),
+) -> KnowledgeDeleteResponse:
+    """Synchronize a document deletion to ES, Milvus, and graph provenance."""
+    if not document_id.strip() or len(document_id) > 256:
+        raise HTTPException(status_code=422, detail="invalid document_id")
+    return service.delete(document_id)
+
+
+@router.post("/retrieve", response_model=KnowledgeRetrieveResponse)
+def retrieve_knowledge(
+    body: KnowledgeRetrieveRequest,
+    user: dict = Depends(get_current_user),
+    service: JobDocumentRAGService = Depends(_get_index_service),
+) -> KnowledgeRetrieveResponse:
+    """Run graph-expanded BM25/vector hybrid retrieval with RRF fusion."""
+    return service.retrieve(body)
 
 
 # ---------------------------------------------------------------------------
@@ -134,6 +236,7 @@ def evidence_health(
         "competencies_indexed": len(service._comp_by_id),
         "roles_indexed": len(service._role_index),
         "alias_entries": len(service._alias_index),
+        "elasticsearch_wired": service._elasticsearch.client is not None,
         "milvus_wired": service._milvus.store is not None,
         "neo4j_wired": service._neo4j.graph is not None,
         "audit_path": service.audit_path.name,

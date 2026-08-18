@@ -1,0 +1,46 @@
+{
+  "metadata": {
+    "name": "TalentMatch evidence RAG synthetic regression v1",
+    "gold_standard": false,
+    "independent_reviewers": 0,
+    "minimum_formal_cases": 50,
+    "scope": "开发者构造的功能回归，不用于生产准确率声明"
+  },
+  "cases": [
+    {
+      "case_id": "rag-001",
+      "role_id": "software-engineer",
+      "claim": "熟练使用 Python 进行后端开发",
+      "expected_supported": true,
+      "expected_source_ids": ["comp_python"]
+    },
+    {
+      "case_id": "rag-002",
+      "role_id": "backend-engineer",
+      "claim": "熟悉 Java 与 Spring Boot",
+      "expected_supported": true,
+      "expected_source_ids": ["comp_java"]
+    },
+    {
+      "case_id": "rag-003",
+      "role_id": "data-analyst",
+      "claim": "能够编写 SQL 查询",
+      "expected_supported": true,
+      "expected_source_ids": ["comp_sql"]
+    },
+    {
+      "case_id": "rag-004",
+      "role_id": "software-engineer",
+      "claim": "精通 Rust 量子编译框架",
+      "expected_supported": false,
+      "expected_source_ids": []
+    },
+    {
+      "case_id": "rag-005",
+      "role_id": "software-engineer",
+      "claim": "同时具备 Python 和 Java 开发能力",
+      "expected_supported": true,
+      "expected_source_ids": ["comp_python", "comp_java"]
+    }
+  ]
+}

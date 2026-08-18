@@ -1,17 +1,17 @@
 # =============================================================================
 # Java Knowledge-Graph & Analytics Backend — Competition Image
-# Port: 8081  |  Entry: com.xh202621.App  |  JDK: 17
+# Port: 8081  |  Entry: com.xh202621.App  |  JDK: 21
 # =============================================================================
 
 # ---- build stage ------------------------------------------------------------
-FROM eclipse-temurin:17-jdk AS build
+FROM eclipse-temurin:21-jdk AS build
 
 WORKDIR /src
 COPY backend/src/ /src/
 RUN javac -d /out $(find . -name "*.java")
 
 # ---- run stage --------------------------------------------------------------
-FROM eclipse-temurin:17-jre
+FROM eclipse-temurin:21-jre
 
 LABEL org.xh202621.service="java-backend"
 LABEL org.xh202621.port="8081"

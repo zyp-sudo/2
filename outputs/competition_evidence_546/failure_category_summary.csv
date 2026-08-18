@@ -1,0 +1,6 @@
+﻿category,confirmed_count,scope
+同义表达,0,surviving labels only
+证据缺失,0,surviving labels only
+岗位文本过短,0,surviving labels only
+错误归一化,0,surviving labels only
+排序错误,1,surviving labels only

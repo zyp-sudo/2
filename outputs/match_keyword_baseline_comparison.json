@@ -1,0 +1,460 @@
+{
+  "generatedAt": "2026-08-15T11:37:04.891Z",
+  "protocol": {
+    "dataset": "tests/fixtures/match-engine/hard-cases.json",
+    "sameInputs": true,
+    "sameRoleRequirements": true,
+    "baseline": "case-insensitive substring overlap over the entire resume",
+    "evaluation": "Only explicitly asserted expectations in the curated hard-case manifest are scored."
+  },
+  "caseCount": 12,
+  "talentMatchPassed": 12,
+  "keywordBaselinePassed": 5,
+  "pairedDifference": 7,
+  "boundary": "Curated adversarial diagnostic only. This is not a commercial-platform comparison, an independent accuracy estimate, or a user study.",
+  "results": [
+    {
+      "id": "substring-go-google",
+      "jobId": "golang",
+      "assertedClaims": [
+        "missing:Go"
+      ],
+      "talentMatch": {
+        "score": 0,
+        "matched": [],
+        "preferredMatched": [],
+        "missing": [
+          "Go",
+          "gRPC",
+          "数据库与缓存优化",
+          "微服务"
+        ],
+        "passed": true,
+        "failedChecks": []
+      },
+      "keywordBaseline": {
+        "score": 26,
+        "matched": [
+          "Go"
+        ],
+        "preferredMatched": [],
+        "missing": [
+          "微服务",
+          "gRPC",
+          "数据库与缓存优化"
+        ],
+        "passed": false,
+        "failedChecks": [
+          "missing:Go"
+        ]
+      }
+    },
+    {
+      "id": "alias-golang-positive",
+      "jobId": "golang",
+      "assertedClaims": [
+        "matched:Go",
+        "matched:gRPC"
+      ],
+      "talentMatch": {
+        "score": 68,
+        "matched": [
+          "Go",
+          "gRPC",
+          "数据库与缓存优化"
+        ],
+        "preferredMatched": [],
+        "missing": [
+          "微服务"
+        ],
+        "passed": true,
+        "failedChecks": []
+      },
+      "keywordBaseline": {
+        "score": 68,
+        "matched": [
+          "Go",
+          "gRPC",
+          "数据库与缓存优化"
+        ],
+        "preferredMatched": [],
+        "missing": [
+          "微服务"
+        ],
+        "passed": true,
+        "failedChecks": []
+      }
+    },
+    {
+      "id": "negated-kubernetes-zh",
+      "jobId": "backend",
+      "assertedClaims": [
+        "missing:云原生"
+      ],
+      "talentMatch": {
+        "score": 0,
+        "matched": [],
+        "preferredMatched": [],
+        "missing": [
+          "Java 或 Go",
+          "云原生",
+          "分布式系统",
+          "系统架构",
+          "性能优化"
+        ],
+        "passed": true,
+        "failedChecks": []
+      },
+      "keywordBaseline": {
+        "score": 16,
+        "matched": [
+          "云原生"
+        ],
+        "preferredMatched": [],
+        "missing": [
+          "Java 或 Go",
+          "分布式系统",
+          "系统架构",
+          "性能优化"
+        ],
+        "passed": false,
+        "failedChecks": [
+          "missing:云原生"
+        ]
+      }
+    },
+    {
+      "id": "planned-react",
+      "jobId": "frontend",
+      "assertedClaims": [
+        "missing:React"
+      ],
+      "talentMatch": {
+        "score": 0,
+        "matched": [],
+        "preferredMatched": [],
+        "missing": [
+          "React",
+          "TypeScript",
+          "前端工程化",
+          "复杂中后台",
+          "前端性能优化"
+        ],
+        "passed": true,
+        "failedChecks": []
+      },
+      "keywordBaseline": {
+        "score": 21,
+        "matched": [
+          "React"
+        ],
+        "preferredMatched": [],
+        "missing": [
+          "TypeScript",
+          "前端工程化",
+          "前端性能优化",
+          "复杂中后台"
+        ],
+        "passed": false,
+        "failedChecks": [
+          "missing:React"
+        ]
+      }
+    },
+    {
+      "id": "target-role-not-evidence",
+      "jobId": "golang",
+      "assertedClaims": [
+        "missing:Go"
+      ],
+      "talentMatch": {
+        "score": 0,
+        "matched": [],
+        "preferredMatched": [],
+        "missing": [
+          "Go",
+          "gRPC",
+          "数据库与缓存优化",
+          "微服务"
+        ],
+        "passed": true,
+        "failedChecks": []
+      },
+      "keywordBaseline": {
+        "score": 26,
+        "matched": [
+          "Go"
+        ],
+        "preferredMatched": [],
+        "missing": [
+          "微服务",
+          "gRPC",
+          "数据库与缓存优化"
+        ],
+        "passed": false,
+        "failedChecks": [
+          "missing:Go"
+        ]
+      }
+    },
+    {
+      "id": "substring-spring-springfield",
+      "jobId": "java",
+      "assertedClaims": [
+        "missing:Spring Boot"
+      ],
+      "talentMatch": {
+        "score": 0,
+        "matched": [],
+        "preferredMatched": [],
+        "missing": [
+          "Java",
+          "Spring Boot",
+          "MyBatis",
+          "MySQL",
+          "Redis"
+        ],
+        "passed": true,
+        "failedChecks": []
+      },
+      "keywordBaseline": {
+        "score": 20,
+        "matched": [
+          "Spring Boot"
+        ],
+        "preferredMatched": [],
+        "missing": [
+          "Java",
+          "MyBatis",
+          "MySQL",
+          "Redis"
+        ],
+        "passed": false,
+        "failedChecks": [
+          "missing:Spring Boot"
+        ]
+      }
+    },
+    {
+      "id": "substring-sql-sqlalchemy",
+      "jobId": "data-analyst",
+      "assertedClaims": [
+        "missing:SQL"
+      ],
+      "talentMatch": {
+        "score": 0,
+        "matched": [],
+        "preferredMatched": [],
+        "missing": [
+          "SQL",
+          "分析工具",
+          "业务分析"
+        ],
+        "passed": true,
+        "failedChecks": []
+      },
+      "keywordBaseline": {
+        "score": 32,
+        "matched": [
+          "SQL"
+        ],
+        "preferredMatched": [],
+        "missing": [
+          "分析工具",
+          "业务分析"
+        ],
+        "passed": false,
+        "failedChecks": [
+          "missing:SQL"
+        ]
+      }
+    },
+    {
+      "id": "negated-kubernetes-en",
+      "jobId": "backend",
+      "assertedClaims": [
+        "missing:云原生"
+      ],
+      "talentMatch": {
+        "score": 0,
+        "matched": [],
+        "preferredMatched": [],
+        "missing": [
+          "Java 或 Go",
+          "云原生",
+          "分布式系统",
+          "系统架构",
+          "性能优化"
+        ],
+        "passed": true,
+        "failedChecks": []
+      },
+      "keywordBaseline": {
+        "score": 16,
+        "matched": [
+          "云原生"
+        ],
+        "preferredMatched": [],
+        "missing": [
+          "Java 或 Go",
+          "分布式系统",
+          "系统架构",
+          "性能优化"
+        ],
+        "passed": false,
+        "failedChecks": [
+          "missing:云原生"
+        ]
+      }
+    },
+    {
+      "id": "positive-kubernetes",
+      "jobId": "backend",
+      "assertedClaims": [
+        "matched:云原生"
+      ],
+      "talentMatch": {
+        "score": 16,
+        "matched": [
+          "云原生"
+        ],
+        "preferredMatched": [],
+        "missing": [
+          "Java 或 Go",
+          "分布式系统",
+          "系统架构",
+          "性能优化"
+        ],
+        "passed": true,
+        "failedChecks": []
+      },
+      "keywordBaseline": {
+        "score": 16,
+        "matched": [
+          "云原生"
+        ],
+        "preferredMatched": [],
+        "missing": [
+          "Java 或 Go",
+          "分布式系统",
+          "系统架构",
+          "性能优化"
+        ],
+        "passed": true,
+        "failedChecks": []
+      }
+    },
+    {
+      "id": "full-required-no-preferred",
+      "jobId": "backend",
+      "assertedClaims": [
+        "score=90"
+      ],
+      "talentMatch": {
+        "score": 90,
+        "matched": [
+          "Java 或 Go",
+          "分布式系统",
+          "云原生",
+          "系统架构",
+          "性能优化"
+        ],
+        "preferredMatched": [],
+        "missing": [],
+        "passed": true,
+        "failedChecks": []
+      },
+      "keywordBaseline": {
+        "score": 90,
+        "matched": [
+          "Java 或 Go",
+          "分布式系统",
+          "云原生",
+          "系统架构",
+          "性能优化"
+        ],
+        "preferredMatched": [],
+        "missing": [],
+        "passed": true,
+        "failedChecks": []
+      }
+    },
+    {
+      "id": "preferred-bonus",
+      "jobId": "backend",
+      "assertedClaims": [
+        "score=100",
+        "preferred:可观测性"
+      ],
+      "talentMatch": {
+        "score": 100,
+        "matched": [
+          "Java 或 Go",
+          "分布式系统",
+          "云原生",
+          "系统架构",
+          "性能优化"
+        ],
+        "preferredMatched": [
+          "可观测性"
+        ],
+        "missing": [],
+        "passed": true,
+        "failedChecks": []
+      },
+      "keywordBaseline": {
+        "score": 100,
+        "matched": [
+          "Java 或 Go",
+          "分布式系统",
+          "云原生",
+          "系统架构",
+          "性能优化"
+        ],
+        "preferredMatched": [
+          "可观测性"
+        ],
+        "missing": [],
+        "passed": true,
+        "failedChecks": []
+      }
+    },
+    {
+      "id": "empty-evidence",
+      "jobId": "ai",
+      "assertedClaims": [
+        "score=0"
+      ],
+      "talentMatch": {
+        "score": 0,
+        "matched": [],
+        "preferredMatched": [],
+        "missing": [
+          "Python",
+          "RAG",
+          "向量检索",
+          "Agent",
+          "PyTorch",
+          "大模型微调或部署"
+        ],
+        "passed": true,
+        "failedChecks": []
+      },
+      "keywordBaseline": {
+        "score": 0,
+        "matched": [],
+        "preferredMatched": [],
+        "missing": [
+          "Python",
+          "PyTorch",
+          "大模型微调或部署",
+          "RAG",
+          "Agent",
+          "向量检索"
+        ],
+        "passed": true,
+        "failedChecks": []
+      }
+    }
+  ]
+}

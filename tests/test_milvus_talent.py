@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from app.services.milvus_talent import TalentVectorStore
+from app.services.milvus_talent import EvidenceVectorStore, TalentVectorStore
 
 
 # ======================================================================
@@ -195,3 +195,34 @@ def test_client_without_token():
     with patch("app.services.milvus_talent.MilvusClient") as MockClient:
         store._client()
         MockClient.assert_called_once_with(uri="http://uri")
+
+
+def test_evidence_store_keeps_stable_document_metadata_and_deletes_by_document():
+    store = EvidenceVectorStore("http://uri", "", "evidence", 16)
+    mock_client = MagicMock()
+    mock_client.has_collection.return_value = True
+    mock_client.delete.return_value = {"delete_count": 2}
+    with patch.object(store, "_client", return_value=mock_client):
+        result = store.upsert_documents(
+            [
+                {
+                    "evidence_id": "job-1:0000",
+                    "document_id": "job-1",
+                    "entity_id": "role-1",
+                    "role_id": "backend",
+                    "document_version": "v2",
+                    "index_version": "snapshot-2",
+                    "content_hash": "a" * 64,
+                    "label": "Python",
+                    "text": "Python backend",
+                    "source_id": "job-1",
+                }
+            ]
+        )
+        deleted = store.delete_document("job-1")
+    row = mock_client.upsert.call_args.kwargs["data"][0]
+    assert result["count"] == 1
+    assert row["document_id"] == "job-1"
+    assert row["index_version"] == "snapshot-2"
+    assert deleted == 2
+    assert 'document_id == "job-1"' in mock_client.delete.call_args.kwargs["filter"]

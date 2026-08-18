@@ -3418,11 +3418,31 @@ nav {
 /* ── Best-match highlighted card ── */
 .candidate-card--highlighted {
   z-index: 45 !important;
-  border-color: rgba(7, 94, 204, 0.60);
+  border-color: #c47b16 !important;
   box-shadow:
-    0 0 0 2px rgba(7, 94, 204, 0.25),
-    0 0 20px rgba(7, 94, 204, 0.12),
-    0 8px 30px rgba(16, 24, 40, 0.15);
+    0 0 0 3px rgba(196, 123, 22, 0.35),
+    0 0 0 8px rgba(196, 123, 22, 0.12),
+    0 0 36px rgba(196, 123, 22, 0.22),
+    0 8px 30px rgba(16, 24, 40, 0.15) !important;
+}
+
+.candidate-card__optimal-badge {
+  position: absolute;
+  top: -12px;
+  right: 12px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f0a33a 0%, #c47b16 100%);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 6px 16px rgba(196, 123, 22, 0.35);
+  pointer-events: none;
 }
 
 /* ── Job selector at top-left of workspace ── */
@@ -4145,7 +4165,8 @@ nav {
 }
 
 .candidate-card--expanded {
-  max-height: calc(100% - 32px);
+  /* %-of-parent max-height collapses abspos cards in scaled canvas; ui-polish uses vh */
+  max-height: min(70vh, 640px);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -4693,6 +4714,42 @@ nav {
   width: 15px;
   color: var(--ent-primary, #075ECC);
   margin-top: 2px;
+}
+
+.match-result-panel__score-meaning {
+  margin: 0 0 8px;
+  color: #777180;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.match-result-panel__config-error {
+  margin: 0 0 8px;
+  color: #b42318;
+  font-size: 11px;
+}
+
+.match-result-panel__evidence > span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.match-result-panel__evidence b {
+  color: #292431;
+  font-size: 11px;
+}
+
+.match-result-panel__evidence small,
+.match-result-panel__evidence em {
+  color: #777180;
+  font-size: 10px;
+  font-style: normal;
+  line-height: 1.4;
+}
+
+.match-result-panel__evidence em {
+  color: #075ecc;
 }
 
 .candidate-card--linked {
@@ -5282,6 +5339,12 @@ nav {
     0 0 36px rgba(0, 221, 235, .10);
 }
 
+@property --progress {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
 .fab-progress__ring {
   width: 64px;
   height: 64px;
@@ -5298,6 +5361,7 @@ nav {
   );
   box-shadow: 0 0 20px rgba(0, 221, 235, .15);
   animation: fabRingPulse 2s ease-in-out infinite;
+  transition: --progress 0.12s linear;
 }
 
 @keyframes fabRingPulse {

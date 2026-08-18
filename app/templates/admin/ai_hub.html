@@ -826,7 +826,7 @@ async function loadUsage() {
       recentDiv.innerHTML = '<div class="empty-state"><p>暂无调用记录</p></div>';
     } else {
       recentDiv.innerHTML = '<table><thead><tr>' +
-        '<th>时间</th><th>供应商</th><th>模型</th><th>Tokens</th><th>费用</th><th>状态</th><th>错误</th>' +
+        '<th>时间</th><th>供应商</th><th>模型</th><th>Tokens</th><th>费用</th><th>状态</th>' +
         '</tr></thead><tbody>' +
         recent.items.map(r => {
           const cost = (r.estimated_cost_input || 0) + (r.estimated_cost_output || 0);
@@ -838,7 +838,6 @@ async function loadUsage() {
             '<td><b>' + r.total_tokens.toLocaleString() + '</b> <span style="color:var(--text-muted);font-size:10px;">入' + r.prompt_tokens + '/出' + r.completion_tokens + '</span></td>' +
             '<td style="font-family:var(--font-mono);">$' + cost.toFixed(6) + '</td>' +
             '<td>' + (r.success ? '✅ 成功' : '❌ 失败') + '</td>' +
-            '<td style="font-size:10px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-muted);">' + escapeHtml(r.error_message || '') + '</td>' +
             '</tr>';
         }).join('') +
         '</tbody></table>';

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="6" failures="0" skipped="0" tests="6" time="8.509" timestamp="2026-08-15T20:50:15.600833+08:00" hostname="ROG"><testcase classname="" name="tests.data_collection.adapters.test_baidu" time="0.000"><error message="collection failure">ImportError while importing test module 'D:\2\tests\data_collection\adapters\test_baidu.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\34254\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\data_collection\adapters\test_baidu.py:10: in &lt;module&gt;
+    from scripts.data_collection.adapters.baidu import BaiduAdapter, extract_json_array_after
+E   ModuleNotFoundError: No module named 'scripts'</error></testcase><testcase classname="" name="tests.data_collection.adapters.test_base" time="0.000"><error message="collection failure">ImportError while importing test module 'D:\2\tests\data_collection\adapters\test_base.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\34254\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\data_collection\adapters\test_base.py:12: in &lt;module&gt;
+    from scripts.data_collection.adapters.base import (
+E   ModuleNotFoundError: No module named 'scripts'</error></testcase><testcase classname="" name="tests.data_collection.adapters.test_huawei" time="0.000"><error message="collection failure">ImportError while importing test module 'D:\2\tests\data_collection\adapters\test_huawei.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\34254\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\data_collection\adapters\test_huawei.py:11: in &lt;module&gt;
+    from scripts.data_collection.adapters.huawei import HuaweiAdapter
+E   ModuleNotFoundError: No module named 'scripts'</error></testcase><testcase classname="" name="tests.data_collection.adapters.test_legacy_equivalence" time="0.000"><error message="collection failure">ImportError while importing test module 'D:\2\tests\data_collection\adapters\test_legacy_equivalence.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\34254\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\data_collection\adapters\test_legacy_equivalence.py:27: in &lt;module&gt;
+    from scripts.data_collection.contracts import LEGACY_JOB_FIELDS  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'scripts'</error></testcase><testcase classname="" name="tests.data_collection.adapters.test_meituan" time="0.000"><error message="collection failure">ImportError while importing test module 'D:\2\tests\data_collection\adapters\test_meituan.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\34254\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\data_collection\adapters\test_meituan.py:11: in &lt;module&gt;
+    from scripts.data_collection.adapters.meituan import MeituanAdapter
+E   ModuleNotFoundError: No module named 'scripts'</error></testcase><testcase classname="" name="tests.data_collection.adapters.test_tencent" time="0.000"><error message="collection failure">ImportError while importing test module 'D:\2\tests\data_collection\adapters\test_tencent.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\34254\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\data_collection\adapters\test_tencent.py:11: in &lt;module&gt;
+    from scripts.data_collection.adapters.tencent import TencentAdapter
+E   ModuleNotFoundError: No module named 'scripts'</error></testcase></testsuite></testsuites>

@@ -256,6 +256,36 @@ class Neo4jGraphRepository:
                 edges.append({"from": row["seed_id"], "to": row["neighbor_id"], "relation": row["relation"], "weight": row["weight"]})
         return {"nodes": list(node_map.values()), "edges": edges, "storage": "neo4j"}
 
+    def delete_document_links(self, document_id: str) -> int:
+        """Remove provenance owned by a deleted knowledge document.
+
+        Shared role/skill nodes remain intact; only relationships explicitly
+        tagged with the source document and document-scoped evidence nodes are
+        removed.
+        """
+        with self.session() as session:
+            relation_record = session.run(
+                """
+                MATCH ()-[r:KG_RELATION]->()
+                WHERE r.sourceDocumentId = $document_id
+                WITH collect(r) AS relations, count(r) AS deleted
+                FOREACH (rel IN relations | DELETE rel)
+                RETURN deleted
+                """,
+                document_id=document_id,
+            ).single()
+            node_record = session.run(
+                """
+                MATCH (chunk:EvidenceChunk {documentId: $document_id})
+                DETACH DELETE chunk
+                RETURN count(*) AS deleted
+                """,
+                document_id=document_id,
+            ).single()
+        return int(relation_record["deleted"] if relation_record else 0) + int(
+            node_record["deleted"] if node_record else 0
+        )
+
     def summary(self) -> dict[str, Any]:
         with self.session() as session:
             node_count = session.run("MATCH (n:KgNode) RETURN count(n) AS count").single()["count"]

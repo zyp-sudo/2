@@ -13,12 +13,14 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.core.security import get_current_user
 from app.schemas.competition import (
+    CrossIndustryForecastResponse,
     CreateDiscoveryRequest,
     DiffSkillItem,
     DiscoveryItem,
@@ -32,16 +34,165 @@ from app.schemas.competition import (
     RoleDiffResponse,
     RoleVersionItem,
     RoleVersionsResponse,
+    TrendForecastResponse,
 )
 from app.services import competition_core as svc
+from app.services import emerging_role_discovery
+from app.services import trend_forecasting
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/competition", tags=["competition-core"])
 
+
+@router.get(
+    "/trends/forecast",
+    response_model=TrendForecastResponse,
+    summary="Forecast role skill demand and detect concept drift",
+)
+def forecast_role_skill_demand(
+    role_id: str = Query(..., min_length=1, description="Stable canonical role id"),
+    horizon_months: int = Query(3, ge=3, le=6, description="Forecast horizon in months"),
+    confidence_level: float = Query(0.95, ge=0.80, le=0.99),
+    drift_window_months: int = Query(2, ge=2, le=6),
+    skill: str | None = Query(None, min_length=1, description="Optional exact skill name"),
+    limit: int = Query(10, ge=1, le=50, description="Maximum skills when skill is omitted"),
+    user: dict = Depends(get_current_user),
+) -> dict:
+    """Return 3--6 month forecasts, prediction intervals and drift evidence.
+
+    Forecasts use the canonical monthly ``skill_trends`` artifact.  Sparse
+    series are marked ``insufficient_data`` rather than extrapolated.
+    """
+    try:
+        result = trend_forecasting.forecast_role_skills(
+            role_id,
+            horizon_months=horizon_months,
+            confidence_level=confidence_level,
+            drift_window_months=drift_window_months,
+            skill=skill,
+            limit=limit,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.exception("Skill-demand forecast failed for role %s", role_id)
+        raise HTTPException(status_code=500, detail=f"趋势预测失败: {exc}") from exc
+    if result is None:
+        raise HTTPException(status_code=404, detail=f"岗位族不存在或无趋势数据: {role_id}")
+    if skill is not None and not result["forecasts"]:
+        raise HTTPException(status_code=404, detail=f"岗位族 {role_id} 中不存在技能: {skill}")
+    return result
+
+
+@router.get(
+    "/trends/cross-industry/options",
+    response_model=dict,
+    summary="List evidence-backed cross-industry forecast options",
+)
+def cross_industry_forecast_options(
+    role_id: str | None = Query(None, min_length=1),
+    user: dict = Depends(get_current_user),
+) -> dict:
+    return trend_forecasting.list_cross_industry_options(role_id=role_id)
+
+
+@router.get(
+    "/trends/cross-industry",
+    response_model=CrossIndustryForecastResponse,
+    summary="Transfer a skill-demand trend between industries",
+)
+def forecast_cross_industry_skill_demand(
+    role_id: str = Query(..., min_length=1, description="Stable canonical role id"),
+    source_industry: str = Query(..., min_length=1),
+    target_industry: str = Query(..., min_length=1),
+    horizon_months: int = Query(3, ge=3, le=6),
+    confidence_level: float = Query(0.95, ge=0.80, le=0.99),
+    skill: str | None = Query(None, min_length=1),
+    limit: int = Query(10, ge=1, le=50),
+    user: dict = Depends(get_current_user),
+) -> dict:
+    """Return a gated, auditable cross-industry transfer baseline.
+
+    The endpoint refuses extrapolation when paired history, non-zero support,
+    or historical transfer fit is inadequate.
+    """
+    try:
+        result = trend_forecasting.forecast_cross_industry_skills(
+            role_id,
+            source_industry,
+            target_industry,
+            horizon_months=horizon_months,
+            confidence_level=confidence_level,
+            skill=skill,
+            limit=limit,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.exception(
+            "Cross-industry forecast failed for role %s (%s -> %s)",
+            role_id,
+            source_industry,
+            target_industry,
+        )
+        raise HTTPException(status_code=500, detail=f"跨行业趋势外推失败: {exc}") from exc
+    if result is None:
+        raise HTTPException(status_code=404, detail="岗位族或行业组合不存在趋势数据")
+    if skill is not None and not result["forecasts"]:
+        raise HTTPException(status_code=404, detail=f"两个行业没有共同技能: {skill}")
+    return result
+
 # =============================================================================
 # 1) 新岗位发现
 # =============================================================================
+
+
+@router.get("/discoveries/auto-discovery/report", response_model=dict)
+def get_auto_discovery_report(
+    user: dict = Depends(get_current_user),
+) -> dict:
+    """Return the latest reproducible temporal-clustering report."""
+    report = emerging_role_discovery.read_latest_report()
+    if report is None:
+        raise HTTPException(status_code=404, detail="尚未生成自动发现报告")
+    return report
+
+
+@router.post("/discoveries/auto-discovery/run", response_model=dict)
+async def run_auto_discovery(
+    max_records: int | None = Query(None, ge=100, le=200000),
+    min_samples: int = Query(12, ge=3, le=1000),
+    min_sources: int = Query(2, ge=1, le=20),
+    min_time_windows: int = Query(2, ge=1, le=52),
+    min_stability: float = Query(0.58, ge=0.0, le=1.0),
+    max_candidates: int = Query(30, ge=1, le=100),
+    auto_finalize: bool = Query(False, description="通过 AI Hub 对稳定候选做证据约束定稿"),
+    user: dict = Depends(get_current_user),
+) -> dict:
+    """Run scalable clustering, stability validation and optional LLM finalization."""
+    config = emerging_role_discovery.DiscoveryConfig(
+        max_records=max_records,
+        min_samples=min_samples,
+        min_sources=min_sources,
+        min_time_windows=min_time_windows,
+        min_stability=min_stability,
+        max_candidates=max_candidates,
+    )
+    try:
+        report, _ = await asyncio.to_thread(emerging_role_discovery.build_report, config=config)
+        if auto_finalize:
+            for candidate in report["candidates"]:
+                candidate["definition"] = await emerging_role_discovery.finalize_candidate_with_ai(candidate)
+        report["llm_finalization_requested"] = auto_finalize
+        report["llm_finalized_count"] = sum(
+            bool(item.get("definition", {}).get("finalized")) for item in report["candidates"]
+        )
+        await asyncio.to_thread(emerging_role_discovery.write_report, report)
+    except Exception as exc:
+        logger.exception("自动发现运行失败")
+        raise HTTPException(status_code=500, detail=f"自动发现运行失败: {exc}") from exc
+    return report
 
 
 @router.get("/discoveries", response_model=DiscoveryListResponse)

@@ -3,12 +3,32 @@
     "role_id": "java-developer",
     "name": "Java开发工程师",
     "category": "后端开发",
-    "current_version": "v2",
+    "current_version": "v6",
     "versions": [
       {
         "version_id": "v1",
-        "timestamp": "2024-03-15T08:00:00Z",
-        "source": "manual-seed",
+        "timestamp": "2023-07-15T08:00:00Z",
+        "source": "market-analysis-2023h2",
+        "responsibilities": [
+          "负责后端服务模块的开发与维护",
+          "编写单元测试",
+          "参与代码评审",
+          "修复线上缺陷"
+        ],
+        "skills": [
+          {"name": "Java", "level": "advanced", "source_ids": ["src-seed-java-001", "src-boss-2023-101"]},
+          {"name": "Spring Boot", "level": "intermediate", "source_ids": ["src-seed-java-001"]},
+          {"name": "MySQL", "level": "intermediate", "source_ids": ["src-seed-java-001"]},
+          {"name": "MyBatis", "level": "intermediate", "source_ids": ["src-seed-java-001"]},
+          {"name": "Git", "level": "intermediate", "source_ids": ["src-seed-java-001"]},
+          {"name": "Linux", "level": "beginner", "source_ids": ["src-seed-java-001"]}
+        ],
+        "source_ids": ["src-seed-java-001", "src-boss-2023-101"]
+      },
+      {
+        "version_id": "v2",
+        "timestamp": "2024-01-15T08:00:00Z",
+        "source": "market-analysis-2024h1",
         "responsibilities": [
           "负责后端服务模块的设计与开发",
           "编写单元测试与集成测试",
@@ -16,20 +36,98 @@
           "维护现有系统，修复线上缺陷"
         ],
         "skills": [
-          {"name": "Java", "level": "advanced", "source_ids": ["src-seed-java-001"]},
-          {"name": "Spring Boot", "level": "advanced", "source_ids": ["src-seed-java-001"]},
-          {"name": "MySQL", "level": "intermediate", "source_ids": ["src-seed-java-001"]},
-          {"name": "MyBatis", "level": "intermediate", "source_ids": ["src-seed-java-001"]},
-          {"name": "Redis", "level": "intermediate", "source_ids": ["src-seed-java-001"]},
-          {"name": "Linux", "level": "intermediate", "source_ids": ["src-seed-java-001"]},
-          {"name": "Git", "level": "intermediate", "source_ids": ["src-seed-java-001"]}
+          {"name": "Java", "level": "advanced", "source_ids": ["src-mkt-2024h1-001", "src-boss-2024-201"]},
+          {"name": "Spring Boot", "level": "advanced", "source_ids": ["src-mkt-2024h1-001"]},
+          {"name": "MySQL", "level": "intermediate", "source_ids": ["src-mkt-2024h1-001"]},
+          {"name": "MyBatis", "level": "intermediate", "source_ids": ["src-mkt-2024h1-001"]},
+          {"name": "Redis", "level": "intermediate", "source_ids": ["src-mkt-2024h1-001", "src-lagou-2024-101"]},
+          {"name": "Linux", "level": "intermediate", "source_ids": ["src-mkt-2024h1-001"]},
+          {"name": "Git", "level": "intermediate", "source_ids": ["src-mkt-2024h1-001"]}
         ],
-        "source_ids": ["src-seed-java-001"]
+        "source_ids": ["src-mkt-2024h1-001", "src-boss-2024-201", "src-lagou-2024-101"]
       },
       {
-        "version_id": "v2",
+        "version_id": "v3",
+        "timestamp": "2024-07-15T08:00:00Z",
+        "source": "market-analysis-2024h2",
+        "responsibilities": [
+          "负责后端服务模块的设计与开发",
+          "编写单元测试与集成测试",
+          "参与代码评审并推动质量改进",
+          "维护现有系统，修复线上缺陷",
+          "参与微服务相关改造"
+        ],
+        "skills": [
+          {"name": "Java", "level": "advanced", "source_ids": ["src-mkt-2024h2-001", "src-boss-2024-456"]},
+          {"name": "Spring Boot", "level": "advanced", "source_ids": ["src-mkt-2024h2-001"]},
+          {"name": "Spring Cloud", "level": "intermediate", "source_ids": ["src-mkt-2024h2-001", "src-lagou-2024-301"]},
+          {"name": "MySQL", "level": "advanced", "source_ids": ["src-mkt-2024h2-001"]},
+          {"name": "MyBatis", "level": "advanced", "source_ids": ["src-mkt-2024h2-001"]},
+          {"name": "Redis", "level": "advanced", "source_ids": ["src-mkt-2024h2-001", "src-boss-2024-456"]},
+          {"name": "Docker", "level": "intermediate", "source_ids": ["src-boss-2024-456"]},
+          {"name": "Linux", "level": "intermediate", "source_ids": ["src-mkt-2024h2-001"]},
+          {"name": "Git", "level": "advanced", "source_ids": ["src-mkt-2024h2-001"]}
+        ],
+        "source_ids": ["src-mkt-2024h2-001", "src-boss-2024-456", "src-lagou-2024-301"]
+      },
+      {
+        "version_id": "v4",
+        "timestamp": "2025-01-15T08:00:00Z",
+        "source": "market-analysis-2025h1",
+        "responsibilities": [
+          "负责后端服务模块的架构设计与核心开发",
+          "编写单元测试、集成测试与性能测试",
+          "参与并主导代码评审",
+          "维护现有系统，快速定位并修复线上缺陷",
+          "参与微服务拆分与服务治理"
+        ],
+        "skills": [
+          {"name": "Java", "level": "expert", "source_ids": ["src-mkt-2025h1-001", "src-boss-2025-101"]},
+          {"name": "Spring Boot", "level": "expert", "source_ids": ["src-mkt-2025h1-001"]},
+          {"name": "Spring Cloud", "level": "advanced", "source_ids": ["src-mkt-2025h1-001", "src-lagou-2025-101"]},
+          {"name": "MySQL", "level": "advanced", "source_ids": ["src-mkt-2025h1-001"]},
+          {"name": "MyBatis / JPA", "level": "advanced", "source_ids": ["src-mkt-2025h1-001"]},
+          {"name": "Redis", "level": "advanced", "source_ids": ["src-mkt-2025h1-001"]},
+          {"name": "Kafka / RocketMQ", "level": "intermediate", "source_ids": ["src-mkt-2025h1-001", "src-lagou-2025-101"]},
+          {"name": "Docker", "level": "intermediate", "source_ids": ["src-boss-2025-101"]},
+          {"name": "Kubernetes", "level": "beginner", "source_ids": ["src-boss-2025-101"]},
+          {"name": "Linux", "level": "advanced", "source_ids": ["src-mkt-2025h1-001"]},
+          {"name": "Git", "level": "advanced", "source_ids": ["src-mkt-2025h1-001"]}
+        ],
+        "source_ids": ["src-mkt-2025h1-001", "src-boss-2025-101", "src-lagou-2025-101"]
+      },
+      {
+        "version_id": "v5",
+        "timestamp": "2025-07-15T08:00:00Z",
+        "source": "market-analysis-2025h2",
+        "responsibilities": [
+          "负责后端服务模块的架构设计与核心开发",
+          "编写单元测试、集成测试与性能测试",
+          "参与并主导代码评审，推动代码质量提升",
+          "维护现有系统，快速定位并修复线上缺陷",
+          "参与微服务拆分与服务治理",
+          "关注 AI 相关能力在业务系统中的落地"
+        ],
+        "skills": [
+          {"name": "Java", "level": "expert", "source_ids": ["src-mkt-2025h2-001", "src-boss-2025-456"]},
+          {"name": "Spring Boot", "level": "expert", "source_ids": ["src-mkt-2025h2-001"]},
+          {"name": "Spring Cloud", "level": "advanced", "source_ids": ["src-mkt-2025h2-001", "src-lagou-2025-789"]},
+          {"name": "MySQL", "level": "advanced", "source_ids": ["src-mkt-2025h2-001"]},
+          {"name": "MyBatis / JPA", "level": "advanced", "source_ids": ["src-mkt-2025h2-001"]},
+          {"name": "Redis", "level": "advanced", "source_ids": ["src-mkt-2025h2-001", "src-boss-2025-456"]},
+          {"name": "Kafka / RocketMQ", "level": "intermediate", "source_ids": ["src-mkt-2025h2-001", "src-lagou-2025-789"]},
+          {"name": "Docker", "level": "intermediate", "source_ids": ["src-boss-2025-456"]},
+          {"name": "Kubernetes", "level": "intermediate", "source_ids": ["src-boss-2025-456", "src-lagou-2025-789"]},
+          {"name": "Linux", "level": "advanced", "source_ids": ["src-mkt-2025h2-001"]},
+          {"name": "Git", "level": "advanced", "source_ids": ["src-mkt-2025h2-001"]},
+          {"name": "LLM应用集成", "level": "beginner", "source_ids": ["src-mkt-2025h2-001"]}
+        ],
+        "source_ids": ["src-mkt-2025h2-001", "src-boss-2025-456", "src-lagou-2025-789"]
+      },
+      {
+        "version_id": "v6",
         "timestamp": "2026-01-20T09:00:00Z",
-        "source": "market-analysis-2026q1",
+        "source": "market-analysis-2026h1",
         "responsibilities": [
           "负责后端服务模块的架构设计与核心开发",
           "编写单元测试、集成测试与性能测试",
@@ -61,27 +159,142 @@
     "role_id": "frontend-developer",
     "name": "前端开发工程师",
     "category": "前端开发",
-    "current_version": "v1",
+    "current_version": "v6",
     "versions": [
       {
         "version_id": "v1",
-        "timestamp": "2025-06-01T08:00:00Z",
-        "source": "manual-seed",
+        "timestamp": "2023-07-15T08:00:00Z",
+        "source": "market-analysis-2023h2",
+        "responsibilities": [
+          "负责Web前端页面开发",
+          "按设计稿还原界面",
+          "配合后端完成接口联调",
+          "修复前端缺陷"
+        ],
+        "skills": [
+          {"name": "JavaScript", "level": "advanced", "source_ids": ["src-seed-fe-001", "src-boss-2023-fe"]},
+          {"name": "HTML/CSS", "level": "advanced", "source_ids": ["src-seed-fe-001"]},
+          {"name": "Vue.js", "level": "intermediate", "source_ids": ["src-seed-fe-001"]},
+          {"name": "Webpack", "level": "beginner", "source_ids": ["src-seed-fe-001"]},
+          {"name": "Git", "level": "intermediate", "source_ids": ["src-seed-fe-001"]}
+        ],
+        "source_ids": ["src-seed-fe-001", "src-boss-2023-fe"]
+      },
+      {
+        "version_id": "v2",
+        "timestamp": "2024-01-15T08:00:00Z",
+        "source": "market-analysis-2024h1",
+        "responsibilities": [
+          "负责Web前端页面的开发与维护",
+          "与UI/UX设计师协作还原设计稿",
+          "编写基础前端单元测试",
+          "优化页面加载速度"
+        ],
+        "skills": [
+          {"name": "JavaScript/TypeScript", "level": "advanced", "source_ids": ["src-mkt-2024h1-fe", "src-boss-2024-fe"]},
+          {"name": "React", "level": "intermediate", "source_ids": ["src-mkt-2024h1-fe"]},
+          {"name": "Vue.js", "level": "intermediate", "source_ids": ["src-mkt-2024h1-fe"]},
+          {"name": "HTML/CSS", "level": "expert", "source_ids": ["src-mkt-2024h1-fe"]},
+          {"name": "Webpack", "level": "intermediate", "source_ids": ["src-mkt-2024h1-fe"]},
+          {"name": "Git", "level": "intermediate", "source_ids": ["src-mkt-2024h1-fe"]}
+        ],
+        "source_ids": ["src-mkt-2024h1-fe", "src-boss-2024-fe"]
+      },
+      {
+        "version_id": "v3",
+        "timestamp": "2024-07-15T08:00:00Z",
+        "source": "market-analysis-2024h2",
+        "responsibilities": [
+          "负责Web前端页面的开发与维护",
+          "与UI/UX设计师协作还原设计稿",
+          "编写前端单元测试",
+          "优化前端性能与加载速度",
+          "参与组件库建设"
+        ],
+        "skills": [
+          {"name": "JavaScript/TypeScript", "level": "expert", "source_ids": ["src-mkt-2024h2-fe", "src-lagou-2024-fe"]},
+          {"name": "React", "level": "advanced", "source_ids": ["src-mkt-2024h2-fe"]},
+          {"name": "Vue.js", "level": "intermediate", "source_ids": ["src-mkt-2024h2-fe"]},
+          {"name": "HTML/CSS", "level": "expert", "source_ids": ["src-mkt-2024h2-fe"]},
+          {"name": "Webpack/Vite", "level": "intermediate", "source_ids": ["src-mkt-2024h2-fe"]},
+          {"name": "Git", "level": "intermediate", "source_ids": ["src-mkt-2024h2-fe"]},
+          {"name": "前端工程化", "level": "beginner", "source_ids": ["src-lagou-2024-fe"]}
+        ],
+        "source_ids": ["src-mkt-2024h2-fe", "src-lagou-2024-fe"]
+      },
+      {
+        "version_id": "v4",
+        "timestamp": "2025-01-15T08:00:00Z",
+        "source": "market-analysis-2025h1",
         "responsibilities": [
           "负责Web前端页面的开发与维护",
           "与UI/UX设计师协作还原设计稿",
           "编写前端单元测试与E2E测试",
-          "优化前端性能与加载速度"
+          "优化前端性能与加载速度",
+          "参与前端组件库与工程化建设"
         ],
         "skills": [
-          {"name": "JavaScript/TypeScript", "level": "expert", "source_ids": ["src-seed-fe-001"]},
-          {"name": "React", "level": "advanced", "source_ids": ["src-seed-fe-001"]},
-          {"name": "Vue.js", "level": "intermediate", "source_ids": ["src-seed-fe-001"]},
-          {"name": "HTML/CSS", "level": "expert", "source_ids": ["src-seed-fe-001"]},
-          {"name": "Webpack/Vite", "level": "intermediate", "source_ids": ["src-seed-fe-001"]},
-          {"name": "Git", "level": "intermediate", "source_ids": ["src-seed-fe-001"]}
+          {"name": "JavaScript/TypeScript", "level": "expert", "source_ids": ["src-mkt-2025h1-fe", "src-boss-2025-fe"]},
+          {"name": "React", "level": "advanced", "source_ids": ["src-mkt-2025h1-fe"]},
+          {"name": "Vue.js", "level": "intermediate", "source_ids": ["src-mkt-2025h1-fe"]},
+          {"name": "HTML/CSS", "level": "expert", "source_ids": ["src-mkt-2025h1-fe"]},
+          {"name": "Webpack/Vite", "level": "advanced", "source_ids": ["src-mkt-2025h1-fe"]},
+          {"name": "Git", "level": "advanced", "source_ids": ["src-mkt-2025h1-fe"]},
+          {"name": "前端工程化", "level": "intermediate", "source_ids": ["src-boss-2025-fe"]},
+          {"name": "E2E测试", "level": "beginner", "source_ids": ["src-mkt-2025h1-fe"]}
         ],
-        "source_ids": ["src-seed-fe-001"]
+        "source_ids": ["src-mkt-2025h1-fe", "src-boss-2025-fe"]
+      },
+      {
+        "version_id": "v5",
+        "timestamp": "2025-07-15T08:00:00Z",
+        "source": "market-analysis-2025h2",
+        "responsibilities": [
+          "负责Web前端页面的开发与维护",
+          "与UI/UX设计师协作还原设计稿",
+          "编写前端单元测试与E2E测试",
+          "优化前端性能与加载速度",
+          "参与前端组件库与工程化建设",
+          "探索 AI 辅助前端开发与智能交互"
+        ],
+        "skills": [
+          {"name": "JavaScript/TypeScript", "level": "expert", "source_ids": ["src-mkt-2025h2-fe", "src-boss-2025-fe2"]},
+          {"name": "React", "level": "expert", "source_ids": ["src-mkt-2025h2-fe"]},
+          {"name": "Vue.js", "level": "intermediate", "source_ids": ["src-mkt-2025h2-fe"]},
+          {"name": "HTML/CSS", "level": "expert", "source_ids": ["src-mkt-2025h2-fe"]},
+          {"name": "Webpack/Vite", "level": "advanced", "source_ids": ["src-mkt-2025h2-fe"]},
+          {"name": "Git", "level": "advanced", "source_ids": ["src-mkt-2025h2-fe"]},
+          {"name": "前端工程化", "level": "advanced", "source_ids": ["src-boss-2025-fe2"]},
+          {"name": "E2E测试", "level": "intermediate", "source_ids": ["src-mkt-2025h2-fe"]},
+          {"name": "AI辅助开发", "level": "beginner", "source_ids": ["src-mkt-2025h2-fe"]}
+        ],
+        "source_ids": ["src-mkt-2025h2-fe", "src-boss-2025-fe2"]
+      },
+      {
+        "version_id": "v6",
+        "timestamp": "2026-01-15T08:00:00Z",
+        "source": "market-analysis-2026h1",
+        "responsibilities": [
+          "负责Web前端页面的开发与维护",
+          "与UI/UX设计师协作还原设计稿",
+          "编写前端单元测试与E2E测试",
+          "优化前端性能与加载速度",
+          "主导前端组件库与工程化建设",
+          "推动 AI 辅助开发与智能交互落地"
+        ],
+        "skills": [
+          {"name": "JavaScript/TypeScript", "level": "expert", "source_ids": ["src-mkt-2026h1-fe", "src-boss-2026-fe"]},
+          {"name": "React", "level": "expert", "source_ids": ["src-mkt-2026h1-fe"]},
+          {"name": "Vue.js", "level": "intermediate", "source_ids": ["src-mkt-2026h1-fe"]},
+          {"name": "HTML/CSS", "level": "expert", "source_ids": ["src-mkt-2026h1-fe"]},
+          {"name": "Webpack/Vite", "level": "advanced", "source_ids": ["src-mkt-2026h1-fe"]},
+          {"name": "Git", "level": "advanced", "source_ids": ["src-mkt-2026h1-fe"]},
+          {"name": "前端工程化", "level": "advanced", "source_ids": ["src-boss-2026-fe"]},
+          {"name": "E2E测试", "level": "intermediate", "source_ids": ["src-mkt-2026h1-fe"]},
+          {"name": "AI辅助开发", "level": "intermediate", "source_ids": ["src-mkt-2026h1-fe", "src-boss-2026-fe"]},
+          {"name": "性能监控", "level": "intermediate", "source_ids": ["src-lagou-2026-fe"]}
+        ],
+        "source_ids": ["src-mkt-2026h1-fe", "src-boss-2026-fe", "src-lagou-2026-fe"]
       }
     ]
   },
@@ -89,12 +302,51 @@
     "role_id": "data-scientist",
     "name": "数据科学家",
     "category": "数据科学",
-    "current_version": "v2",
+    "current_version": "v6",
     "versions": [
       {
         "version_id": "v1",
-        "timestamp": "2024-06-01T08:00:00Z",
-        "source": "manual-seed",
+        "timestamp": "2023-07-15T08:00:00Z",
+        "source": "market-analysis-2023h2",
+        "responsibilities": [
+          "使用统计方法分析业务数据",
+          "构建基础预测模型",
+          "输出数据分析报告",
+          "与业务团队沟通数据需求"
+        ],
+        "skills": [
+          {"name": "Python", "level": "advanced", "source_ids": ["src-seed-ds-001", "src-boss-2023-ds"]},
+          {"name": "SQL", "level": "advanced", "source_ids": ["src-seed-ds-001"]},
+          {"name": "统计学", "level": "intermediate", "source_ids": ["src-seed-ds-001"]},
+          {"name": "Pandas/NumPy", "level": "advanced", "source_ids": ["src-seed-ds-001"]},
+          {"name": "数据可视化", "level": "intermediate", "source_ids": ["src-seed-ds-001"]}
+        ],
+        "source_ids": ["src-seed-ds-001", "src-boss-2023-ds"]
+      },
+      {
+        "version_id": "v2",
+        "timestamp": "2024-01-15T08:00:00Z",
+        "source": "market-analysis-2024h1",
+        "responsibilities": [
+          "使用统计方法与机器学习算法解决业务问题",
+          "构建预测模型",
+          "进行探索性数据分析（EDA）并输出分析报告",
+          "与业务团队协作定义数据驱动策略"
+        ],
+        "skills": [
+          {"name": "Python", "level": "expert", "source_ids": ["src-mkt-2024h1-ds", "src-boss-2024-ds"]},
+          {"name": "SQL", "level": "advanced", "source_ids": ["src-mkt-2024h1-ds"]},
+          {"name": "机器学习", "level": "intermediate", "source_ids": ["src-mkt-2024h1-ds"]},
+          {"name": "统计学", "level": "advanced", "source_ids": ["src-mkt-2024h1-ds"]},
+          {"name": "Pandas/NumPy", "level": "advanced", "source_ids": ["src-mkt-2024h1-ds"]},
+          {"name": "数据可视化", "level": "intermediate", "source_ids": ["src-mkt-2024h1-ds"]}
+        ],
+        "source_ids": ["src-mkt-2024h1-ds", "src-boss-2024-ds"]
+      },
+      {
+        "version_id": "v3",
+        "timestamp": "2024-07-15T08:00:00Z",
+        "source": "market-analysis-2024h2",
         "responsibilities": [
           "使用统计方法与机器学习算法解决业务问题",
           "构建预测模型与推荐系统",
@@ -102,19 +354,66 @@
           "与业务团队协作定义数据驱动策略"
         ],
         "skills": [
-          {"name": "Python", "level": "expert", "source_ids": ["src-seed-ds-001"]},
-          {"name": "SQL", "level": "advanced", "source_ids": ["src-seed-ds-001"]},
-          {"name": "机器学习", "level": "advanced", "source_ids": ["src-seed-ds-001"]},
-          {"name": "统计学", "level": "advanced", "source_ids": ["src-seed-ds-001"]},
-          {"name": "Pandas/NumPy", "level": "advanced", "source_ids": ["src-seed-ds-001"]},
-          {"name": "数据可视化", "level": "intermediate", "source_ids": ["src-seed-ds-001"]}
+          {"name": "Python", "level": "expert", "source_ids": ["src-mkt-2024h2-ds", "src-lagou-2024-ds"]},
+          {"name": "SQL", "level": "advanced", "source_ids": ["src-mkt-2024h2-ds"]},
+          {"name": "机器学习", "level": "advanced", "source_ids": ["src-mkt-2024h2-ds"]},
+          {"name": "统计学", "level": "advanced", "source_ids": ["src-mkt-2024h2-ds"]},
+          {"name": "Pandas/NumPy", "level": "advanced", "source_ids": ["src-mkt-2024h2-ds"]},
+          {"name": "数据可视化", "level": "intermediate", "source_ids": ["src-mkt-2024h2-ds"]},
+          {"name": "深度学习", "level": "beginner", "source_ids": ["src-lagou-2024-ds"]}
         ],
-        "source_ids": ["src-seed-ds-001"]
+        "source_ids": ["src-mkt-2024h2-ds", "src-lagou-2024-ds"]
       },
       {
-        "version_id": "v2",
+        "version_id": "v4",
+        "timestamp": "2025-01-15T08:00:00Z",
+        "source": "market-analysis-2025h1",
+        "responsibilities": [
+          "使用统计方法、机器学习与深度学习算法解决业务问题",
+          "构建预测模型与推荐系统",
+          "进行探索性数据分析（EDA）并输出可执行分析报告",
+          "与业务团队协作定义数据驱动策略与实验设计"
+        ],
+        "skills": [
+          {"name": "Python", "level": "expert", "source_ids": ["src-mkt-2025h1-ds", "src-boss-2025-ds"]},
+          {"name": "SQL", "level": "advanced", "source_ids": ["src-mkt-2025h1-ds"]},
+          {"name": "机器学习", "level": "advanced", "source_ids": ["src-mkt-2025h1-ds", "src-boss-2025-ds"]},
+          {"name": "深度学习", "level": "intermediate", "source_ids": ["src-mkt-2025h1-ds"]},
+          {"name": "统计学", "level": "advanced", "source_ids": ["src-mkt-2025h1-ds"]},
+          {"name": "Pandas/NumPy", "level": "advanced", "source_ids": ["src-mkt-2025h1-ds"]},
+          {"name": "数据可视化", "level": "intermediate", "source_ids": ["src-mkt-2025h1-ds"]},
+          {"name": "MLOps", "level": "beginner", "source_ids": ["src-mkt-2025h1-ds"]}
+        ],
+        "source_ids": ["src-mkt-2025h1-ds", "src-boss-2025-ds"]
+      },
+      {
+        "version_id": "v5",
+        "timestamp": "2025-07-15T08:00:00Z",
+        "source": "market-analysis-2025h2",
+        "responsibilities": [
+          "使用统计方法、机器学习与深度学习算法解决复杂业务问题",
+          "构建预测模型、推荐系统与大模型应用",
+          "进行探索性数据分析（EDA）并输出可执行分析报告",
+          "与业务团队协作定义数据驱动策略与实验设计",
+          "参与模型从实验到生产的转化"
+        ],
+        "skills": [
+          {"name": "Python", "level": "expert", "source_ids": ["src-mkt-2025h2-ds", "src-boss-2025-ds2"]},
+          {"name": "SQL", "level": "advanced", "source_ids": ["src-mkt-2025h2-ds"]},
+          {"name": "机器学习", "level": "expert", "source_ids": ["src-mkt-2025h2-ds", "src-boss-2025-ds2"]},
+          {"name": "深度学习", "level": "advanced", "source_ids": ["src-mkt-2025h2-ds"]},
+          {"name": "统计学", "level": "advanced", "source_ids": ["src-mkt-2025h2-ds"]},
+          {"name": "Pandas/NumPy", "level": "advanced", "source_ids": ["src-mkt-2025h2-ds"]},
+          {"name": "LLM应用开发", "level": "beginner", "source_ids": ["src-mkt-2025h2-ds"]},
+          {"name": "MLOps", "level": "intermediate", "source_ids": ["src-mkt-2025h2-ds"]},
+          {"name": "数据可视化", "level": "intermediate", "source_ids": ["src-mkt-2025h2-ds"]}
+        ],
+        "source_ids": ["src-mkt-2025h2-ds", "src-boss-2025-ds2"]
+      },
+      {
+        "version_id": "v6",
         "timestamp": "2026-02-10T10:00:00Z",
-        "source": "market-analysis-2026q1",
+        "source": "market-analysis-2026h1",
         "responsibilities": [
           "使用统计方法、机器学习与深度学习算法解决复杂业务问题",
           "构建预测模型、推荐系统与大模型应用",

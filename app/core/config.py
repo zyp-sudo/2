@@ -39,6 +39,7 @@ class Settings(BaseModel):
     milvus_uri: str = os.getenv("MILVUS_URI", "http://localhost:19530")
     milvus_token: str = os.getenv("MILVUS_TOKEN", "")
     milvus_collection: str = os.getenv("MILVUS_COLLECTION", "talent_profiles")
+    milvus_evidence_collection: str = os.getenv("MILVUS_EVIDENCE_COLLECTION", "talent_evidence")
     talent_vector_dim: int = int(os.getenv("TALENT_VECTOR_DIM", "128"))
 
     # ---- AI Hub -------------------------------------------------------

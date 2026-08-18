@@ -1,0 +1,365 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-08-15T06:36:31.605812+00:00",
+  "input_path": "D:\\2\\data\\warehouse\\elasticsearch_jobs.ndjson",
+  "algorithm": {
+    "name": "sparse-inverted-leader-temporal-clustering",
+    "similarity": "weighted_jaccard",
+    "similarity_threshold": 0.46,
+    "bootstrap_rounds": 12,
+    "stability_threshold": 0.58
+  },
+  "ingestion": {
+    "input_rows": 110220,
+    "duplicates_or_missing_id": 55110,
+    "insufficient_features": 510,
+    "invalid_core_fields": 1,
+    "accepted_records": 54599
+  },
+  "cluster_count": 15893,
+  "candidate_count": 3,
+  "candidates": [
+    {
+      "candidate_id": "auto-57907e03241c",
+      "name": "AI Agent 开发工程师",
+      "confidence": 0.8334,
+      "sample_count": 22,
+      "source_count": 3,
+      "source_distribution": {
+        "meituan_careers": 14,
+        "jobonline_public_employment_service": 4,
+        "tencent_careers": 4
+      },
+      "time_window_count": 11,
+      "first_seen": "2025-06-22",
+      "last_seen": "2026-07-07",
+      "growth_rate_28d": 3.0,
+      "recent_28d_count": 15,
+      "previous_28d_count": 3,
+      "stability_score": 0.8652,
+      "stability": {
+        "bootstrap_profile": 1.0,
+        "temporal_profile": 0.6667,
+        "source_diversity": 0.8261,
+        "passed": true,
+        "threshold": 0.58
+      },
+      "top_skills": [
+        {
+          "name": "llm",
+          "count": 12,
+          "share": 0.5455
+        },
+        {
+          "name": "prompt_engineering",
+          "count": 10,
+          "share": 0.4545
+        },
+        {
+          "name": "security",
+          "count": 9,
+          "share": 0.4091
+        },
+        {
+          "name": "rag",
+          "count": 8,
+          "share": 0.3636
+        },
+        {
+          "name": "python",
+          "count": 2,
+          "share": 0.0909
+        },
+        {
+          "name": "go",
+          "count": 2,
+          "share": 0.0909
+        },
+        {
+          "name": "testing",
+          "count": 2,
+          "share": 0.0909
+        },
+        {
+          "name": "vector_search",
+          "count": 2,
+          "share": 0.0909
+        },
+        {
+          "name": "sql",
+          "count": 2,
+          "share": 0.0909
+        },
+        {
+          "name": "unity",
+          "count": 1,
+          "share": 0.0455
+        },
+        {
+          "name": "ios",
+          "count": 1,
+          "share": 0.0455
+        },
+        {
+          "name": "data_warehouse",
+          "count": 1,
+          "share": 0.0455
+        },
+        {
+          "name": "java",
+          "count": 1,
+          "share": 0.0455
+        },
+        {
+          "name": "javascript",
+          "count": 1,
+          "share": 0.0455
+        }
+      ],
+      "evidence_record_ids": [
+        "meituan_careers:4321475963",
+        "meituan_careers:4603842394",
+        "jobonline_public_employment_service:2074408882562154499",
+        "jobonline_public_employment_service:2074408879378677763",
+        "meituan_careers:4428189649",
+        "meituan_careers:4566998937",
+        "jobonline_public_employment_service:2074407275375902724",
+        "meituan_careers:4564894591",
+        "meituan_careers:4572869645",
+        "jobonline_public_employment_service:2074407488719175687",
+        "meituan_careers:4606763489",
+        "meituan_careers:3424768905",
+        "tencent_careers:2056998436447895552",
+        "meituan_careers:4589451683",
+        "meituan_careers:3939735042",
+        "tencent_careers:2026845083588001792",
+        "meituan_careers:3381072437",
+        "meituan_careers:4007027752",
+        "meituan_careers:4592562550",
+        "tencent_careers:2051623990111420416",
+        "meituan_careers:4305933827",
+        "tencent_careers:2034114862627581952"
+      ],
+      "known_role_id": null,
+      "candidate_type": "emerging_concept",
+      "review_status": "pending",
+      "definition": {
+        "name": "AI Agent 开发工程师",
+        "responsibilities": [
+          "1. 负责CatPaw SDK/CLI能力建设,设计并实现Skill/Plugin体系,持续提升开发者体验",
+          "2. 基于OpenClaw构建CatClaw集群,负责多智能体运行时、路由调度、会话管理及记忆系统的设计与开发",
+          "3. 主导AI编排层开发,包括多模型调度、Prompt工程、Function Calling及上下文管理机制",
+          "4. 推动IM/社交/办公等多端渠道的场景接入,支持浏览器自动化能力集成",
+          "5. 构建安全隔离体系,实现多租户权限控制与数据沙箱机制,保障系统安全性与稳定性"
+        ],
+        "required_skills": [
+          "llm"
+        ],
+        "bonus_skills": [
+          "prompt_engineering",
+          "security",
+          "rag"
+        ],
+        "application_scenarios": [],
+        "summary": "由 22 条去重岗位、3 个来源和 11 个周窗口自动归纳；稳定性 0.865。",
+        "generated_by": "evidence_rules",
+        "finalized": false,
+        "validation_warnings": [
+          "大模型定稿失败，保留规则草案: All connection attempts failed"
+        ]
+      }
+    },
+    {
+      "candidate_id": "auto-0882f854048f",
+      "name": "具身智能算法工程师",
+      "confidence": 0.7913,
+      "sample_count": 12,
+      "source_count": 2,
+      "source_distribution": {
+        "jobonline_public_employment_service": 9,
+        "meituan_careers": 3
+      },
+      "time_window_count": 4,
+      "first_seen": "2026-05-28",
+      "last_seen": "2026-07-07",
+      "growth_rate_28d": 5.0,
+      "recent_28d_count": 11,
+      "previous_28d_count": 1,
+      "stability_score": 0.816,
+      "stability": {
+        "bootstrap_profile": 0.9074,
+        "temporal_profile": 0.6667,
+        "source_diversity": 0.8113,
+        "passed": true,
+        "threshold": 0.58
+      },
+      "top_skills": [
+        {
+          "name": "llm",
+          "count": 1,
+          "share": 0.0833
+        }
+      ],
+      "evidence_record_ids": [
+        "jobonline_public_employment_service:2074044156942901255",
+        "jobonline_public_employment_service:2073319429488271361",
+        "meituan_careers:4041386111",
+        "meituan_careers:4091103193",
+        "jobonline_public_employment_service:2074044164719140869",
+        "jobonline_public_employment_service:2074335750493724673",
+        "jobonline_public_employment_service:2074044081592229895",
+        "jobonline_public_employment_service:2074044074503856131",
+        "jobonline_public_employment_service:2073319275150204930",
+        "jobonline_public_employment_service:2074044080266829829",
+        "jobonline_public_employment_service:2074044084167532545",
+        "meituan_careers:4489947463"
+      ],
+      "known_role_id": null,
+      "candidate_type": "emerging_concept",
+      "review_status": "pending",
+      "definition": {
+        "name": "具身智能算法工程师",
+        "responsibilities": [
+          "经验不限 5-8万元/月 租赁和商务服务业 港澳台公司 社招",
+          "苏州清研精准汽车科技有限公司",
+          "具身智能算法工程师 channel: 同道精英(天津)信息技术有限公司",
+          "具身智能算法工程师(运控)",
+          "具身智能算法工程师(运控) channel: 同道精英(天津)信息技术有限公司"
+        ],
+        "required_skills": [],
+        "bonus_skills": [],
+        "application_scenarios": [],
+        "summary": "由 12 条去重岗位、2 个来源和 4 个周窗口自动归纳；稳定性 0.816。",
+        "generated_by": "evidence_rules",
+        "finalized": false,
+        "validation_warnings": [
+          "大模型定稿失败，保留规则草案: All connection attempts failed"
+        ]
+      }
+    },
+    {
+      "candidate_id": "auto-d9a58292ecd5",
+      "name": "大模型算法专家",
+      "confidence": 0.7732,
+      "sample_count": 15,
+      "source_count": 3,
+      "source_distribution": {
+        "tencent_careers": 10,
+        "meituan_careers": 4,
+        "jobonline_public_employment_service": 1
+      },
+      "time_window_count": 8,
+      "first_seen": "2026-01-08",
+      "last_seen": "2026-07-07",
+      "growth_rate_28d": 5.0,
+      "recent_28d_count": 11,
+      "previous_28d_count": 1,
+      "stability_score": 0.7936,
+      "stability": {
+        "bootstrap_profile": 0.9716,
+        "temporal_profile": 0.5385,
+        "source_diversity": 0.7312,
+        "passed": true,
+        "threshold": 0.58
+      },
+      "top_skills": [
+        {
+          "name": "llm",
+          "count": 15,
+          "share": 1.0
+        },
+        {
+          "name": "rag",
+          "count": 6,
+          "share": 0.4
+        },
+        {
+          "name": "nlp",
+          "count": 5,
+          "share": 0.3333
+        },
+        {
+          "name": "microservices",
+          "count": 2,
+          "share": 0.1333
+        },
+        {
+          "name": "deep_learning",
+          "count": 2,
+          "share": 0.1333
+        },
+        {
+          "name": "machine_learning",
+          "count": 2,
+          "share": 0.1333
+        },
+        {
+          "name": "security",
+          "count": 1,
+          "share": 0.0667
+        },
+        {
+          "name": "prompt_engineering",
+          "count": 1,
+          "share": 0.0667
+        },
+        {
+          "name": "python",
+          "count": 1,
+          "share": 0.0667
+        },
+        {
+          "name": "linux",
+          "count": 1,
+          "share": 0.0667
+        }
+      ],
+      "evidence_record_ids": [
+        "meituan_careers:2459467874",
+        "meituan_careers:3970603311",
+        "meituan_careers:2676335243",
+        "meituan_careers:4528718324",
+        "jobonline_public_employment_service:2074407536429383687",
+        "tencent_careers:2010621139876995072",
+        "tencent_careers:2037392060885139456",
+        "tencent_careers:2037392063242334208",
+        "tencent_careers:1906552963325857792",
+        "tencent_careers:1942609674138394624",
+        "tencent_careers:1959974910558363648",
+        "tencent_careers:1995381946347311104",
+        "tencent_careers:1904376720442621952",
+        "tencent_careers:1957620406919778304",
+        "tencent_careers:1995314539217969152"
+      ],
+      "known_role_id": null,
+      "candidate_type": "emerging_concept",
+      "review_status": "pending",
+      "definition": {
+        "name": "大模型算法专家",
+        "responsibilities": [
+          "1. 团队具备良好的技术氛围,与志同道合的技术牛人一起工作; 2. 能够参与到大模型核心研发工作中,为AGI目标躬身奋斗",
+          "基座大模型算法研究员 (Mid-training)",
+          "1. 大规模高质量数据体系与合成数据建设 数据体系构建: 建设 Trillion 级别的大规模跨模态数据处理与合成链路",
+          "负责从数据清洗、去重、质量评分到动态配比建模的全流程优化",
+          "2. 长上下文 (Long Context) 与高效架构演进 长窗口突破:持续 Scaling Up 模型的 Context Length,优化超长上下文机制"
+        ],
+        "required_skills": [
+          "llm"
+        ],
+        "bonus_skills": [
+          "rag",
+          "nlp"
+        ],
+        "application_scenarios": [],
+        "summary": "由 15 条去重岗位、3 个来源和 8 个周窗口自动归纳；稳定性 0.794。",
+        "generated_by": "evidence_rules",
+        "finalized": false,
+        "validation_warnings": [
+          "大模型定稿失败，保留规则草案: All connection attempts failed"
+        ]
+      }
+    }
+  ],
+  "llm_finalization_requested": true,
+  "llm_finalized_count": 0
+}

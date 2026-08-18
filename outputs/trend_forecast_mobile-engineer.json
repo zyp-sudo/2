@@ -1,0 +1,750 @@
+{
+  "role_id": "mobile-engineer",
+  "role": "移动端工程师",
+  "data_from": "2026-04",
+  "data_until": "2026-07",
+  "horizon_months": 6,
+  "confidence_level": 0.95,
+  "model": {
+    "name": "linear_ols",
+    "target": "monthly_skill_demand",
+    "interval": "analytical_prediction_interval_normal_approximation",
+    "minimum_observations": 4,
+    "minimum_non_zero_observations": 2
+  },
+  "forecasts": [
+    {
+      "skill": "Design",
+      "dimension": "设计体验",
+      "history": [
+        {
+          "period": "2026-04",
+          "demand": 0,
+          "source_count": 0,
+          "evidence_count": 0
+        },
+        {
+          "period": "2026-05",
+          "demand": 1,
+          "source_count": 1,
+          "evidence_count": 1
+        },
+        {
+          "period": "2026-06",
+          "demand": 7,
+          "source_count": 1,
+          "evidence_count": 7
+        },
+        {
+          "period": "2026-07",
+          "demand": 4,
+          "source_count": 1,
+          "evidence_count": 4
+        }
+      ],
+      "observation_count": 4,
+      "non_zero_observation_count": 3,
+      "status": "ok",
+      "reason": null,
+      "monthly_slope": 1.8,
+      "r_squared": 0.54,
+      "forecast": [
+        {
+          "period": "2026-08",
+          "demand": 7.5,
+          "lower": 0.0,
+          "upper": 15.64
+        },
+        {
+          "period": "2026-09",
+          "demand": 9.3,
+          "lower": 0.0,
+          "upper": 19.2
+        },
+        {
+          "period": "2026-10",
+          "demand": 11.1,
+          "lower": 0.0,
+          "upper": 22.95
+        },
+        {
+          "period": "2026-11",
+          "demand": 12.9,
+          "lower": 0.0,
+          "upper": 26.81
+        },
+        {
+          "period": "2026-12",
+          "demand": 14.7,
+          "lower": 0.0,
+          "upper": 30.73
+        },
+        {
+          "period": "2027-01",
+          "demand": 16.5,
+          "lower": 0.0,
+          "upper": 34.7
+        }
+      ]
+    },
+    {
+      "skill": "C++",
+      "dimension": "编程语言",
+      "history": [
+        {
+          "period": "2026-04",
+          "demand": 0,
+          "source_count": 0,
+          "evidence_count": 0
+        },
+        {
+          "period": "2026-05",
+          "demand": 0,
+          "source_count": 0,
+          "evidence_count": 0
+        },
+        {
+          "period": "2026-06",
+          "demand": 6,
+          "source_count": 1,
+          "evidence_count": 6
+        },
+        {
+          "period": "2026-07",
+          "demand": 4,
+          "source_count": 1,
+          "evidence_count": 4
+        }
+      ],
+      "observation_count": 4,
+      "non_zero_observation_count": 2,
+      "status": "ok",
+      "reason": null,
+      "monthly_slope": 1.8,
+      "r_squared": 0.6,
+      "forecast": [
+        {
+          "period": "2026-08",
+          "demand": 7.0,
+          "lower": 0.0,
+          "upper": 14.2
+        },
+        {
+          "period": "2026-09",
+          "demand": 8.8,
+          "lower": 0.04,
+          "upper": 17.56
+        },
+        {
+          "period": "2026-10",
+          "demand": 10.6,
+          "lower": 0.11,
+          "upper": 21.09
+        },
+        {
+          "period": "2026-11",
+          "demand": 12.4,
+          "lower": 0.09,
+          "upper": 24.71
+        },
+        {
+          "period": "2026-12",
+          "demand": 14.2,
+          "lower": 0.01,
+          "upper": 28.39
+        },
+        {
+          "period": "2027-01",
+          "demand": 16.0,
+          "lower": 0.0,
+          "upper": 32.1
+        }
+      ]
+    },
+    {
+      "skill": "Unity",
+      "dimension": "游戏客户端",
+      "history": [
+        {
+          "period": "2026-04",
+          "demand": 2,
+          "source_count": 1,
+          "evidence_count": 2
+        },
+        {
+          "period": "2026-05",
+          "demand": 0,
+          "source_count": 0,
+          "evidence_count": 0
+        },
+        {
+          "period": "2026-06",
+          "demand": 5,
+          "source_count": 1,
+          "evidence_count": 5
+        },
+        {
+          "period": "2026-07",
+          "demand": 2,
+          "source_count": 1,
+          "evidence_count": 2
+        }
+      ],
+      "observation_count": 4,
+      "non_zero_observation_count": 3,
+      "status": "ok",
+      "reason": null,
+      "monthly_slope": 0.5,
+      "r_squared": 0.098,
+      "forecast": [
+        {
+          "period": "2026-08",
+          "demand": 3.5,
+          "lower": 0.0,
+          "upper": 10.93
+        },
+        {
+          "period": "2026-09",
+          "demand": 4.0,
+          "lower": 0.0,
+          "upper": 13.04
+        },
+        {
+          "period": "2026-10",
+          "demand": 4.5,
+          "lower": 0.0,
+          "upper": 15.32
+        },
+        {
+          "period": "2026-11",
+          "demand": 5.0,
+          "lower": 0.0,
+          "upper": 17.7
+        },
+        {
+          "period": "2026-12",
+          "demand": 5.5,
+          "lower": 0.0,
+          "upper": 20.14
+        },
+        {
+          "period": "2027-01",
+          "demand": 6.0,
+          "lower": 0.0,
+          "upper": 22.62
+        }
+      ]
+    },
+    {
+      "skill": "Product",
+      "dimension": "产品运营",
+      "history": [
+        {
+          "period": "2026-04",
+          "demand": 0,
+          "source_count": 0,
+          "evidence_count": 0
+        },
+        {
+          "period": "2026-05",
+          "demand": 1,
+          "source_count": 1,
+          "evidence_count": 1
+        },
+        {
+          "period": "2026-06",
+          "demand": 1,
+          "source_count": 1,
+          "evidence_count": 1
+        },
+        {
+          "period": "2026-07",
+          "demand": 2,
+          "source_count": 1,
+          "evidence_count": 2
+        }
+      ],
+      "observation_count": 4,
+      "non_zero_observation_count": 3,
+      "status": "ok",
+      "reason": null,
+      "monthly_slope": 0.6,
+      "r_squared": 0.9,
+      "forecast": [
+        {
+          "period": "2026-08",
+          "demand": 2.5,
+          "lower": 1.52,
+          "upper": 3.48
+        },
+        {
+          "period": "2026-09",
+          "demand": 3.1,
+          "lower": 1.91,
+          "upper": 4.29
+        },
+        {
+          "period": "2026-10",
+          "demand": 3.7,
+          "lower": 2.27,
+          "upper": 5.13
+        },
+        {
+          "period": "2026-11",
+          "demand": 4.3,
+          "lower": 2.63,
+          "upper": 5.97
+        },
+        {
+          "period": "2026-12",
+          "demand": 4.9,
+          "lower": 2.97,
+          "upper": 6.83
+        },
+        {
+          "period": "2027-01",
+          "demand": 5.5,
+          "lower": 3.31,
+          "upper": 7.69
+        }
+      ]
+    },
+    {
+      "skill": "Android",
+      "dimension": "移动客户端",
+      "history": [
+        {
+          "period": "2026-04",
+          "demand": 0,
+          "source_count": 0,
+          "evidence_count": 0
+        },
+        {
+          "period": "2026-05",
+          "demand": 0,
+          "source_count": 0,
+          "evidence_count": 0
+        },
+        {
+          "period": "2026-06",
+          "demand": 3,
+          "source_count": 1,
+          "evidence_count": 3
+        },
+        {
+          "period": "2026-07",
+          "demand": 0,
+          "source_count": 0,
+          "evidence_count": 0
+        }
+      ],
+      "observation_count": 4,
+      "non_zero_observation_count": 1,
+      "status": "insufficient_data",
+      "reason": "requires at least 4 monthly observations and 2 non-zero observations",
+      "monthly_slope": null,
+      "r_squared": null,
+      "forecast": []
+    },
+    {
+      "skill": "iOS",
+      "dimension": "移动客户端",
+      "history": [
+        {
+          "period": "2026-04",
+          "demand": 0,
+          "source_count": 0,
+          "evidence_count": 0
+        },
+        {
+          "period": "2026-05",
+          "demand": 1,
+          "source_count": 1,
+          "evidence_count": 1
+        },
+        {
+          "period": "2026-06",
+          "demand": 2,
+          "source_count": 1,
+          "evidence_count": 2
+        },
+        {
+          "period": "2026-07",
+          "demand": 0,
+          "source_count": 0,
+          "evidence_count": 0
+        }
+      ],
+      "observation_count": 4,
+      "non_zero_observation_count": 2,
+      "status": "ok",
+      "reason": null,
+      "monthly_slope": 0.1,
+      "r_squared": 0.0182,
+      "forecast": [
+        {
+          "period": "2026-08",
+          "demand": 1.0,
+          "lower": 0.0,
+          "upper": 4.6
+        },
+        {
+          "period": "2026-09",
+          "demand": 1.1,
+          "lower": 0.0,
+          "upper": 5.48
+        },
+        {
+          "period": "2026-10",
+          "demand": 1.2,
+          "lower": 0.0,
+          "upper": 6.44
+        },
+        {
+          "period": "2026-11",
+          "demand": 1.3,
+          "lower": 0.0,
+          "upper": 7.45
+        },
+        {
+          "period": "2026-12",
+          "demand": 1.4,
+          "lower": 0.0,
+          "upper": 8.49
+        },
+        {
+          "period": "2027-01",
+          "demand": 1.5,
+          "lower": 0.0,
+          "upper": 9.55
+        }
+      ]
+    },
+    {
+      "skill": "Marketing",
+      "dimension": "产品运营",
+      "history": [
+        {
+          "period": "2026-04",
+          "demand": 0,
+          "source_count": 0,
+          "evidence_count": 0
+        },
+        {
+          "period": "2026-05",
+          "demand": 0,
+          "source_count": 0,
+          "evidence_count": 0
+        },
+        {
+          "period": "2026-06",
+          "demand": 2,
+          "source_count": 1,
+          "evidence_count": 2
+        },
+        {
+          "period": "2026-07",
+          "demand": 1,
+          "source_count": 1,
+          "evidence_count": 1
+        }
+      ],
+      "observation_count": 4,
+      "non_zero_observation_count": 2,
+      "status": "ok",
+      "reason": null,
+      "monthly_slope": 0.5,
+      "r_squared": 0.4545,
+      "forecast": [
+        {
+          "period": "2026-08",
+          "demand": 2.0,
+          "lower": 0.0,
+          "upper": 4.68
+        },
+        {
+          "period": "2026-09",
+          "demand": 2.5,
+          "lower": 0.0,
+          "upper": 5.76
+        },
+        {
+          "period": "2026-10",
+          "demand": 3.0,
+          "lower": 0.0,
+          "upper": 6.91
+        },
+        {
+          "period": "2026-11",
+          "demand": 3.5,
+          "lower": 0.0,
+          "upper": 8.09
+        },
+        {
+          "period": "2026-12",
+          "demand": 4.0,
+          "lower": 0.0,
+          "upper": 9.29
+        },
+        {
+          "period": "2027-01",
+          "demand": 4.5,
+          "lower": 0.0,
+          "upper": 10.5
+        }
+      ]
+    },
+    {
+      "skill": "Testing",
+      "dimension": "质量保障",
+      "history": [
+        {
+          "period": "2026-04",
+          "demand": 0,
+          "source_count": 0,
+          "evidence_count": 0
+        },
+        {
+          "period": "2026-05",
+          "demand": 0,
+          "source_count": 0,
+          "evidence_count": 0
+        },
+        {
+          "period": "2026-06",
+          "demand": 3,
+          "source_count": 1,
+          "evidence_count": 3
+        },
+        {
+          "period": "2026-07",
+          "demand": 0,
+          "source_count": 0,
+          "evidence_count": 0
+        }
+      ],
+      "observation_count": 4,
+      "non_zero_observation_count": 1,
+      "status": "insufficient_data",
+      "reason": "requires at least 4 monthly observations and 2 non-zero observations",
+      "monthly_slope": null,
+      "r_squared": null,
+      "forecast": []
+    },
+    {
+      "skill": "JavaScript",
+      "dimension": "编程语言",
+      "history": [
+        {
+          "period": "2026-04",
+          "demand": 0,
+          "source_count": 0,
+          "evidence_count": 0
+        },
+        {
+          "period": "2026-05",
+          "demand": 0,
+          "source_count": 0,
+          "evidence_count": 0
+        },
+        {
+          "period": "2026-06",
+          "demand": 1,
+          "source_count": 1,
+          "evidence_count": 1
+        },
+        {
+          "period": "2026-07",
+          "demand": 1,
+          "source_count": 1,
+          "evidence_count": 1
+        }
+      ],
+      "observation_count": 4,
+      "non_zero_observation_count": 2,
+      "status": "ok",
+      "reason": null,
+      "monthly_slope": 0.4,
+      "r_squared": 0.8,
+      "forecast": [
+        {
+          "period": "2026-08",
+          "demand": 1.5,
+          "lower": 0.52,
+          "upper": 2.48
+        },
+        {
+          "period": "2026-09",
+          "demand": 1.9,
+          "lower": 0.71,
+          "upper": 3.09
+        },
+        {
+          "period": "2026-10",
+          "demand": 2.3,
+          "lower": 0.87,
+          "upper": 3.73
+        },
+        {
+          "period": "2026-11",
+          "demand": 2.7,
+          "lower": 1.03,
+          "upper": 4.37
+        },
+        {
+          "period": "2026-12",
+          "demand": 3.1,
+          "lower": 1.17,
+          "upper": 5.03
+        },
+        {
+          "period": "2027-01",
+          "demand": 3.5,
+          "lower": 1.31,
+          "upper": 5.69
+        }
+      ]
+    },
+    {
+      "skill": "Machine Learning",
+      "dimension": "人工智能",
+      "history": [
+        {
+          "period": "2026-04",
+          "demand": 2,
+          "source_count": 1,
+          "evidence_count": 2
+        },
+        {
+          "period": "2026-05",
+          "demand": 0,
+          "source_count": 0,
+          "evidence_count": 0
+        },
+        {
+          "period": "2026-06",
+          "demand": 0,
+          "source_count": 0,
+          "evidence_count": 0
+        },
+        {
+          "period": "2026-07",
+          "demand": 0,
+          "source_count": 0,
+          "evidence_count": 0
+        }
+      ],
+      "observation_count": 4,
+      "non_zero_observation_count": 1,
+      "status": "insufficient_data",
+      "reason": "requires at least 4 monthly observations and 2 non-zero observations",
+      "monthly_slope": null,
+      "r_squared": null,
+      "forecast": []
+    }
+  ],
+  "drift": {
+    "status": "drift_detected",
+    "reason": "skill demand distribution compared with Jensen-Shannon divergence",
+    "baseline_periods": [
+      "2026-04",
+      "2026-05"
+    ],
+    "recent_periods": [
+      "2026-06",
+      "2026-07"
+    ],
+    "js_divergence": 0.460026,
+    "watch_threshold": 0.1,
+    "alert_threshold": 0.25,
+    "rising_skills": [
+      {
+        "skill": "C++",
+        "baseline_share": 0.0,
+        "recent_share": 0.208333,
+        "share_change": 0.208333
+      },
+      {
+        "skill": "Design",
+        "baseline_share": 0.142857,
+        "recent_share": 0.229167,
+        "share_change": 0.08631
+      },
+      {
+        "skill": "Marketing",
+        "baseline_share": 0.0,
+        "recent_share": 0.0625,
+        "share_change": 0.0625
+      },
+      {
+        "skill": "Testing",
+        "baseline_share": 0.0,
+        "recent_share": 0.0625,
+        "share_change": 0.0625
+      },
+      {
+        "skill": "Android",
+        "baseline_share": 0.0,
+        "recent_share": 0.0625,
+        "share_change": 0.0625
+      },
+      {
+        "skill": "JavaScript",
+        "baseline_share": 0.0,
+        "recent_share": 0.041667,
+        "share_change": 0.041667
+      },
+      {
+        "skill": "DevOps",
+        "baseline_share": 0.0,
+        "recent_share": 0.020833,
+        "share_change": 0.020833
+      },
+      {
+        "skill": "Linux",
+        "baseline_share": 0.0,
+        "recent_share": 0.020833,
+        "share_change": 0.020833
+      },
+      {
+        "skill": "Java",
+        "baseline_share": 0.0,
+        "recent_share": 0.020833,
+        "share_change": 0.020833
+      },
+      {
+        "skill": "React",
+        "baseline_share": 0.0,
+        "recent_share": 0.020833,
+        "share_change": 0.020833
+      }
+    ],
+    "declining_skills": [
+      {
+        "skill": "Machine Learning",
+        "baseline_share": 0.285714,
+        "recent_share": 0.0,
+        "share_change": -0.285714
+      },
+      {
+        "skill": "Unity",
+        "baseline_share": 0.285714,
+        "recent_share": 0.145833,
+        "share_change": -0.139881
+      },
+      {
+        "skill": "iOS",
+        "baseline_share": 0.142857,
+        "recent_share": 0.041667,
+        "share_change": -0.10119
+      },
+      {
+        "skill": "Product",
+        "baseline_share": 0.142857,
+        "recent_share": 0.0625,
+        "share_change": -0.080357
+      }
+    ]
+  },
+  "generated_at": "2026-08-13T07:14:37+00:00"
+}

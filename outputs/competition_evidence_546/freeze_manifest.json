@@ -1,0 +1,118 @@
+{
+  "freeze_name": "TalentMatch-546-competition-evaluation",
+  "created_at": "2026-08-12T12:19:57+08:00",
+  "random_seed": 20260812,
+  "git": {
+    "commit": "a8e2757194f1e1eb2f2c057ab1195bcc3293dedb",
+    "branch": "two",
+    "status_short": [
+      "M app/services/competition_core.py",
+      " M start.ps1",
+      " M talentmatch-frontend/src/components/matching/MatchResultPanel.tsx",
+      "?? 2.iml",
+      "?? \"TalentMatch_\\345\\217\\202\\350\\265\\233\\350\\256\\272\\346\\226\\207\\351\\207\\215\\346\\236\\204\\347\\211\\210.docx\"",
+      "?? \"TalentMatch_\\347\\254\\254\\344\\270\\200\\347\\253\\240\\344\\274\\230\\345\\214\\226\\347\\211\\210_\\347\\254\\254\\344\\270\\211\\347\\253\\240\\351\\207\\215\\345\\206\\231.docx\"",
+      "?? _doc_review_render/",
+      "?? build_revised_paper.py",
+      "?? data/benchmarks/competition_v2/",
+      "?? outputs/",
+      "?? revised_render/",
+      "?? scripts/build_talentmatch_doc.py",
+      "?? scripts/build_talentmatch_doc_chapters.py",
+      "?? scripts/check_annotation_agreement.py",
+      "?? scripts/gen_doc_diagrams.py",
+      "?? scripts/run_competition_evaluation.py",
+      "?? scripts/verify_talentmatch_doc.py",
+      "?? scripts/verify_talentmatch_doc2.py",
+      "?? source_media/",
+      "?? \"talentmatch_\\346\\200\\273\\346\\226\\207\\346\\241\\243.docx\"",
+      "?? tests/test_competition_evaluation_freeze.py",
+      "?? tests/test_competition_panorama_kg.py"
+    ]
+  },
+  "runtime": {
+    "python": "3.12.13 (main, Mar  3 2026, 15:01:35) [MSC v.1944 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.26200-SP0"
+  },
+  "snapshot": {
+    "job_count": 546,
+    "unique_job_ids": 546,
+    "qrel_rows": 40,
+    "valid_qrel_rows": 3,
+    "expired_qrel_rows": 37
+  },
+  "files": [
+    {
+      "path": "data/etl/unified_jobs.csv",
+      "bytes": 2050463,
+      "sha256": "b350c8fbc851857fff7e9b3cbe9f8a38d51c245a313a92c414987b4d7902c4a8"
+    },
+    {
+      "path": "data/benchmarks/retrieval_qrels_v1.json",
+      "bytes": 3127,
+      "sha256": "502839aa24f033f7b37cab9abea25d01ace3b29ac1a9476726183c2361185350"
+    },
+    {
+      "path": "data/kg/edges.csv",
+      "bytes": 256039,
+      "sha256": "ed04a7f439153a3848565c922f812ae84d33f7f395b99ffcb1ddb2afa4deea9a"
+    },
+    {
+      "path": "data/kg/nodes.csv",
+      "bytes": 65858,
+      "sha256": "f7bb30028854ac078d739a5cabcb6d79c4c556042d30850e2f0a5ce0b4d2190f"
+    },
+    {
+      "path": "data/kg/role_aliases.csv",
+      "bytes": 47072,
+      "sha256": "9b2c4559941e578034776b79cf89080ea908147645680e6e2db17c2996d1ccb1"
+    },
+    {
+      "path": "data/etl/etl_manifest.json",
+      "bytes": 2731,
+      "sha256": "8c526ff6059ced270e712f996d1c52269ad30c2fc91468aa8f98e71cefbe6aae"
+    },
+    {
+      "path": "data/kg/kg_manifest.json",
+      "bytes": 4525,
+      "sha256": "3aec4246baa3448e69961f1d91731705faf0d9501837fc6a681ea27f0e68c662"
+    },
+    {
+      "path": "scripts/job_taxonomy.py",
+      "bytes": 33557,
+      "sha256": "9c139f596691e3da5756316fbc1f46d5c3478aca47704634c46934c1743e6be0"
+    },
+    {
+      "path": "scripts/run_competition_evaluation.py",
+      "bytes": 29261,
+      "sha256": "466630eb325385986c0aa27426616a9d812c70494fb0b9019e9e79d0af075d1c"
+    },
+    {
+      "path": "requirements.txt",
+      "bytes": 498,
+      "sha256": "d9bf4a178471c8b2c625ecfdb2f1118b088086d399b28abfcbe653767cf7ed89"
+    },
+    {
+      "path": "requirements-dev.txt",
+      "bytes": 55,
+      "sha256": "4e694b2c186019ee2c6d81aba59fd3a71a036670a2a3e20143e0f2be2a5dce33"
+    },
+    {
+      "path": "pyproject.toml",
+      "bytes": 356,
+      "sha256": "7586d0b65fb15324e8448564c8efb42e3f86497fd3f74b8063e9f32021b755f9"
+    },
+    {
+      "path": "data/benchmarks/competition_v2/query_catalog.json",
+      "bytes": 1585,
+      "sha256": "4df467dd8c7b4bde1a361537fa4e2d7a38fcec053e8201f3df2996e864275f8a"
+    }
+  ],
+  "dependencies": {
+    "runner": "Python standard library + scripts.job_taxonomy",
+    "fulltext": "offline BM25 implemented in runner",
+    "vector": "deterministic 128-dimensional SHA-256 feature hashing; no pretrained semantic model",
+    "graph": "data/kg/edges.csv role-requires-skill relations",
+    "online_services": "none"
+  }
+}

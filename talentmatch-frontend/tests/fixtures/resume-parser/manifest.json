@@ -1,0 +1,75 @@
+{
+  "cases": [
+    {
+      "id": "image-single-column",
+      "file": "single-column.png",
+      "mimetype": "image/png",
+      "expectedTokens": [
+        "ZHANG SAN",
+        "Python",
+        "Docker",
+        "Recommendation System"
+      ]
+    },
+    {
+      "id": "image-chinese",
+      "file": "chinese-resume.png",
+      "mimetype": "image/png",
+      "expectedTokens": [
+        "张三",
+        "后端工程师",
+        "计算机科学",
+        "Python",
+        "五年",
+        "推荐系统"
+      ]
+    },
+    {
+      "id": "image-two-column",
+      "file": "two-column.png",
+      "mimetype": "image/png",
+      "expectedTokens": [
+        "Education",
+        "Experience",
+        "Skills",
+        "Python",
+        "Project",
+        "Data Platform"
+      ]
+    },
+    {
+      "id": "pdf-scanned",
+      "file": "scanned-resume.pdf",
+      "mimetype": "application/pdf",
+      "expectedTokens": [
+        "ZHANG SAN",
+        "Python",
+        "Docker",
+        "Recommendation System"
+      ]
+    },
+    {
+      "id": "pdf-mixed",
+      "file": "mixed-resume.pdf",
+      "mimetype": "application/pdf",
+      "expectedTokens": [
+        "NATIVE PAGE",
+        "Education",
+        "LI MING",
+        "React",
+        "Kubernetes"
+      ]
+    },
+    {
+      "id": "docx-table",
+      "file": "table-resume.docx",
+      "mimetype": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "expectedTokens": [
+        "WANG WU",
+        "Python",
+        "Advanced",
+        "Data Platform"
+      ]
+    }
+  ]
+}

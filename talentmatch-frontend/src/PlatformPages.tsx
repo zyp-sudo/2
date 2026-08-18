@@ -2,14 +2,13 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, typ
 import { useHomeHeroMotion } from "./hooks/useHomeHeroMotion";
 import TalentMatchSplash, { isHomeSplashPending, signalHomeReady } from "./components/home/TalentMatchSplash";
 import type { PointerEvent as ReactPointerEvent } from "react";
-import { Activity, AlertTriangle, ArrowLeft, ArrowUpRight, BriefcaseBusiness, CalendarDays, CalendarPlus, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, CircleDot, Clock3, Code2, Database, FileText, Flame, GitCompareArrows, GraduationCap, Heart, Info, Layers, Lock, Mail, MapPin, Megaphone, Palette, Phone, Plus, RefreshCw, Route, Search, Settings2, ShieldCheck, ShieldAlert, SlidersHorizontal, Sparkles, Star, Trash2, TrendingUp, UserRound, X } from "lucide-react";
+import { Activity, AlertTriangle, ArrowLeft, ArrowUpRight, BriefcaseBusiness, CalendarDays, CalendarPlus, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, CircleDot, Clock3, Code2, Database, Download, FileText, Flame, GitCompareArrows, GraduationCap, Heart, Info, Layers, Lock, Mail, MapPin, Megaphone, Palette, Phone, Plus, RefreshCw, Route, Search, Settings2, ShieldCheck, ShieldAlert, SlidersHorizontal, Sparkles, Star, Trash2, TrendingUp, UserRound, X } from "lucide-react";
 import { authJson, publicJson, getToken, isLoggedIn as checkLoggedIn } from "./auth";
 import SplitText from "./components/ui/SplitText";
 import JobSectionHeader from "./components/job/JobSectionHeader";
 import CompetitionErrorBoundary from "./components/competition/CompetitionErrorBoundary";
 import AddJobButton from "./components/job/AddJobButton";
 import { CandidateAvatar } from "./components/common/CandidateAvatar";
-import { agentLog } from "./debugAgentLog";
 
 const CompetitionDiscovery = lazy(() => import("./components/competition/CompetitionDiscovery"));
 const RoleCapabilityGraph = lazy(() => import("./components/job/RoleCapabilityGraph"));
@@ -58,8 +57,9 @@ const timeText=(date=new Date())=>new Intl.DateTimeFormat("zh-CN",{month:"2-digi
  * Public endpoints (demo, preview) should use publicJson() directly.
  */
 async function json(url:string,options?:RequestInit):Promise<any>{
-  // All /api/* paths use the authenticated wrapper.
-  // authJson internally routes proxy paths through the Express gateway.
+  // Market trend series is public demo data — do not attach a stale JWT
+  // (a 401 would clear the whole session and hide this page).
+  if(url.startsWith("/api/trends")) return publicJson(url, options);
   return authJson(url, options);
 }
 function normalizeJobs(data:any):JobRow[]{const rows=Array.isArray(data)?data:data?.jobs||data?.items||data?.data||[];return rows.map((x:any,i:number)=>{const salary=x.salary||x.salary_text||(x.salary_min||x.salary_max?[x.salary_min?`${x.salary_min}`:"",x.salary_max?`${x.salary_max}`:""].filter(Boolean).join("-"):"面议");return {id:String(x.id||x.postId||i),name:x.name||x.title||`招聘岗位 ${i+1}`,company:x.company||x.company_name||x.department||"招聘团队",city:x.city||"不限",type:x.type||x.industry||x.source||"社会招聘",salary,skills:x.skills||x.requirements||[],summary:x.summary||"",description:x.description||x.responsibility||x.summary||"暂无岗位说明",requirement:typeof x.requirement==="string"?x.requirement:"",sourceUrl:x.sourceUrl||x.source_url||"",updatedAt:x.updatedAt||x.published_at||x.collected_at,score:Number(x.score||x.matchRate||Math.max(70,92-i%8*3))}})}
@@ -476,9 +476,6 @@ function HomePage({onNavigate,isLoggedIn}:{onNavigate?:(page:PageKey|"matching")
       if (finishTimerRef.current) { clearTimeout(finishTimerRef.current); }
       finishTimerRef.current = setTimeout(() => {
         if (gen !== loadGenRef.current) return;
-        // #region agent log
-        agentLog({hypothesisId:"H5",location:"PlatformPages.tsx:finishLoading",message:"homepage reveal after data",data:{gen,isLoggedIn,splashPending:splashPendingAtMountRef.current,totalJobsHint:total},runId:"post-fix"});
-        // #endregion
         setDataLoading(false);
         dataLoadedRef.current = true;
         setHomeReveal(true);
@@ -515,18 +512,12 @@ function HomePage({onNavigate,isLoggedIn}:{onNavigate?:(page:PageKey|"matching")
     dataLoadedRef.current = false;
     setDataLoading(true);
     setHomeReveal(false);
-    // #region agent log
-    agentLog({hypothesisId:"H5",location:"PlatformPages.tsx:loadEffect",message:"homepage hold until data",data:{gen,isLoggedIn,splashReady},runId:"post-fix"});
-    // #endregion
     // Show skeleton only if loading takes >180ms after splash is gone
     skeletonTimerRef.current = setTimeout(() => { setShowSkeleton(true); }, 180);
     if(isLoggedIn){load(gen)}else{loadDemo(gen)}
     // Safety: never leave the homepage permanently hidden if a request hangs.
     const safety=setTimeout(()=>{
       if(gen===loadGenRef.current && !dataLoadedRef.current){
-        // #region agent log
-        agentLog({hypothesisId:"H5",location:"PlatformPages.tsx:safetyReveal",message:"homepage safety reveal after hang",data:{gen},runId:"post-fix"});
-        // #endregion
         finishLoading(gen);
       }
     },8000);
@@ -1068,30 +1059,76 @@ export function TalentGraphPage({onCompare,preferredCandidateName,embedded,onBac
     ];
     return ()=>{cancelAnimationFrame(frame);timers.forEach(window.clearTimeout)};
   },[dataLoaded,candidateId,introToken]);
-  useEffect(()=>{
-    const requested=(preferredCandidateName||sessionStorage.getItem("talentmatch-graph-candidate")||localStorage.getItem("talentmatch-graph-candidate")||"").trim();
-    let cancelled=false;
-    const finishEmpty=()=>{
-      if(cancelled)return;
+  const refreshGraphCandidate=async (requestedName?:string)=>{
+    const requested=(requestedName||preferredCandidateName||sessionStorage.getItem("talentmatch-graph-candidate")||localStorage.getItem("talentmatch-graph-candidate")||"").trim();
+    const data=await json("/api/hr/state");
+    const rows:CandidateRow[]=data.candidates||[];
+    if(!rows.length){
       setCandidates([]);
       setCandidateId("");
       setFavorites([]);
       setDataLoaded(true);
-    };
-    json("/api/hr/state").then(data=>{
-      if(cancelled)return;
-      const rows:CandidateRow[]=data.candidates||[];
-      const active=rows.find((c:CandidateRow)=>(c.name||"匿名候选人").trim()===requested)||rows[0];
-      if(!active){finishEmpty();return}
-      setCandidates(rows);
-      setFavorites(data.favorites||[]);
-      setCandidateId(active.id);
-      applyCandidate(active);
+      return;
+    }
+    const active=rows.find((c:CandidateRow)=>(c.name||"匿名候选人").trim()===requested)||rows.find((c:CandidateRow)=>c.id===candidateId)||rows[0];
+    if(!active){
+      setCandidates([]);
+      setCandidateId("");
+      setFavorites([]);
       setDataLoaded(true);
-      sessionStorage.removeItem("talentmatch-graph-candidate");
-      localStorage.removeItem("talentmatch-graph-candidate");
-    }).catch(()=>finishEmpty());
-    return ()=>{cancelled=true};
+      return;
+    }
+    // #region agent log
+    fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"post-fix",hypothesisId:"H9",location:"PlatformPages.tsx:TalentGraphPage.refreshGraphCandidate",message:"graph load candidate metrics",data:{candidateId:active.id,candidateName:active.name,projectScore:active.projectScore,collaborationScore:active.collaborationScore,skillsLen:(active.skills||[]).length,experienceYears:active.experienceYears},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
+    setCandidates(rows);
+    setFavorites(data.favorites||[]);
+    setCandidateId(active.id);
+    applyCandidate(active);
+    setDataLoaded(true);
+    sessionStorage.removeItem("talentmatch-graph-candidate");
+    localStorage.removeItem("talentmatch-graph-candidate");
+  };
+
+  useEffect(()=>{
+    let cancelled=false;
+    const safeRefresh=()=>{
+      refreshGraphCandidate().catch(()=>{
+        if(cancelled)return;
+        setCandidates([]);
+        setCandidateId("");
+        setFavorites([]);
+        setDataLoaded(true);
+      });
+    };
+    safeRefresh();
+    const interval=window.setInterval(safeRefresh,3000);
+    const onFocus=()=>safeRefresh();
+    window.addEventListener("focus",onFocus);
+    return ()=>{
+      cancelled=true;
+      window.clearInterval(interval);
+      window.removeEventListener("focus",onFocus);
+    };
+  },[candidateId,preferredCandidateName]);
+
+  // Keep graph in sync with evaluation results when the page is already open.
+  useEffect(()=>{
+    const handler=async (e:Event)=>{
+      const detail=(e as CustomEvent).detail as {candidateId?:string;candidateName?:string}|undefined;
+      const updatedId=(detail?.candidateId||"").trim();
+      const updatedName=(detail?.candidateName||"").trim();
+      if(!updatedId&&!updatedName)return;
+
+      try{
+        await refreshGraphCandidate(updatedName);
+        // #region agent log
+        fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"post-fix",hypothesisId:"G1",location:"PlatformPages.tsx:TalentGraphPage.graph-update listener",message:"graph refresh after evaluate",data:{candidateId:updatedId,candidateName:updatedName},timestamp:Date.now()})}).catch(()=>{});
+        // #endregion
+      }catch{}
+    };
+    window.addEventListener("talentmatch:graph-update",handler as EventListener);
+    return ()=>window.removeEventListener("talentmatch:graph-update",handler as EventListener);
   },[]);
 
   const selected=nodes.find(node=>node.id===selectedId)||nodes[0];const selectedFit=selected.type==="job"?(remoteFits[selected.id]||jobFits[selected.id]):null;const isFavorite=Boolean(candidateId&&favorites.includes(candidateId));
@@ -1513,7 +1550,7 @@ function CapabilityPage({onNavigate}:{onNavigate?:(page:PageKey|"matching")=>voi
     </main>
   );
 }
-const TREND_CLIENT_TIMEOUT_MS = 10000;
+const TREND_CLIENT_TIMEOUT_MS = 20000;
 
 type TrendSeriesPoint = { period: string; demand: number | null };
 type TrendPageState = {
@@ -1748,7 +1785,7 @@ function TrendInsightsPage() {
   // ── Shared state lifted from children ──
   const [sharedRole, setSharedRole] = useState("ai-algorithm-engineer");
   const [sharedSkill, setSharedSkill] = useState("");
-  const [sharedMonths, setSharedMonths] = useState(12);
+  const [sharedMonths, setSharedMonths] = useState(0);
   const [sharedYearA, setSharedYearA] = useState("");
   const [sharedYearB, setSharedYearB] = useState("");
   const s = pageState.summary;
@@ -1813,11 +1850,14 @@ function monthlyRows(series: any[], count: number) {
   if (!normalized.length) return [];
   const byMonth = new Map(normalized.map(row => [row.period, row]));
   const end = normalized.at(-1)!.period;
-  return Array.from({ length: count }, (_, index) => {
-    const period = addMonths(end, index - count + 1);
-    const found = byMonth.get(period);
-    return found || { period, demand: null as number | null, sourceCount: 0 };
-  });
+  const start = count <= 0 ? normalized[0].period : addMonths(end, 1 - count);
+  const months: string[] = [];
+  for (let period = start; ; period = addMonths(period, 1)) {
+    months.push(period);
+    if (period >= end) break;
+    if (months.length > 60) break;
+  }
+  return months.map((period) => byMonth.get(period) || { period, demand: null as number | null, sourceCount: 0 });
 }
 
 /** Build multi-segment SVG polylines skipping null values (producing true gaps). */
@@ -1868,6 +1908,7 @@ function YearComparisonPageV2({ onStateChange, refreshTrigger, mode, sharedRole,
   const roleRef = useRef(sharedRole);
   const abortRef = useRef<AbortController | null>(null);
   const requestSeqRef = useRef(0);
+  const bootstrappedRef = useRef(false);
   const load = async (force: boolean) => {
     if (abortRef.current) abortRef.current.abort();
     const controller = new AbortController();
@@ -1915,7 +1956,9 @@ function YearComparisonPageV2({ onStateChange, refreshTrigger, mode, sharedRole,
   useEffect(() => {
     setSwitching(roleRef.current !== sharedRole);
     roleRef.current = sharedRole;
-    load(false);
+    const force = !bootstrappedRef.current;
+    bootstrappedRef.current = true;
+    load(force);
     return () => { abortRef.current?.abort(); };
   }, [sharedRole]);
   useEffect(() => { if (refreshTrigger !== undefined && refreshTrigger > 0) load(true); }, [refreshTrigger]);
@@ -2046,6 +2089,7 @@ function CachedEvolutionPageV2({ onStateChange, refreshTrigger, mode, sharedRole
   const roleRef = useRef(sharedRole);
   const abortRef = useRef<AbortController | null>(null);
   const requestSeqRef = useRef(0);
+  const bootstrappedRef = useRef(false);
   const load = async (force: boolean) => {
     if (abortRef.current) abortRef.current.abort();
     const controller = new AbortController();
@@ -2083,7 +2127,9 @@ function CachedEvolutionPageV2({ onStateChange, refreshTrigger, mode, sharedRole
   useEffect(() => {
     setSwitching(roleRef.current !== sharedRole);
     roleRef.current = sharedRole;
-    load(false);
+    const force = !bootstrappedRef.current;
+    bootstrappedRef.current = true;
+    load(force);
     return () => { abortRef.current?.abort(); };
   }, [sharedRole]);
   useEffect(() => { if (refreshTrigger !== undefined && refreshTrigger > 0) load(true); }, [refreshTrigger]);
@@ -2177,7 +2223,7 @@ function CachedEvolutionPageV2({ onStateChange, refreshTrigger, mode, sharedRole
     <div className="trends-toolbar" role="group" aria-label="趋势变化筛选">
       <label className="trends-toolbar__field"><span>特定岗位</span><select value={sharedRole} onChange={e => handleRoleChange(e.target.value)}>{displayRoleOptions.map(item => <option key={item.roleId} value={item.roleId}>{item.role}{typeof item.recordCount === "number" ? `（${item.recordCount}）` : ""}</option>)}</select></label>
       <label className="trends-toolbar__field"><span>技能趋势</span><select value={effectiveSkill} disabled={loading} onChange={e => setSharedSkill(e.target.value)}>{skills.map((x: string) => <option key={x}>{x}</option>)}</select></label>
-      <div className="trends-toolbar__range"><span>历史范围</span><div className="trends-toolbar__pills">{[["6", "6个月"], ["12", "12个月"], ["24", "24个月"]].map(([n, l]) => <button type="button" disabled={loading} className={sharedMonths === Number(n) ? "trends-pill--active" : ""} onClick={() => setSharedMonths(Number(n))} key={n}>{l}</button>)}</div></div>
+      <div className="trends-toolbar__range"><span>历史范围</span><div className="trends-toolbar__pills">{[["12", "12个月"], ["24", "24个月"], ["0", "全部"]].map(([n, l]) => <button type="button" disabled={loading} className={sharedMonths === Number(n) ? "trends-pill--active" : ""} onClick={() => setSharedMonths(Number(n))} key={n}>{l}</button>)}</div></div>
     </div>
     {data?.qualityLevel === "limited" && <div className="trends-quality-banner" role="status"><Info size={15} /><span>{data.qualityNote}</span></div>}
     {showSwitching ? <div className="trends-empty trends-empty--switching" role="status" aria-live="polite"><div className="trends-spinner" /><p>正在加载"{roleName}"的招聘趋势...</p><small>岗位列表仍可切换，页面只会显示最后一次选择的结果</small></div>
@@ -2187,7 +2233,7 @@ function CachedEvolutionPageV2({ onStateChange, refreshTrigger, mode, sharedRole
             : !hasData ? <div className="trends-empty"><CalendarDays size={20} /><p>暂无趋势数据，请切换岗位或技能后重试。</p></div>
               : <>
                 {error && <div className="trends-error-banner" role="alert" style={{ marginBottom: 16 }}><AlertTriangle size={14} /><span>{error}</span><button type="button" className="job-actions__secondary" onClick={() => load(true)} style={{ marginLeft: "auto" }}>重试</button></div>}
-                <div className="trends-chart-header"><div><h3 className="trends-chart-title">{effectiveSkill || "技能"} · {roleName}</h3><span className="trends-chart-subtitle">最新月度需求 <b>{last.toLocaleString()}</b> · 有效数据 {validValues.length} 个月{canForecast ? " · 基于" + consecutiveReal + "个连续真实月估算" : " · 连续真实月不足" + FORECAST_MIN_CONSECUTIVE + "个，无法估算"}</span></div><div className="trends-chart-legend"><span className="trends-legend-history"><i />历史数据</span>{canForecast && <span className="trends-legend-forecast"><i />估算参考</span>}</div></div>
+                <div className="trends-chart-header"><div><h3 className="trends-chart-title">{effectiveSkill || "技能"} · {roleName}</h3><span className="trends-chart-subtitle">最新月度需求 <b>{last.toLocaleString()}</b> · {rows[0]?.period || ""}～{rows.at(-1)?.period || ""} · 有效数据 {validValues.length} 个月{canForecast ? " · 基于" + consecutiveReal + "个连续真实月估算" : " · 连续真实月不足" + FORECAST_MIN_CONSECUTIVE + "个，无法估算"}</span></div><div className="trends-chart-legend"><span className="trends-legend-history"><i />历史数据</span>{canForecast && <span className="trends-legend-forecast"><i />估算参考</span>}</div></div>
                 <div className="trends-canvas trends-canvas--forecast">
                   <div className="trends-canvas__axis"><span>{max}</span><span>{Math.round(max * .66)}</span><span>{Math.round(max * .33)}</span><span>0</span></div>
                   <svg viewBox="0 0 1000 340" preserveAspectRatio="none" aria-label={`${effectiveSkill || "技能"}历史趋势${canForecast ? "与未来6个月估算" : ""}`}>
@@ -2201,7 +2247,11 @@ function CachedEvolutionPageV2({ onStateChange, refreshTrigger, mode, sharedRole
                     {canForecast && forecast.map((row, index) => <circle key={row.period} cx={safeX(rows.length + index)} cy={safeY(row.demand)} r="5" fill="#FDE8F2" stroke="#C00072" strokeWidth="2.5"><title>{row.period} 估算参考：{row.demand}</title></circle>)}
                   </svg>
                 </div>
-                <div className="trends-canvas__timeaxis" style={{ "--trend-columns": axisRows.length } as CSSProperties}>{axisRows.map((row: any, index: number) => <span className={canForecast && index >= rows.length ? "trends-timeaxis--predicted" : ""} key={row.period}>{row.period.slice(2)}{canForecast && index === rows.length ? <b>估算</b> : null}</span>)}</div>
+                <div className="trends-canvas__timeaxis" style={{ "--trend-columns": axisRows.length } as CSSProperties}>{axisRows.map((row: any, index: number) => {
+                  const labelStep = axisRows.length > 30 ? 4 : axisRows.length > 18 ? 2 : 1;
+                  const showLabel = index % labelStep === 0 || index === axisRows.length - 1 || (canForecast && index === rows.length);
+                  return <span className={canForecast && index >= rows.length ? "trends-timeaxis--predicted" : ""} key={row.period}>{showLabel ? row.period.slice(2) : ""}{canForecast && index === rows.length ? <b>估算</b> : null}</span>;
+                })}</div>
                 <div className="trends-insight"><TrendingUp size={16} /><p>{canForecast ? `基于最后 ${consecutiveReal} 个连续真实月份的线性趋势外推，仅作参考，不代表确定性预测。` : `连续真实数据点不足 ${FORECAST_MIN_CONSECUTIVE} 个月（当前最后连续 ${consecutiveReal} 个月），无法进行趋势外推。`}</p></div>
                 {loading && data && <div className="trends-chart-card__busy" aria-live="polite">更新中...</div>}
               </>}
@@ -2417,14 +2467,37 @@ function AssessmentPage({onOpenGraph,onNavigate}:{onOpenGraph?:(name:string)=>vo
   const [scoreFilter,setScoreFilter]=useState<"all"|"excellent"|"review">("all");
   const [kpiHover,setKpiHover]=useState<"all"|"excellent"|"review"|null>(null);
   const [notice,setNotice]=useState("");
+  const [exporting,setExporting]=useState("");
+  const [deleting,setDeleting]=useState(false);
 
   const load=async()=>{
     setLoading(true);
     try{
       const [assessmentData,hrData]=await Promise.all([json("/api/assessments"),json("/api/hr/state")]);
-      const nextItems:AssessmentRow[]=assessmentData.items||[];
+      const nextAssessments:AssessmentRow[]=assessmentData.items||[];
+      const nextCandidates:CandidateRow[]=hrData.candidates||[];
+      const covered=new Set<string>();
+      nextAssessments.forEach(item=>{
+        if(item.candidateId)covered.add(item.candidateId);
+        if(item.candidateName)covered.add(item.candidateName.trim());
+      });
+      const extras:AssessmentRow[]=nextCandidates
+        .filter(candidate=>!covered.has(candidate.id)&&!covered.has((candidate.name||"").trim()))
+        .map(candidate=>({
+          id:`talent-${candidate.id}`,
+          candidateId:candidate.id,
+          candidateName:candidate.name,
+          jobTitle:"尚未评估",
+          score:Number(candidate.projectScore)||0,
+          matchLevel:candidate.stage||"待评估",
+          createdAt:candidate.createdAt,
+        }));
+      const nextItems=[...extras,...nextAssessments];
+      // #region agent log
+      fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"post-fix",hypothesisId:"H2",location:"PlatformPages.tsx:AssessmentPage.load",message:"assessment page merge",data:{assessmentCount:nextAssessments.length,candidateCount:nextCandidates.length,extraCount:extras.length,names:nextItems.map(item=>item.candidateName||"")},timestamp:Date.now()})}).catch(()=>{});
+      // #endregion
       setItems(nextItems);
-      setCandidates(hrData.candidates||[]);
+      setCandidates(nextCandidates);
       setFavorites(hrData.favorites||[]);
       setSelectedId(current=>nextItems.some(item=>item.id===current)?current:nextItems[0]?.id||"");
     }catch{
@@ -2512,6 +2585,57 @@ function AssessmentPage({onOpenGraph,onNavigate}:{onOpenGraph?:(name:string)=>vo
     sessionStorage.setItem("talentmatch-development-job-title",selected.jobTitle||"");
     onNavigate?.("development");
   };
+  const downloadReport=async(url:string,options:RequestInit,fileName:string,loadingKey:string)=>{
+    setExporting(loadingKey);
+    try{
+      const token=getToken();
+      const headers=new Headers(options.headers||{});
+      if(token)headers.set("Authorization",`Bearer ${token}`);
+      const response=await fetch(url,{...options,headers,credentials:"include"});
+      if(!response.ok){const error=await response.json().catch(()=>({}));throw new Error(error.error||"报告生成失败")}
+      const blob=await response.blob();
+      const href=URL.createObjectURL(blob);
+      const anchor=document.createElement("a");
+      anchor.href=href;anchor.download=fileName;document.body.appendChild(anchor);anchor.click();anchor.remove();
+      URL.revokeObjectURL(href);
+      showNotice(`报告已生成（${response.headers.get("X-Report-Generation-Ms")||"--"} ms，默认脱敏）`);
+    }catch(error){showNotice(error instanceof Error?error.message:"报告生成失败")}
+    finally{setExporting("")}
+  };
+  const exportSelected=(format:"pdf"|"docx")=>{
+    if(!selected||String(selected.id).startsWith("talent-")){showNotice("该人才尚未生成评估报告");return}
+    downloadReport(`/api/assessments/${encodeURIComponent(selected.id)}/report?format=${format}&privacy=redacted`,{},`TalentMatch_${selected.id}.${format}`,`single-${format}`);
+  };
+  const exportBatch=()=>{
+    const ids=filteredItems.filter(item=>!String(item.id).startsWith("talent-")).slice(0,50).map(item=>item.id);
+    if(!ids.length){showNotice("当前筛选结果中没有可导出的评估记录");return}
+    downloadReport("/api/assessments/reports/batch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids,format:"pdf",privacy:"redacted"})},`TalentMatch_评估报告_${ids.length}份.pdf`,"batch-pdf");
+  };
+  const deleteSelected=async()=>{
+    if(!selected)return;
+    const name=selected.candidateName?.trim()||"该候选人";
+    const candidateId=selectedCandidate?.id||selected.candidateId||"";
+    if(!window.confirm(`确定从评估结果中删除「${name}」？人才库档案和相关评估记录会一并移除。`))return;
+    setDeleting(true);
+    try{
+      if(candidateId){
+        await json(`/api/hr/candidates/${encodeURIComponent(candidateId)}`,{method:"DELETE"});
+      }else if(!String(selected.id).startsWith("talent-")){
+        await json(`/api/assessments/${encodeURIComponent(selected.id)}`,{method:"DELETE"});
+      }else{
+        throw new Error("无法定位该候选人档案");
+      }
+      // #region agent log
+      fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"post-fix",hypothesisId:"D1",location:"PlatformPages.tsx:AssessmentPage.deleteSelected",message:"assessment person deleted",data:{name,candidateId,assessmentId:selected.id},timestamp:Date.now()})}).catch(()=>{});
+      // #endregion
+      showNotice(`已删除「${name}」`);
+      await load();
+    }catch(error){
+      showNotice(error instanceof Error?error.message:"删除失败，请稍后重试");
+    }finally{
+      setDeleting(false);
+    }
+  };
 
   return <div className="assessment-workspace">
     <div className="assessment-workspace__actions">
@@ -2522,6 +2646,7 @@ function AssessmentPage({onOpenGraph,onNavigate}:{onOpenGraph?:(name:string)=>vo
           <b>{items.length?`${average}%`:"--"}</b>
           <small>所有候选人的平均得分</small>
         </div>
+        <button onClick={exportBatch} disabled={Boolean(exporting)||!filteredItems.length} title="将当前筛选结果合并为脱敏 PDF（最多 50 份）"><Download/>{exporting==="batch-pdf"?"生成中…":"批量导出 PDF"}</button>
         <button onClick={load} disabled={loading}><RefreshCw className={loading?"spin":""}/>{loading?"刷新中…":"刷新数据"}</button>
       </div>
     </div>
@@ -2598,6 +2723,16 @@ function AssessmentPage({onOpenGraph,onNavigate}:{onOpenGraph?:(name:string)=>vo
           <div className="assessment-detail__recommendation"><span>推荐建议</span><b>{recommendation}</b><small>综合匹配度较高，建议结合缺口与风险说明推进。</small></div>
         </header>
 
+        <div className="assessment-detail__footer" role="group" aria-label="候选人后续操作">
+          <button className="assessment-secondary-action" onClick={()=>exportSelected("pdf")} disabled={Boolean(exporting)}><Download/>{exporting==="single-pdf"?"生成中…":"导出脱敏 PDF"}</button>
+          <button className="assessment-secondary-action" onClick={()=>exportSelected("docx")} disabled={Boolean(exporting)}><FileText/>{exporting==="single-docx"?"生成中…":"导出脱敏 DOCX"}</button>
+          <button className="assessment-primary-action" onClick={scheduleInterview}><CalendarPlus/>安排面试</button>
+          <button className="assessment-secondary-action" onClick={createDevelopmentPlan}><Sparkles/>制定培养方案</button>
+          <button className={`assessment-secondary-action ${favorite?"is-active":""}`} onClick={toggleFavorite}><Heart fill={favorite?"currentColor":"none"}/>{favorite?"已加入特别关注":"加入特别关注"}</button>
+          <button className="assessment-secondary-action" onClick={()=>onOpenGraph?.(selected.candidateName?.trim()||"匿名候选人")}><Route/>查看完整能力图谱</button>
+          <button className="assessment-danger-action" onClick={deleteSelected} disabled={deleting}><Trash2/>{deleting?"删除中…":"删除候选人"}</button>
+        </div>
+
         <div className="assessment-detail__analysis">
           <section className="assessment-dimensions"><h4>匹配维度评分 <Info/></h4>
             <div>{dimensions.map(([label,value])=><p key={label}><span>{label}</span><i><b style={{width:`${Math.max(0,Math.min(100,value))}%`}}/></i><em>{value}</em></p>)}</div>
@@ -2611,13 +2746,6 @@ function AssessmentPage({onOpenGraph,onNavigate}:{onOpenGraph?:(name:string)=>vo
         </div>
 
         <section className="assessment-risk"><ShieldCheck/><div><span>风险与复核说明 <em>{selected.score>=85?"低风险":"需复核"}</em></span><p>{selected.score>=85?"评估过程稳定，关键信息与岗位要求一致；建议面试中重点核实能力差距项。":"当前记录仍存在能力或证据缺口，建议补充材料后再决定是否推进。"}</p></div><button onClick={()=>onOpenGraph?.(selected.candidateName?.trim()||"匿名候选人")}>查看能力图谱<ArrowUpRight/></button></section>
-
-        <footer className="assessment-detail__footer">
-          <button className="assessment-primary-action" onClick={scheduleInterview}><CalendarPlus/>安排面试</button>
-          <button className="assessment-secondary-action" onClick={createDevelopmentPlan}><Sparkles/>制定培养方案</button>
-          <button className={`assessment-secondary-action ${favorite?"is-active":""}`} onClick={toggleFavorite}><Heart fill={favorite?"currentColor":"none"}/>{favorite?"已加入特别关注":"加入特别关注"}</button>
-          <button className="assessment-secondary-action" onClick={()=>onOpenGraph?.(selected.candidateName?.trim()||"匿名候选人")}><Route/>查看完整能力图谱</button>
-        </footer>
       </article>}
     </section>:<section className="assessment-workspace__empty"><UserRound/><h3>还没有候选人评估记录</h3><p>完成人岗匹配评估后，候选人姓名、目标岗位和匹配结果会显示在这里。</p><button onClick={()=>onNavigate?.("matching")}>开始人岗评估<ArrowUpRight/></button></section>}
     {notice&&<div className="assessment-workspace__notice" role="status">{notice}</div>}

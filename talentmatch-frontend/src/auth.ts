@@ -257,7 +257,6 @@ export async function authFetch(
 
   if (res.status === 401) {
     clearToken();
-    // Dispatch a custom event so the UI can react
     window.dispatchEvent(new CustomEvent("auth:session-expired"));
   }
 

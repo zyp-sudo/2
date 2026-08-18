@@ -16,6 +16,7 @@ JOB_INDEX = "job_index"
 SKILL_INDEX = "skill_index"
 COMPANY_INDEX = "company_index"
 RESUME_INDEX = "resume_index"
+RAG_EVIDENCE_INDEX = "job_evidence_index"
 
 
 INDEX_MAPPINGS = {
@@ -100,6 +101,32 @@ INDEX_MAPPINGS = {
                 "is_active": {"type": "boolean"},
                 "updated_at": {"type": "date"},
             }
+        },
+    },
+    RAG_EVIDENCE_INDEX: {
+        "settings": {**COMMON_SETTINGS, "max_result_window": 10_000},
+        "mappings": {
+            "dynamic": "strict",
+            "properties": {
+                "id": {"type": "keyword"},
+                "chunk_id": {"type": "keyword"},
+                "document_id": {"type": "keyword"},
+                "entity_id": {"type": "keyword"},
+                "role_id": {"type": "keyword"},
+                "skill_ids": {"type": "keyword"},
+                "title": SEARCH_TEXT,
+                "text": SEARCH_TEXT,
+                "source": {"type": "keyword"},
+                "source_uri": {"type": "keyword", "index": False},
+                "document_version": {"type": "keyword"},
+                "index_version": {"type": "keyword"},
+                "chunk_index": {"type": "integer"},
+                "chunk_count": {"type": "integer"},
+                "content_hash": {"type": "keyword"},
+                "metadata": {"type": "object", "enabled": False},
+                "active": {"type": "boolean"},
+                "updated_at": {"type": "date"},
+            },
         },
     },
 }

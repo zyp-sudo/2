@@ -1,0 +1,19 @@
+{
+  "status": "incomplete",
+  "annotator_a_rows": 369,
+  "annotator_b_rows": 369,
+  "shared_annotation_ids": 369,
+  "complete_valid_pairs": 0,
+  "invalid_job_rows": 0,
+  "disagreements": 0,
+  "exact_agreement": null,
+  "cohen_kappa": null,
+  "quadratic_weighted_kappa": null,
+  "label_scale": {
+    "0": "不相关",
+    "1": "部分相关",
+    "2": "相关",
+    "3": "精确匹配意图"
+  },
+  "formal_use_allowed": false
+}

@@ -1,0 +1,26 @@
+{
+  "generated_at": "2026-08-15T15:13:05+08:00",
+  "input": "data\\etl\\unified_jobs.csv",
+  "input_hash": "b350c8fbc851857fff7e9b3c",
+  "input_records": 546,
+  "industry_rule_version": "1.0-keyword-evidence",
+  "industry_trend_rows": 1178,
+  "industries": [
+    "云计算与企业服务",
+    "交通与物流",
+    "内容与社交",
+    "制造与能源",
+    "医疗健康",
+    "教育",
+    "本地生活",
+    "游戏与互动娱乐",
+    "通用数字技术",
+    "金融",
+    "零售与电商"
+  ],
+  "period_range": [
+    "2026-04",
+    "2026-07"
+  ],
+  "usage": "cross_industry_candidate_discovery_baseline"
+}

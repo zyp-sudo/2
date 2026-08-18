@@ -278,3 +278,103 @@ class PanoramaResponse(BaseModel):
     meta: dict[str, Any] = Field(default_factory=dict, description="图谱元信息")
     nodes: list[PanoramaNode] = Field(default_factory=list, description="图谱节点列表")
     edges: list[PanoramaEdge] = Field(default_factory=list, description="图谱边列表")
+
+
+# =============================================================================
+# 6) Skill-demand forecast and concept drift
+# =============================================================================
+
+
+class TrendHistoryPoint(BaseModel):
+    period: str = Field(..., pattern=r"^\d{4}-\d{2}$")
+    demand: int = Field(..., ge=0)
+    source_count: int = Field(..., ge=0)
+    evidence_count: int = Field(..., ge=0)
+
+
+class TrendForecastPoint(BaseModel):
+    period: str = Field(..., pattern=r"^\d{4}-\d{2}$")
+    demand: float = Field(..., ge=0)
+    confidence_lower: float = Field(..., ge=0, description="Confidence interval lower bound for the fitted mean")
+    confidence_upper: float = Field(..., ge=0, description="Confidence interval upper bound for the fitted mean")
+    lower: float = Field(..., ge=0)
+    upper: float = Field(..., ge=0)
+
+
+class SkillDemandForecast(BaseModel):
+    skill: str
+    dimension: str
+    status: str = Field(..., pattern=r"^(ok|insufficient_data)$")
+    reason: str | None = None
+    observation_count: int = Field(..., ge=0)
+    non_zero_observation_count: int = Field(..., ge=0)
+    monthly_slope: float | None = None
+    r_squared: float | None = Field(None, ge=0, le=1)
+    history: list[TrendHistoryPoint] = Field(default_factory=list)
+    forecast: list[TrendForecastPoint] = Field(default_factory=list)
+
+
+class DriftSkillChange(BaseModel):
+    skill: str
+    baseline_share: float = Field(..., ge=0, le=1)
+    recent_share: float = Field(..., ge=0, le=1)
+    share_change: float = Field(..., ge=-1, le=1)
+
+
+class ConceptDriftResult(BaseModel):
+    status: str = Field(..., pattern=r"^(stable|watch|drift_detected|insufficient_data)$")
+    reason: str
+    baseline_periods: list[str] = Field(default_factory=list)
+    recent_periods: list[str] = Field(default_factory=list)
+    js_divergence: float | None = Field(None, ge=0, le=1)
+    watch_threshold: float = Field(..., ge=0, le=1)
+    alert_threshold: float = Field(..., ge=0, le=1)
+    rising_skills: list[DriftSkillChange] = Field(default_factory=list)
+    declining_skills: list[DriftSkillChange] = Field(default_factory=list)
+
+
+class TrendForecastResponse(BaseModel):
+    role_id: str
+    role: str
+    data_from: str = Field(..., pattern=r"^\d{4}-\d{2}$")
+    data_until: str = Field(..., pattern=r"^\d{4}-\d{2}$")
+    horizon_months: int = Field(..., ge=3, le=6)
+    confidence_level: float = Field(..., ge=0.80, le=0.99)
+    model: dict[str, Any]
+    forecasts: list[SkillDemandForecast] = Field(default_factory=list)
+    drift: ConceptDriftResult
+    generated_at: str
+
+
+class CrossIndustryTransferMetrics(BaseModel):
+    intercept: float
+    slope: float
+    r_squared: float = Field(..., ge=0, le=1)
+    residual_standard_error: float = Field(..., ge=0)
+    source_monthly_slope: float | None = None
+    source_forecast_r_squared: float | None = Field(None, ge=0, le=1)
+
+
+class CrossIndustrySkillForecast(BaseModel):
+    skill: str
+    dimension: str
+    status: str = Field(..., pattern=r"^(ok|insufficient_data)$")
+    reason: str | None = None
+    overlap_periods: list[str] = Field(default_factory=list)
+    overlap_count: int = Field(..., ge=0)
+    source_non_zero_observation_count: int = Field(..., ge=0)
+    target_non_zero_observation_count: int = Field(..., ge=0)
+    transfer: CrossIndustryTransferMetrics | None = None
+    forecast: list[TrendForecastPoint] = Field(default_factory=list)
+
+
+class CrossIndustryForecastResponse(BaseModel):
+    role_id: str
+    role: str
+    source_industry: str
+    target_industry: str
+    horizon_months: int = Field(..., ge=3, le=6)
+    confidence_level: float = Field(..., ge=0.80, le=0.99)
+    model: dict[str, Any]
+    forecasts: list[CrossIndustrySkillForecast] = Field(default_factory=list)
+    generated_at: str

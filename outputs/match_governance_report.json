@@ -1,0 +1,42 @@
+{
+  "generatedAt": "2026-08-15T10:52:35.720101+00:00",
+  "status": "no_records",
+  "dataGovernance": {
+    "protectedAttributesUsedForScoring": false,
+    "protectedAttributesPurpose": "offline aggregate audit only",
+    "attributeCollectionRule": "use only explicitly supplied, authorized and de-identified group labels; never infer protected attributes",
+    "automatedHiringDecision": false
+  },
+  "outcomeLinkage": {
+    "assessmentCount": 0,
+    "linkedOutcomeCount": 0,
+    "coverage": 0,
+    "positiveCount": 0,
+    "negativeCount": 0,
+    "sourceCounts": {},
+    "scoreVersionCounts": {},
+    "selectedScoreVersion": "required_preferred_weighted_coverage_v2",
+    "invalidScoreRows": 0
+  },
+  "calibration": {
+    "status": "insufficient_outcomes",
+    "minimumRequirements": {
+      "total": 100,
+      "positive": 20,
+      "negative": 20
+    },
+    "reasons": [
+      "linked outcomes 0 < required 100",
+      "positive outcomes 0 < required 20",
+      "negative outcomes 0 < required 20"
+    ],
+    "interpretation": "Calibration estimates an outcome association for a frozen score version; it does not turn the score into an automatic hiring decision."
+  },
+  "fairness": {
+    "status": "not_evaluated_no_group_data",
+    "attributes": {},
+    "selectionThreshold": 60,
+    "protectedColumns": [],
+    "interpretation": "Group metrics are diagnostic review signals, not proof of fairness or discrimination; small groups remain unevaluated."
+  }
+}

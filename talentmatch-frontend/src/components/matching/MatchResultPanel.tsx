@@ -235,6 +235,14 @@ export default function MatchResultPanel({
                   </div>
                 </div>
                 <div className="match-result-panel__metrics">
+                  <p className="match-result-panel__score-meaning">
+                    {result.matching?.scoreMeaning || "当前规则配置下的岗位覆盖分，不代表录用概率。"}
+                  </p>
+                  {result.matching && typeof result.matching.requiredScore === "number" ? (
+                    <p className="match-result-panel__score-meaning">
+                      必备项 {result.matching.requiredScore} 分 · 加分项 {result.matching.preferredBonus || 0} 分
+                    </p>
+                  ) : null}
                   <MatchMetricBar
                     label="行业相关性"
                     value={result.industry}
@@ -255,26 +263,37 @@ export default function MatchResultPanel({
             <div className="match-result-panel__details">
               <section>
                 <h3>技能缺口</h3>
+                {result.matching && !result.matching.configurationValid ? (
+                  <p className="match-result-panel__config-error">{result.matching.configurationError}</p>
+                ) : null}
                 <div className="match-result-panel__tags">
-                  {result.gaps.map((g) => (
-                    <span key={g} className="match-result-panel__tag gap">
+                  {result.gaps.map((g) => {
+                    const detail=result.matching?.missingSkills.find(item=>item.skill===g);
+                    return <span key={g} className="match-result-panel__tag gap" title={detail?`${detail.dimension} · 权重 ${detail.weight} · 来源：${detail.requirementEvidence.sourceJobTitle} / ${detail.requirementEvidence.sourceRequirement}`:undefined}>
                       {g}
-                    </span>
-                  ))}
+                    </span>;
+                  })}
                 </div>
               </section>
               <section>
-                <h3>匹配亮点</h3>
-                {result.strengths.map((s) => (
-                  <p key={s} className="match-result-panel__highlight">
+                <h3>命中技能与证据</h3>
+                {(result.matching?.matchedSkills || []).map((item) => (
+                  <p key={item.skill} className="match-result-panel__highlight match-result-panel__evidence">
                     <Check />
-                    <span>{s}</span>
+                    <span>
+                      <b>{item.kind === "preferred" ? `加分项 · ${item.skill}` : `必备项 · ${item.skill}`}</b>
+                      <small>{item.evidence.field} · 第 {item.evidence.line} 行：{item.evidence.snippet}</small>
+                      <em>{item.requirementEvidence.sourceJobTitle} · {item.requirementEvidence.relationLabel || `岗位需要技能（${item.requirementEvidence.relation}）`} · {item.requirementEvidence.sourceRequirement}</em>
+                    </span>
                   </p>
                 ))}
+                {!result.matching?.matchedSkills.length ? result.strengths.map((s) => (
+                  <p key={s} className="match-result-panel__highlight"><Check /><span>{s}</span></p>
+                )) : null}
               </section>
               <section className="match-result-panel__advice">
                 <h3>评估建议</h3>
-                <p>{adviceForLevel(result.level)}</p>
+                <p>{result.recommendation || adviceForLevel(result.level)}</p>
               </section>
             </div>
             <CompanyAgentPanel

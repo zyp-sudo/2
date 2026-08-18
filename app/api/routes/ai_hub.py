@@ -425,7 +425,6 @@ def ai_usage_recent(
                     "estimated_cost_input": float(r.estimated_cost_input) if r.estimated_cost_input else 0,
                     "estimated_cost_output": float(r.estimated_cost_output) if r.estimated_cost_output else 0,
                     "success": bool(r.success),
-                    "error_message": r.error_message,
                     "created_at": str(r.created_at) if r.created_at else None,
                 })
 
@@ -473,9 +472,9 @@ async def ai_resume_extract(
         raise HTTPException(status_code=502, detail=f"AI 简历解析失败: {exc}") from exc
 
     allowed_edu = ["高中及以下", "专科", "本科", "硕士", "博士"]
-    education = str(raw.get("education", "本科"))
+    education = str(raw.get("education") or "").strip()
     if education not in allowed_edu:
-        education = "本科"
+        education = ""
 
     result = {
         "name": (str(raw.get("name") or "")).strip()[:20],
@@ -658,6 +657,7 @@ def get_task_configs(
                 "display_name": m["display_name"] or m["model_id"],
             }
             for m in models["items"]
+            if hub._is_chat_model(m)
         ],
     }
 
@@ -669,7 +669,10 @@ def update_task_config(
     user: dict = Depends(get_current_admin_header_or_cookie),
 ) -> dict:
     """更新任务模型分配。body: { model_id: int|null, is_enabled: bool, task_label: str }"""
-    result = hub.update_task_config(task_type, body)
+    try:
+        result = hub.update_task_config(task_type, body)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     if result is None:
         raise HTTPException(status_code=404, detail=f"任务类型不存在: {task_type}")
     return result

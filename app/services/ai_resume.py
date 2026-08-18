@@ -253,49 +253,128 @@ async def _call_ai(
     2. Explicit ``model_name`` + ``provider_id``
     3. Task-type config in ``ai_task_config`` table
     4. Auto-select: first active provider with a valid key
+    On upstream billing/HTTP errors, remaining active chat models are tried.
     """
     from app.services.ai_hub import (
+        _is_chat_model,
+        get_models,
+        get_providers,
         proxy_chat_completion,
         resolve_model_for_task,
     )
 
-    # Resolve model
-    if model_id is not None:
-        # Explicit model_id — trust caller
-        pass
-    elif model_name is not None and provider_id is not None:
-        # Explicit model_name + provider_id
-        pass
-    else:
-        # Try task config → auto-select
-        result = resolve_model_for_task(task_type)
-        if result is None:
-            raise ValueError(
-                "未找到可用的 AI 模型。请确认：\n"
-                "1. Admin Panel → AI Hub 中至少有一个供应商配置了有效的 API Key\n"
-                "2. 该供应商下有活跃的 LLM 模型\n"
-                f"3. 或为任务「{task_type}」指定首选模型"
-            )
-        provider, model = result
-        provider_id = provider["id"]
-        model_id = model["id"]
-        model_name = model["model_id"]
+    targets: list[tuple[dict, dict]] = []
+    seen: set[int] = set()
 
-    req = ChatCompletionRequest(
-        model_id=model_id,
-        model_name=model_name,
-        provider_id=provider_id,
-        messages=[
-            ChatMessage(role="system", content=system_prompt),
-            ChatMessage(role="user", content=user_message),
-        ],
-        temperature=0.3,
-        max_tokens=2048,
+    result = resolve_model_for_task(task_type) if model_id is None else None
+    if model_id is None and model_name is not None and provider_id is not None:
+        result = None
+    if result is not None:
+        targets.append(result)
+        seen.add(int(result[1]["id"]))
+    elif model_id is not None or (model_name is not None and provider_id is not None):
+        from app.services.ai_hub import get_model, get_provider
+        model = get_model(int(model_id)) if model_id is not None else None
+        provider = get_provider(int(model["provider_id"])) if model else (
+            get_provider(int(provider_id)) if provider_id is not None else None
+        )
+        if provider and model:
+            targets.append((provider, model))
+            seen.add(int(model["id"]))
+
+    providers = get_providers(is_active=True, page_size=20)
+    keyed = sorted(
+        [p for p in providers["items"] if p.get("api_key_configured")],
+        key=lambda p: p.get("sort_order", 99),
     )
+    for provider in keyed:
+        models = get_models(provider_id=provider["id"], is_active=True, page_size=20)
+        for model in models["items"]:
+            mid = int(model["id"])
+            if mid in seen or not _is_chat_model(model):
+                continue
+            seen.add(mid)
+            targets.append((provider, model))
 
-    response = await proxy_chat_completion(req)
-    content = response.choices[0].message.content if response.choices else ""
-    return _parse_json_response(content)
+    if not targets:
+        raise ValueError(
+            "未找到可用的 AI 模型。请确认：\n"
+            "1. Admin Panel → AI Hub 中至少有一个供应商配置了有效的 API Key\n"
+            "2. 该供应商下有活跃的 LLM 模型\n"
+            f"3. 或为任务「{task_type}」指定首选模型"
+        )
+
+    last_error: Exception | None = None
+    for provider, model in targets:
+        req = ChatCompletionRequest(
+            model_id=model["id"],
+            model_name=model["model_id"],
+            provider_id=provider["id"],
+            messages=[
+                ChatMessage(role="system", content=system_prompt),
+                ChatMessage(role="user", content=user_message),
+            ],
+            temperature=0.3,
+            max_tokens=2048,
+        )
+        try:
+            response = await proxy_chat_completion(req)
+            content = response.choices[0].message.content if response.choices else ""
+            # #region agent log
+            try:
+                import json as _json
+                from pathlib import Path as _Path
+                _line = _json.dumps({
+                    "sessionId": "ac4de3",
+                    "runId": "eval-debug",
+                    "hypothesisId": "O2",
+                    "location": "ai_resume.py:_call_ai",
+                    "message": "ai call succeeded",
+                    "data": {
+                        "taskType": task_type,
+                        "provider": provider.get("name"),
+                        "model": model.get("model_id"),
+                    },
+                    "timestamp": int(__import__("time").time() * 1000),
+                }, ensure_ascii=False) + "\n"
+                _root = _Path(__file__).resolve().parents[2]
+                for _target in (_root / "debug-ac4de3.log", _root / ".cursor" / "debug-ac4de3.log"):
+                    with _target.open("a", encoding="utf-8") as _fh:
+                        _fh.write(_line)
+            except Exception:
+                pass
+            # #endregion
+            return _parse_json_response(content)
+        except ValueError as exc:
+            last_error = exc
+            # #region agent log
+            try:
+                import json as _json
+                from pathlib import Path as _Path
+                _line = _json.dumps({
+                    "sessionId": "ac4de3",
+                    "runId": "eval-debug",
+                    "hypothesisId": "O2",
+                    "location": "ai_resume.py:_call_ai",
+                    "message": "ai call failed, trying next",
+                    "data": {
+                        "taskType": task_type,
+                        "provider": provider.get("name"),
+                        "model": model.get("model_id"),
+                        "error": str(exc)[:240],
+                    },
+                    "timestamp": int(__import__("time").time() * 1000),
+                }, ensure_ascii=False) + "\n"
+                _root = _Path(__file__).resolve().parents[2]
+                for _target in (_root / "debug-ac4de3.log", _root / ".cursor" / "debug-ac4de3.log"):
+                    with _target.open("a", encoding="utf-8") as _fh:
+                        _fh.write(_line)
+            except Exception:
+                pass
+            # #endregion
+            continue
+
+    raise last_error or ValueError("AI 调用失败")
 
 
 # ══════════════════════════════════════════════════════════════════════════

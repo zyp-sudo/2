@@ -7,6 +7,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import time
 import uuid
 from typing import AsyncIterator
@@ -26,6 +27,13 @@ from app.schemas.ai import (
 )
 
 logger = logging.getLogger(__name__)
+
+_CHAT_MODEL_TYPES = {"chat", "completion", "llm", "vision", ""}
+
+
+def _is_chat_model(model: dict) -> bool:
+    """Return whether *model* can be used by the chat-completions proxy."""
+    return str(model.get("model_type") or "").lower() in _CHAT_MODEL_TYPES
 
 # ======================================================================
 # Encryption helpers
@@ -221,7 +229,7 @@ def resolve_model_for_task(task_type: str) -> tuple[dict, dict] | None:
 
         if row and row.is_enabled and row.model_id:
             model = get_model(row.model_id)
-            if model and model.get("is_active"):
+            if model and model.get("is_active") and _is_chat_model(model):
                 provider = get_provider(model["provider_id"])
                 if provider and provider.get("is_active") and provider.get("api_key_configured"):
                     logger.info(
@@ -234,6 +242,11 @@ def resolve_model_for_task(task_type: str) -> tuple[dict, dict] | None:
                         "Task '%s': configured model found but provider inactive or key missing — falling back",
                         task_type,
                     )
+            elif model and not _is_chat_model(model):
+                logger.warning(
+                    "Task '%s': configured model %s has incompatible type %s — falling back",
+                    task_type, model.get("model_id"), model.get("model_type"),
+                )
     except Exception:
         logger.exception("Error resolving task model for '%s' — falling back", task_type)
 
@@ -246,7 +259,7 @@ def resolve_model_for_task(task_type: str) -> tuple[dict, dict] | None:
     for p in items:
         models = get_models(provider_id=p["id"], is_active=True, page_size=20)
         for m in models["items"]:
-            if m.get("model_type", "chat") in ("chat", "completion", "llm", None, ""):
+            if _is_chat_model(m):
                 logger.info(
                     "Task '%s' auto-selected: %s/%s (id=%s)",
                     task_type, p["name"], m["model_id"], m["id"],
@@ -258,6 +271,19 @@ def resolve_model_for_task(task_type: str) -> tuple[dict, dict] | None:
 
 def update_task_config(task_type: str, data: dict) -> dict | None:
     """Update a task config."""
+    selected_model_id = data.get("model_id")
+    if selected_model_id is not None:
+        selected_model = get_model(int(selected_model_id))
+        if selected_model is None:
+            raise ValueError(f"模型记录不存在: id={selected_model_id}")
+        if not selected_model.get("is_active"):
+            raise ValueError(f"模型「{selected_model.get('model_id')}」已被禁用")
+        if not _is_chat_model(selected_model):
+            raise ValueError(
+                f"任务「{task_type}」需要 LLM/对话模型，"
+                f"不能使用 {selected_model.get('model_type')} 模型「{selected_model.get('model_id')}」"
+            )
+
     set_clauses = []
     params: dict = {"tt": task_type}
     field_map = {
@@ -612,10 +638,50 @@ def test_provider_connection(provider_id: int) -> dict:
     timeout = settings.ai_proxy_timeout
 
     configured_models = get_models(provider_id=provider_id, is_active=True, page_size=200)["items"]
+    chat_model = next((model for model in configured_models if _is_chat_model(model)), None)
     embedding_model = next(
         (model for model in configured_models if model.get("model_type") == "embedding"),
         None,
     )
+
+    # Managed plans such as Volcengine Ark Agent Plan may not expose a useful
+    # OpenAI-style model list. Test the configured chat model itself, which
+    # verifies the base URL, key and model identifier in one small request.
+    if chat_model:
+        endpoint = _chat_completion_endpoint(provider)
+        try:
+            with httpx.Client(timeout=timeout) as client:
+                resp = client.post(
+                    endpoint,
+                    headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                    json={
+                        "model": chat_model["model_id"],
+                        "messages": [{"role": "user", "content": "只回复 OK"}],
+                        "max_tokens": 8,
+                        "stream": False,
+                    },
+                )
+            if resp.status_code == 200:
+                payload = resp.json()
+                return {
+                    "ok": True,
+                    "status_code": 200,
+                    "message": "连接成功，模型调用正常",
+                    "model": payload.get("model") or chat_model["model_id"],
+                }
+            error_detail = resp.text[:500]
+            return {
+                "ok": False,
+                "status_code": resp.status_code,
+                "message": f"模型调用返回 HTTP {resp.status_code}: {error_detail}",
+                "model": chat_model["model_id"],
+            }
+        except httpx.ConnectError:
+            return {"ok": False, "error": f"无法连接到 {base_url}，请检查 base_url 和网络"}
+        except httpx.TimeoutException:
+            return {"ok": False, "error": f"连接 {base_url} 超时（{timeout}s）"}
+        except Exception as exc:
+            return {"ok": False, "error": f"模型连接测试异常: {exc}"}
 
     # Embedding-only plans often do not expose GET /models.  Test the actual
     # operation the user configured instead of reporting a misleading 404.
@@ -934,6 +1000,12 @@ def _resolve_target(req: ChatCompletionRequest) -> tuple[dict, dict]:
     if not model_dict.get("is_active"):
         raise ValueError(f"模型「{model_dict.get('model_id')}」已被禁用")
 
+    if not _is_chat_model(model_dict):
+        raise ValueError(
+            f"模型「{model_dict.get('model_id')}」类型为 {model_dict.get('model_type')}，"
+            "不能用于聊天任务；请选择 LLM/对话模型"
+        )
+
     return provider_dict, model_dict
 
 
@@ -971,6 +1043,23 @@ def _openai_compatible_base(provider: dict) -> str:
     if provider.get("provider_type") == "deepseek" and base_url.endswith("/anthropic"):
         base_url = base_url[: -len("/anthropic")]
     return base_url
+
+
+def _chat_completion_endpoint(provider: dict) -> str:
+    """Build a chat-completions URL without duplicating a version segment.
+
+    OpenAI's hostname-only base needs ``/v1``.  Compatible services commonly
+    provide a versioned base already, for example Ark Agent Plan's
+    ``.../api/plan/v3``; those receive only ``/chat/completions``.
+    """
+    base_url = _openai_compatible_base(provider).rstrip("/")
+    if not base_url:
+        return ""
+    if base_url.endswith("/chat/completions"):
+        return base_url
+    if provider.get("provider_type") == "custom" or re.search(r"/v\d+$", base_url):
+        return f"{base_url}/chat/completions"
+    return f"{base_url}/v1/chat/completions"
 
 
 def _embedding_target() -> tuple[dict, dict] | None:
@@ -1083,14 +1172,7 @@ async def proxy_chat_completion(req: ChatCompletionRequest) -> ChatCompletionRes
     settings = get_settings()
     timeout = httpx.Timeout(settings.ai_proxy_timeout, connect=10.0)
 
-    # Build endpoint — custom providers may use non-/v1 paths
-    ptype = provider.get("provider_type", "")
-    if ptype == "custom":
-        endpoint = base_url.rstrip("/") + "/chat/completions"
-    elif base_url.rstrip("/").endswith("/chat/completions"):
-        endpoint = base_url  # base_url already the full endpoint
-    else:
-        endpoint = f"{base_url.rstrip('/')}/v1/chat/completions"
+    endpoint = _chat_completion_endpoint(provider)
     headers = {
         "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
@@ -1194,11 +1276,7 @@ async def proxy_chat_completion_stream(req: ChatCompletionRequest) -> AsyncItera
 
     settings = get_settings()
     timeout = httpx.Timeout(settings.ai_proxy_timeout, connect=10.0)
-    endpoint = (
-        f"{base_url}/chat/completions"
-        if provider.get("provider_type") == "custom"
-        else f"{base_url}/v1/chat/completions"
-    )
+    endpoint = _chat_completion_endpoint(provider)
     headers = {
         "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",

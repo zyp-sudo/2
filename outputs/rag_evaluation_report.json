@@ -1,0 +1,152 @@
+{
+  "status": "仅合成回归（synthetic_regression_only）",
+  "generated_at": "2026-08-14T04:31:33.185073+00:00",
+  "dataset": "data/benchmarks/rag_evaluation_v1.json",
+  "case_count": 5,
+  "formal_readiness": {
+    "ready": false,
+    "gold_standard": false,
+    "independent_reviewers": 0,
+    "blockers": [
+      "当前用例为开发者构造的回归集，不是独立双人标注金标准",
+      "用例规模不足以外推生产准确率"
+    ]
+  },
+  "diagnostic_metrics": {
+    "retrieval": {
+      "recall@5": 1.0,
+      "mrr@5": 1.0,
+      "ndcg@5": 1.0
+    },
+    "faithfulness": {
+      "citation_coverage": 1.0,
+      "citation_validity": 1.0,
+      "citation_relevance_precision": 1.0,
+      "grounded_publication_rate": 1.0,
+      "unsupported_publication_rate": 0.0,
+      "correct_abstention_rate": 1.0
+    }
+  },
+  "formal_metrics": null,
+  "cases": [
+    {
+      "case_id": "rag-001",
+      "expected_supported": true,
+      "published": true,
+      "blocked": false,
+      "retrieved_source_ids": [
+        "comp_python"
+      ],
+      "expected_source_ids": [
+        "comp_python"
+      ],
+      "retrieval_metrics": {
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      },
+      "confidence": 1.0,
+      "stage_statuses": {
+        "exact_alias": "成功（ok）",
+        "lexical": "成功（ok）",
+        "local_vector": "成功（ok）",
+        "milvus_evidence": "跳过（skipped）",
+        "neo4j_graph": "跳过（skipped）"
+      }
+    },
+    {
+      "case_id": "rag-002",
+      "expected_supported": true,
+      "published": true,
+      "blocked": false,
+      "retrieved_source_ids": [
+        "comp_java"
+      ],
+      "expected_source_ids": [
+        "comp_java"
+      ],
+      "retrieval_metrics": {
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      },
+      "confidence": 1.0,
+      "stage_statuses": {
+        "exact_alias": "成功（ok）",
+        "lexical": "成功（ok）",
+        "local_vector": "成功（ok）",
+        "milvus_evidence": "跳过（skipped）",
+        "neo4j_graph": "跳过（skipped）"
+      }
+    },
+    {
+      "case_id": "rag-003",
+      "expected_supported": true,
+      "published": true,
+      "blocked": false,
+      "retrieved_source_ids": [
+        "comp_sql"
+      ],
+      "expected_source_ids": [
+        "comp_sql"
+      ],
+      "retrieval_metrics": {
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      },
+      "confidence": 1.0,
+      "stage_statuses": {
+        "exact_alias": "成功（ok）",
+        "lexical": "成功（ok）",
+        "local_vector": "成功（ok）",
+        "milvus_evidence": "跳过（skipped）",
+        "neo4j_graph": "跳过（skipped）"
+      }
+    },
+    {
+      "case_id": "rag-004",
+      "expected_supported": false,
+      "published": false,
+      "blocked": true,
+      "retrieved_source_ids": [],
+      "expected_source_ids": [],
+      "retrieval_metrics": {},
+      "confidence": 0.0,
+      "stage_statuses": {
+        "exact_alias": "成功（ok）",
+        "lexical": "成功（ok）",
+        "local_vector": "成功（ok）",
+        "milvus_evidence": "跳过（skipped）",
+        "neo4j_graph": "跳过（skipped）"
+      }
+    },
+    {
+      "case_id": "rag-005",
+      "expected_supported": true,
+      "published": true,
+      "blocked": false,
+      "retrieved_source_ids": [
+        "comp_python",
+        "comp_java"
+      ],
+      "expected_source_ids": [
+        "comp_java",
+        "comp_python"
+      ],
+      "retrieval_metrics": {
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      },
+      "confidence": 1.0,
+      "stage_statuses": {
+        "exact_alias": "成功（ok）",
+        "lexical": "成功（ok）",
+        "local_vector": "成功（ok）",
+        "milvus_evidence": "跳过（skipped）",
+        "neo4j_graph": "跳过（skipped）"
+      }
+    }
+  ]
+}

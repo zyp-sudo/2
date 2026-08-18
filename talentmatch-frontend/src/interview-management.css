@@ -3225,7 +3225,7 @@
 
 .iv-management .iv-section-title {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   min-height: 38px;
   margin-bottom: 10px;
@@ -3280,14 +3280,30 @@
 }
 
 .iv-management .iv-section-title__actions .iv-subnav-create {
+  height: 36px;
   min-height: 36px;
   padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  box-sizing: border-box;
+  border: 1px solid var(--iv-blue);
   border-radius: 7px;
   color: #fff !important;
   background: var(--iv-blue) !important;
   box-shadow: 0 5px 14px rgb(7 94 204 / 15%);
   font-size: 13px;
   font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.iv-management .iv-section-title__actions .iv-subnav-create svg {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.2;
 }
 
 .iv-management .iv-section-title__actions .iv-subnav-create:hover {

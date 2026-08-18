@@ -1,0 +1,137 @@
+{
+  "generatedAt": "2026-08-15T13:02:26.600Z",
+  "scope": "resume_parser_regression",
+  "caseCount": 6,
+  "passedCount": 6,
+  "meanTokenRecall": 1,
+  "allPassed": true,
+  "note": "Token recall is a parser regression signal, not a claim of production OCR accuracy.",
+  "results": [
+    {
+      "id": "image-single-column",
+      "file": "single-column.png",
+      "parser": "image_tesseract_ocr",
+      "pageCount": 1,
+      "ocrPages": [
+        1
+      ],
+      "layout": "plain",
+      "quality": {
+        "status": "ok",
+        "score": 0.9069,
+        "warnings": []
+      },
+      "characters": 220,
+      "tokenRecall": 1,
+      "expectedTokenCount": 4,
+      "matchedTokenCount": 4,
+      "missedTokens": [],
+      "passed": true
+    },
+    {
+      "id": "image-chinese",
+      "file": "chinese-resume.png",
+      "parser": "image_tesseract_ocr",
+      "pageCount": 1,
+      "ocrPages": [
+        1
+      ],
+      "layout": "plain",
+      "quality": {
+        "status": "ok",
+        "score": 0.874,
+        "warnings": []
+      },
+      "characters": 80,
+      "tokenRecall": 1,
+      "expectedTokenCount": 6,
+      "matchedTokenCount": 6,
+      "missedTokens": [],
+      "passed": true
+    },
+    {
+      "id": "image-two-column",
+      "file": "two-column.png",
+      "parser": "image_tesseract_ocr",
+      "pageCount": 1,
+      "ocrPages": [
+        1
+      ],
+      "layout": "multi_column",
+      "quality": {
+        "status": "ok",
+        "score": 0.8711,
+        "warnings": []
+      },
+      "characters": 158,
+      "tokenRecall": 1,
+      "expectedTokenCount": 6,
+      "matchedTokenCount": 6,
+      "missedTokens": [],
+      "passed": true
+    },
+    {
+      "id": "pdf-scanned",
+      "file": "scanned-resume.pdf",
+      "parser": "pdf_tesseract_ocr",
+      "pageCount": 1,
+      "ocrPages": [
+        1
+      ],
+      "layout": "plain",
+      "quality": {
+        "status": "ok",
+        "score": 0.9069,
+        "warnings": []
+      },
+      "characters": 220,
+      "tokenRecall": 1,
+      "expectedTokenCount": 4,
+      "matchedTokenCount": 4,
+      "missedTokens": [],
+      "passed": true
+    },
+    {
+      "id": "pdf-mixed",
+      "file": "mixed-resume.pdf",
+      "parser": "pdf_hybrid_text_ocr",
+      "pageCount": 2,
+      "ocrPages": [
+        2
+      ],
+      "layout": "mixed",
+      "quality": {
+        "status": "ok",
+        "score": 0.7978,
+        "warnings": []
+      },
+      "characters": 272,
+      "tokenRecall": 1,
+      "expectedTokenCount": 5,
+      "matchedTokenCount": 5,
+      "missedTokens": [],
+      "passed": true
+    },
+    {
+      "id": "docx-table",
+      "file": "table-resume.docx",
+      "parser": "docx_mammoth_structured",
+      "pageCount": 1,
+      "ocrPages": [],
+      "layout": "table",
+      "quality": {
+        "status": "ok",
+        "score": 0.7875,
+        "warnings": [
+          "docx:warning"
+        ]
+      },
+      "characters": 117,
+      "tokenRecall": 1,
+      "expectedTokenCount": 4,
+      "matchedTokenCount": 4,
+      "missedTokens": [],
+      "passed": true
+    }
+  ]
+}

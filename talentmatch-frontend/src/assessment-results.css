@@ -884,16 +884,20 @@
 }
 
 .assessment-detail__footer {
-  margin-top: auto;
+  margin-top: 0;
+  padding: 10px 12px;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
+  border: 1px solid var(--ent-border-accent, #c5daf5);
+  border-radius: var(--ent-radius-sm);
+  background: linear-gradient(135deg, #f8fbff 0%, #eef5ff 100%);
 }
 
 .assessment-detail__footer > button {
-  min-height: 40px;
-  padding: 0 16px;
+  min-height: 38px;
+  padding: 0 14px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -911,7 +915,7 @@
 }
 
 .assessment-primary-action {
-  min-width: 168px;
+  min-width: 154px;
   border: 1px solid var(--ent-primary);
   background: var(--ent-primary);
   color: #fff;
@@ -932,6 +936,18 @@
 .assessment-secondary-action:hover,
 .assessment-secondary-action.is-active {
   background: var(--ent-primary-light);
+}
+
+.assessment-danger-action {
+  margin-left: auto;
+  border: 1px solid #f0b4b4;
+  background: #fff7f7;
+  color: var(--ent-danger, #DC2626);
+}
+
+.assessment-danger-action:hover:not(:disabled) {
+  border-color: var(--ent-danger, #DC2626);
+  background: var(--ent-danger-light, #FEE2E2);
 }
 
 .assessment-workspace__empty {

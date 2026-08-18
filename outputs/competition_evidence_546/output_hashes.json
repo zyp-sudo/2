@@ -1,0 +1,110 @@
+{
+  "ablation_metrics.csv": {
+    "sha256": "842a7fdd350c401512ba4164f6c8830bf2428097e1fad2cd717f241b35884812",
+    "bytes": 348
+  },
+  "annotation/agreement_dry_run/agreement_report.json": {
+    "sha256": "c9a3b2d7046dc4e748a0919b255ce5a48eacdec27fbc9fc89ebe1d988b8b2df4",
+    "bytes": 445
+  },
+  "annotation/agreement_dry_run/disagreements_for_arbitration.csv": {
+    "sha256": "19a3cb9dbc5825845028c02707715eac158df15b352f2dcd8087475d0c4e087b",
+    "bytes": 18
+  },
+  "annotation/agreement_dry_run/invalid_job_ids.csv": {
+    "sha256": "19a3cb9dbc5825845028c02707715eac158df15b352f2dcd8087475d0c4e087b",
+    "bytes": 18
+  },
+  "annotation/annotation_guidelines.md": {
+    "sha256": "7713c7aafef496a6c8749e9cfd58b4e844d8eee9974be55ee64d0718b72c3a9e",
+    "bytes": 1912
+  },
+  "annotation/annotation_pool_master.csv": {
+    "sha256": "3b3bb55495009d7d046ed3e812ada9ed88052fa0604dd0e46d33725e52477aa4",
+    "bytes": 544360
+  },
+  "annotation/annotator_A.xlsx": {
+    "sha256": "9592644b0be022cdd3ea554afaf0742b8bbb5df6dc2aa79f46289ffc05034f50",
+    "bytes": 232061
+  },
+  "annotation/annotator_A_randomized.csv": {
+    "sha256": "cddee1e85a31593b56cb20017f745f677bc88ec5618da988c86322e4418cca47",
+    "bytes": 544360
+  },
+  "annotation/annotator_B.xlsx": {
+    "sha256": "b08c46da7f44f4a081cb8e0e88a52d01dc2b422a9bb5b88ef995b8c9dc4ad12f",
+    "bytes": 232384
+  },
+  "annotation/annotator_B_randomized.csv": {
+    "sha256": "ca03f5f2adb65016a49b2f1fafb13e13820f45c10a367ed36cc2e363e4f1d0c0",
+    "bytes": 544360
+  },
+  "annotation/arbitration.xlsx": {
+    "sha256": "a5c4ca968940599004924813ca8e183ead3a70814285ee184c22b13e47943d77",
+    "bytes": 31621
+  },
+  "annotation/arbitration_template.csv": {
+    "sha256": "0a680fcd2ff0c833ccaca40378311a10f023974d13678bf88232fe8ccf8d9c44",
+    "bytes": 42440
+  },
+  "document_number_audit.json": {
+    "sha256": "894c1bfa10a23003ea665cc4f92c1f4d10c93ac4fdb70324327235d83e2f849e",
+    "bytes": 3427
+  },
+  "evaluation_report.json": {
+    "sha256": "642eb7ff4e91c8a0f7ac64f2a9c8f07786c530f7644a08d0c14c800d1b386b5b",
+    "bytes": 10220
+  },
+  "evaluation_summary.png": {
+    "sha256": "16865998e3e0e3a57f9bef63661543cf146c3e9308c1b426bb41c301a8d48a10",
+    "bytes": 124939
+  },
+  "evaluation_summary.xlsx": {
+    "sha256": "e0d477780cd628645086854c0028abaff8196f018a738cccd4c5fb3de7879ffb",
+    "bytes": 11938
+  },
+  "failure_analysis.md": {
+    "sha256": "ed3ef8c291a1962ae1e608e3367cd96dc9554c9860edbe64fe56bff22abc752c",
+    "bytes": 1167
+  },
+  "failure_cases.csv": {
+    "sha256": "0c6c03946a4992de5fc52aa736900d723c23bb409a06ed5f647d50586971a2f6",
+    "bytes": 208
+  },
+  "failure_category_summary.csv": {
+    "sha256": "ea472106d9b0f337bd0af06cc6aa8008b740deb604202ac29cd7fd3c092571f4",
+    "bytes": 234
+  },
+  "freeze_manifest.json": {
+    "sha256": "a5129d04216e717a85df261a5382999b1fdb1c96fdb49c1c8c8a3952a06215b7",
+    "bytes": 4314
+  },
+  "metric_definitions.md": {
+    "sha256": "80cb80e792c26d0d49e0625bb52103207603b1a70f85105af19e6b706d4f74a0",
+    "bytes": 996
+  },
+  "package_manifest.json": {
+    "sha256": "0cd46ea4dbe6d1946e57c94443159ac27773a3a51811dbc46d893bec1c3ce98f",
+    "bytes": 473
+  },
+  "per_case_results.jsonl": {
+    "sha256": "5ee4fb295bb12849a41f05a682bf44e449c4e8c23e059b6f7148193e5b00afc9",
+    "bytes": 10085283
+  },
+  "qrel_id_audit.csv": {
+    "sha256": "0dad2cf54699b8afb1c327c73ec3b0a0a7d2d8996bd30f9669352d93fe3c99e7",
+    "bytes": 2796
+  },
+  "README.md": {
+    "sha256": "22763c97e424e5e9f45a45466e8e54b020dcbb517bd3c45a2c71d29ded02e7c2",
+    "bytes": 3855
+  },
+  "summary_metrics.csv": {
+    "sha256": "26e0a138bfa6b27a500d895640045a2561aa6d9e46f475de125b78d84bb74445",
+    "bytes": 410
+  },
+  "TalentMatch_国赛项目说明书_评测证据更新版.docx": {
+    "sha256": "ac196ac62276940cd6ac41c9402ce2edecc7d761a062a725dfcb9a3afe5621d1",
+    "bytes": 1323004
+  }
+}

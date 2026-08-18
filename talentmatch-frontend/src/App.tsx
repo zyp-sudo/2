@@ -7,6 +7,7 @@ const InterviewManagement = lazy(() => import("./pages/InterviewManagement"));
 const DevelopmentPlans = lazy(() => import("./pages/DevelopmentPlans"));
 import { Archive, LogOut, AlertTriangle, ArrowUpRight, Bell, CalendarDays, Check, ChevronDown, FileImage, FileText, FileUp, Handshake, Plus, RefreshCw, Sparkles, UserRound, X } from "lucide-react";
 import CandidateCard, { type CardData, type ResultPanelState } from "./components/matching/CandidateCard";
+import type { ResumeEvidenceAudit, ResumeFieldEvidence } from "../resume-evidence";
 import MatchResultPanel, {
   PANEL_DEFAULT_H,
   PANEL_DEFAULT_W,
@@ -20,6 +21,7 @@ import type { AssessmentViewModel } from "./types";
 import { isLoggedIn, getSavedUser, logout, authFetch, type AuthUser } from "./auth";
 import AuthGuard from "./components/auth/AuthGuard";
 import { CandidateAvatar } from "./components/common/CandidateAvatar";
+import { evaluateRequiredSkillCoverage, roleRequirementsFor } from "../match-engine";
 
 type Job = { id:string; name:string; description?:string };
 type Assessment = AssessmentViewModel;
@@ -194,6 +196,39 @@ const normalizeJobTitle=(value?:string|null)=>{
   return next.replace(/\s*([/·｜|])\s*/g,"$1").replace(/\s{2,}/g," ");
 };
 
+/** Rank canvas cards for a job by re-scoring resume text against that job (target job may differ). */
+const rankEvaluatedCardsForJob=(
+  cards:CardData[],
+  jobId:string,
+  jobName:string,
+)=>{
+  return cards
+    .map(c=>{
+      const sameJob=c.targetJobId===jobId||normalizeJobTitle(c.targetJobTitle)===normalizeJobTitle(jobName);
+      const resume=(c.resumeText||"").trim();
+      const profile=roleRequirementsFor(jobId,jobName);
+      if(resume){
+        const coverage=evaluateRequiredSkillCoverage(profile,resume);
+        if(coverage.configurationValid){
+          return{
+            card:c,
+            score:coverage.score,
+            sameJob,
+            scoreMode:(c.result
+              ?(sameJob?"same-job-coverage":"cross-job-rescored")
+              :(sameJob?"resume-coverage":"cross-job-resume")) as const,
+          };
+        }
+      }
+      if(sameJob&&c.result){
+        return{card:c,score:c.result.score,sameJob,scoreMode:"same-job-stored" as const};
+      }
+      return{card:c,score:-1,sameJob,scoreMode:"unscorable" as const};
+    })
+    .filter(row=>row.score>=0)
+    .sort((a,b)=>b.score-a.score||a.card.name.localeCompare(b.card.name,"zh"));
+};
+
 const compactCjkResumeText=(value:string)=>{
   let next=value.trim();
   let previous="";
@@ -344,13 +379,48 @@ const recognizeResumeImage=async(file:File,onProgress:(progress:number)=>void)=>
   }
 };
 
+type ResumeParseApiResult={
+  text:string;
+  parser?:string;
+  pageCount?:number;
+  ocrApplied?:boolean;
+  ocrPages?:number[];
+  layout?:string;
+  pages?:Array<{page:number;source:"native_text"|"ocr";characters:number;confidence:number;layout:string}>;
+  quality?:{status?:"ok"|"needs_review"|"failed";score?:number;warnings?:string[]};
+};
+
+type ResumeExtractionApiResult=ReturnType<typeof inferResumeFieldsClient>&{
+  fieldEvidence?:ResumeFieldEvidence[];
+  evidenceCoverage?:ResumeEvidenceAudit["coverage"];
+};
+
+const parseResumeUpload=async(file:File,onProgress:(progress:number)=>void):Promise<ResumeParseApiResult>=>{
+  const isImage=file.type.startsWith("image/")||/\.(png|jpe?g|webp|bmp|tiff?)$/i.test(file.name);
+  onProgress(8);
+  try{
+    const form=new FormData();form.append("resume",file);
+    const response=await authFetch("/api/resumes/parse",{method:"POST",body:form});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||"简历解析失败");
+    onProgress(100);
+    return data as ResumeParseApiResult;
+  }catch(error){
+    if(!isImage)throw error;
+    const text=await recognizeResumeImage(file,onProgress);
+    if(!text)throw new Error("未能从图片中识别到文字，请上传更清晰的文件");
+    return {text,parser:"browser_tesseract_fallback",ocrApplied:true,ocrPages:[1],layout:"unknown",quality:{status:"needs_review",warnings:["server_ocr_fallback"]}};
+  }
+};
+
 const inferResumeFieldsClient=(text:string)=>{
   const compact=compactCjkResumeText(text);
   const lines=compact.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
   const surnames="李王张刘陈杨赵黄周吴徐孙马胡朱郭何罗高林郑梁谢唐许冯宋韩邓彭曹曾田萧潘袁蔡蒋余于杜叶程魏苏吕丁任卢姚钟姜崔谭陆范汪廖石金韦贾夏付方白邹孟熊秦邱江尹薛闫段雷侯龙史陶黎贺顾毛郝龚邵万钱严覃武戴莫孔沈董傅康乔文聂柳申向温樊安殷邢欧颜庄岳齐辛翟鲁褚阮童";
   const nameBlacklist=/简历|个人|电话|手机|邮箱|学校|大学|公司|岗位|职位|专业|学历|工程师|经理|主管|总监|专员|开发|前端|后端|算法|测试|运维|产品|设计|运营|技术|项目|经验|教育|工作/;
   const name=lines.map(line=>line.replace(/[^\u4e00-\u9fff]/g,"")).find(line=>/^[一-鿿]{2,4}$/.test(line)&&surnames.includes(line[0])&&!nameBlacklist.test(line))||"";
-  const desiredJobTitle=normalizeJobTitle((compact.match(/((?:资深|高级|中级|初级)?(?:前端|后端|全栈|Java|Go|Golang|Python|移动端|算法|数据|测试|运维|DevOps|产品|UI\/UX|设计|安全)(?:开发)?(?:工程师|经理|设计师|分析师|科学家|架构师))/i)||[])[1]||"");
+  const intentTitle=(compact.match(/(?:求职意向|目标岗位|应聘岗位|期望职位|目标职位)[：:\s]*([^\n]{2,30})/i)||[])[1]||"";
+  const desiredJobTitle=normalizeJobTitle((intentTitle.replace(/[，,。；;|｜].*$/,"").trim()||(compact.match(/((?:资深|高级|中级|初级)?(?:前端|后端|全栈|Java|Go|Golang|Python|移动端|算法|数据|测试|运维|DevOps|产品|UI\/UX|设计|安全)(?:开发)?(?:工程师|经理|设计师|分析师|科学家|架构师))/i)||[])[1]||""));
   const skillKeywords=["Java","Python","Go","Golang","JavaScript","TypeScript","React","Vue","Angular","Node.js","Spring Boot","Spring","FastAPI","Kubernetes","Docker","MySQL","PostgreSQL","Redis","Kafka","Elasticsearch","微服务","分布式","机器学习","深度学习","NLP","LLM","RAG","PyTorch","TensorFlow","SQL","Linux","Git","HTML","CSS","性能优化"];
   const skills=skillKeywords.filter(skill=>compact.toLowerCase().includes(skill.toLowerCase())).slice(0,8);
   const yearsMatch=compact.match(/([一二三四五六七八九十\d]+)\s*年(?:以上|左右)?\s*(?:前端|后端|开发|工作|项目|经验)/);
@@ -359,6 +429,28 @@ const inferResumeFieldsClient=(text:string)=>{
   const education=/博士/.test(compact)?"博士":/硕士|研究生/.test(compact)?"硕士":/专科|大专/.test(compact)?"专科":/高中|中专/.test(compact)?"高中及以下":"本科";
   const experience=(compact.match(/(?:项目经历|工作经历|项目经验)[：:\s]*([\s\S]{0,400}?)(?:\n\s*(?:教育背景|教育经历|自我评价|技能|$))/)||[])[1]?.trim()||"";
   return {name,skills,years:normalizedYears,education,experience,desiredJobTitle,matchedJobs:[],source:"browser-fallback"};
+};
+
+const matchJobOption=(title:string, options:Job[])=>{
+  const normalized=normalizeJobTitle(title);
+  if(!normalized)return undefined;
+  return options.find(option=>normalizeJobTitle(option.name)===normalized)
+    || options.find(option=>normalizeJobTitle(option.name).includes(normalized)||normalized.includes(normalizeJobTitle(option.name)));
+};
+
+const resolveEvaluateJob=(resumeText:string, cardJobTitle:string, options:Job[], fallback:Job)=>{
+  const matched=options.find(item=>item.name===cardJobTitle)||fallback;
+  const requestedScore=evaluateRequiredSkillCoverage(roleRequirementsFor(matched.id, matched.name), resumeText).score;
+  const inferredTitle=normalizeJobTitle(inferResumeFieldsClient(resumeText).desiredJobTitle||"");
+  const inferred=inferredTitle?matchJobOption(inferredTitle, options):undefined;
+  if(!inferred||inferred.id===matched.id){
+    return {job:matched, rematched:false, requestedScore, inferredScore:requestedScore, inferredTitle};
+  }
+  const inferredScore=evaluateRequiredSkillCoverage(roleRequirementsFor(inferred.id, inferred.name), resumeText).score;
+  if(requestedScore===0 && inferredScore>requestedScore){
+    return {job:inferred, rematched:true, requestedScore, inferredScore, inferredTitle};
+  }
+  return {job:matched, rematched:false, requestedScore, inferredScore, inferredTitle};
 };
 
 const jobs:Job[]=[
@@ -376,7 +468,7 @@ const nav:Array<{label:string;key:PageKey|"matching"}>=[
 ];
 export default function App(){
   const [jobOptions,setJobOptions]=useState(jobs);
-  const getInitialPage=():PageKey|"matching"=>{const stored=sessionStorage.getItem("talentmatch-activePage");if(stored==="competition"){sessionStorage.setItem("talentmatch-activePage","jobs");return"jobs"}if(stored==="graph"){sessionStorage.setItem("talentmatch-activePage","matching");sessionStorage.setItem("talentmatch-matchingTab","graph");return"matching"}const valid=["overview","jobs","matching","capability","unified","interviews","favorites","evolution","development"];if(stored&&valid.includes(stored)){const isProtected=stored!=="overview";if(isProtected&&!isLoggedIn()){sessionStorage.removeItem("talentmatch-activePage");return"overview"}return stored as PageKey|"matching"}return "overview";};
+  const getInitialPage=():PageKey|"matching"=>{const stored=sessionStorage.getItem("talentmatch-activePage");if(stored==="competition"){sessionStorage.setItem("talentmatch-activePage","jobs");return"jobs"}if(stored==="graph"){sessionStorage.setItem("talentmatch-activePage","matching");sessionStorage.setItem("talentmatch-matchingTab","graph");return"matching"}const valid=["overview","jobs","matching","capability","unified","interviews","favorites","evolution","development"];if(stored&&valid.includes(stored)){const isProtected=stored!=="overview"&&stored!=="evolution";if(isProtected&&!isLoggedIn()){sessionStorage.removeItem("talentmatch-activePage");return"overview"}return stored as PageKey|"matching"}return "overview";};
   const [activePage,setActivePage]=useState<PageKey|"matching">(getInitialPage);
   const [matchingTab,setMatchingTab]=useState<"match"|"graph">(()=>{const stored=sessionStorage.getItem("talentmatch-matchingTab");return stored==="graph"?"graph":"match";});
   /* ── Job management sub-section ── */
@@ -392,7 +484,8 @@ export default function App(){
   const navigateJobSection=(section:JobSection)=>{setActiveJobSection(section);setActivePage("jobs");sessionStorage.setItem("talentmatch-activePage","jobs");sessionStorage.setItem("talentmatch-job-section",section);closeJobsMenuNow()};
   /* ── Position fixed dropdown menu near the trigger button ── */
   useEffect(()=>{if(!jobsMenuOpen)return;const update=()=>{const btn=jobsMenuBtnRef.current;if(!btn)return;const menu=jobsMenuRef.current?.querySelector('.nav-dropdown__menu') as HTMLElement|null;if(!menu)return;const r=btn.getBoundingClientRect();menu.style.setProperty('--drop-top',`${r.bottom+4}px`);menu.style.setProperty('--drop-left',`${r.left+r.width/2}px`)};update();const nav=jobsMenuRef.current?.closest('nav');window.addEventListener('resize',update);window.addEventListener('scroll',update,{passive:true});nav?.addEventListener('scroll',update,{passive:true});return()=>{window.removeEventListener('resize',update);window.removeEventListener('scroll',update);nav?.removeEventListener('scroll',update)}},[jobsMenuOpen]);
-  const handleNavigate=(page:PageKey|"matching")=>{if(page==="graph"){setActivePage("matching");setMatchingTab("graph");sessionStorage.setItem("talentmatch-activePage","matching");sessionStorage.setItem("talentmatch-matchingTab","graph")}else{setActivePage(page);sessionStorage.setItem("talentmatch-activePage",page)}};
+  const handleNavigate=(page:PageKey|"matching")=>{
+    if(page==="graph"){setActivePage("matching");setMatchingTab("graph");sessionStorage.setItem("talentmatch-activePage","matching");sessionStorage.setItem("talentmatch-matchingTab","graph")}else{setActivePage(page);sessionStorage.setItem("talentmatch-activePage",page)}};
   /* ── Matching sub-menu — dropdown like jobs ── */
   type MatchingTab="match"|"graph";
   const matchingSections:{key:MatchingTab;label:string}[]=[{key:"match",label:"人岗评估"},{key:"graph",label:"人才能力图谱"}];
@@ -437,6 +530,7 @@ export default function App(){
   useEffect(()=>{if(!interviewMenuOpen)return;const update=()=>{const btn=interviewMenuBtnRef.current;if(!btn)return;const menu=interviewMenuRef.current?.querySelector('.nav-dropdown__menu') as HTMLElement|null;if(!menu)return;const r=btn.getBoundingClientRect();menu.style.setProperty('--drop-top',`${r.bottom+4}px`);menu.style.setProperty('--drop-left',`${r.left+r.width/2}px`)};update();const navEl=interviewMenuRef.current?.closest('nav');window.addEventListener('resize',update);window.addEventListener('scroll',update,{passive:true});navEl?.addEventListener('scroll',update,{passive:true});return()=>{window.removeEventListener('resize',update);window.removeEventListener('scroll',update);navEl?.removeEventListener('scroll',update)}},[interviewMenuOpen]);
   useEffect(()=>{const onKey=(e:KeyboardEvent)=>{if(e.key==="Escape"){closeMatchingMenuNow();closeJobsMenuNow();closeInterviewMenuNow()}};const onClick=(e:MouseEvent)=>{if(matchingMenuRef.current&&!matchingMenuRef.current.contains(e.target as Node))closeMatchingMenuNow();if(jobsMenuRef.current&&!jobsMenuRef.current.contains(e.target as Node))closeJobsMenuNow();if(interviewMenuRef.current&&!interviewMenuRef.current.contains(e.target as Node))closeInterviewMenuNow()};document.addEventListener("keydown",onKey);document.addEventListener("mousedown",onClick);return ()=>{document.removeEventListener("keydown",onKey);document.removeEventListener("mousedown",onClick)}},[]);
   const [job,setJob]=useState(jobs[0]); const [jobText,setJobText]=useState(jobs[0].name);const [open,setOpen]=useState(false); const [resume,setResume]=useState(""); const [fileName,setFileName]=useState("");
+  const [resumeParseAudit,setResumeParseAudit]=useState<CardData["parseAudit"]>(undefined);
   const [loading,setLoading]=useState(false); const [parsing,setParsing]=useState(false); const [ocrProgress,setOcrProgress]=useState(0); const [toast,setToast]=useState(""); const [graphCandidateName,setGraphCandidateName]=useState("");
   const [assessment,setAssessment]=useState<Assessment|null>(null); const [candidate,setCandidate]=useState<Candidate>({name:"",phone:"",email:""}); const [candidateOpen,setCandidateOpen]=useState(false);
   const [profile,setProfile]=useState({skills:"",years:"",education:"本科",fresh:"否",experience:""});
@@ -601,7 +695,8 @@ export default function App(){
   };
   const activateResultLink = useCallback((id: string) => {
     const target=candidateCards.find(item=>item.id===id);
-    if(!target?.result)return;
+    if(!target)return;
+    // Allow selecting optimal talent even before 智能评估 (no result panel yet).
     setLinkedCardId(id);
   }, [candidateCards]);
   const updateResultPanel = useCallback((id: string, patch: Partial<ResultPanelState>) => {
@@ -668,11 +763,21 @@ export default function App(){
   const fabFileRef=useRef<HTMLInputElement>(null);
   const [fabUploading,setFabUploading]=useState(false);
   const [fabProgress,setFabProgress]=useState(0);
+  const fabLiveRef=useRef(false);
+  const fabDoneRef=useRef(false);
+  const fabStartedAtRef=useRef(0);
+  const fabDisplayRef=useRef(0);
+  const fabRafRef=useRef(0);
+  const fabHoldAtRef=useRef(0);
+  useEffect(()=>()=>{
+    fabLiveRef.current=false;
+    if(fabRafRef.current) cancelAnimationFrame(fabRafRef.current);
+  },[]);
   const [existingCandidates,setExistingCandidates]=useState<ExistingCandidate[]>([]);
   const [existingCandidateId,setExistingCandidateId]=useState("");
   const [libraryAvatarUploading,setLibraryAvatarUploading]=useState(false);
   const libraryCandidates=useMemo(
-    ()=>existingCandidates.filter(item=>String(item.stage||"").includes("归档")),
+    ()=>existingCandidates.filter(item=>Boolean(item.id)),
     [existingCandidates]
   );
   const selectedExistingCandidate=libraryCandidates.find(item=>item.id===existingCandidateId)||existingCandidates.find(item=>item.id===existingCandidateId);
@@ -728,6 +833,10 @@ export default function App(){
       .then(r=>r.json())
       .then(data=>{
         const rows=Array.isArray(data.candidates)?data.candidates:[];
+        // #region agent log
+        const archived=rows.filter((item:ExistingCandidate)=>String(item.stage||"").includes("归档"));
+        fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"post-fix",hypothesisId:"H1",location:"App.tsx:loadExisting",message:"library candidates filter",data:{total:rows.length,archived:archived.length,visible:rows.filter((item:ExistingCandidate)=>Boolean(item.id)).length,stages:rows.map((item:ExistingCandidate)=>({name:item.name,stage:item.stage||""}))},timestamp:Date.now()})}).catch(()=>{});
+        // #endregion
         setExistingCandidates(rows);
         const requestedId=sessionStorage.getItem("talentmatch-matching-candidate-id")||"";
         if(requestedId&&rows.some((item:ExistingCandidate)=>item.id===requestedId)){
@@ -843,21 +952,16 @@ export default function App(){
   const notify=(message:string)=>{setToast(message);window.setTimeout(()=>setToast(""),3000)};
   const selectJob=(next:Job)=>{setJob(next);setJobText(next.name);setAssessment(null);setOpen(false)};
   const chooseFile=async(file?:File)=>{if(!file)return;setFileName(file.name);setParsing(true);setOcrProgress(0);try{
-    let text="";
-    if(file.type.startsWith("image/")||/\.(png|jpe?g|webp|bmp)$/i.test(file.name)){
-      text=await recognizeResumeImage(file,setOcrProgress);
-      if(!text)throw new Error("未能从图片中识别到文字，请上传清晰的简历图片");
-    }else{
-      const form=new FormData();form.append("resume",file);const response=await authFetch("/api/resumes/parse",{method:"POST",body:form});const data=await response.json();if(!response.ok)throw new Error(data.error||"简历解析失败");text=data.text;
-    }
-    setResume(text);setAssessment(null);notify(`已识别 ${file.name}，共 ${text.length} 字`);
-  }catch(error){setFileName("");notify(error instanceof Error?error.message:"简历识别失败")}finally{setParsing(false);setOcrProgress(0)}};
+    const parsed=await parseResumeUpload(file,setOcrProgress);const text=parsed.text;
+    setResumeParseAudit({parser:parsed.parser||"unknown",pageCount:parsed.pageCount||parsed.pages?.length||1,ocrApplied:Boolean(parsed.ocrApplied),ocrPages:parsed.ocrPages||[],layout:parsed.layout||"unknown",qualityStatus:parsed.quality?.status||"needs_review",qualityScore:parsed.quality?.score,warnings:parsed.quality?.warnings||[]});
+    setResume(text);setAssessment(null);notify(parsed.quality?.status==="needs_review"?`已识别 ${file.name}，共 ${text.length} 字；部分内容建议人工复核`:`已识别 ${file.name}，共 ${text.length} 字`);
+  }catch(error){setFileName("");setResumeParseAudit(undefined);notify(error instanceof Error?error.message:"简历识别失败")}finally{setParsing(false);setOcrProgress(0)}};
   const evaluate=async()=>{if(resume.trim().length<30){notify("请先上传简历、选择模板或输入完整候选人经历");return}setLoading(true);try{
-    if(!jobText.trim()){notify("请选择或输入目标岗位");setLoading(false);return}const response=await authFetch("/api/evaluate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jobId:job.id,jobTitle:jobText.trim(),resumeText:resume,candidateName:candidate.name.trim()||"匿名候选人"})});const data=await response.json();if(!response.ok)throw new Error(data.error||"智能评估失败");
-    setAssessment({score:data.score,level:data.matchLevel,industry:data.experienceMatch.relevance,title:data.experienceMatch.alignment,gaps:data.skillGaps,strengths:data.highlights,radar:[data.radar.technical,data.radar.experience,data.radar.collaboration,data.radar.education,data.radar.softSkills]});notify("智能评估已完成，结果已保存");
+    if(!jobText.trim()){notify("请选择或输入目标岗位");setLoading(false);return}const response=await authFetch("/api/evaluate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jobId:job.id,jobTitle:jobText.trim(),resumeText:resume,candidateName:candidate.name.trim()||"匿名候选人",resumeParse:fileName?resumeParseAudit:undefined})});const data=await response.json();if(!response.ok)throw new Error(data.error||"智能评估失败");
+    setAssessment({score:data.score,level:data.matchLevel,industry:data.experienceMatch.relevance,title:data.experienceMatch.alignment,gaps:data.skillGaps,strengths:data.highlights,radar:[data.radar.technical,data.radar.experience,data.radar.collaboration,data.radar.education,data.radar.softSkills],recommendation:data.recommendation,scoreSource:data.scoreSource,scoreLocked:data.scoreLocked,matching:data.matching});notify("规则评估已完成，结果已保存");
   }catch(error){notify(error instanceof Error?error.message:"智能评估失败")}finally{setLoading(false)}};
   const hasCandidateInput=Boolean(candidate.name||candidate.phone||candidate.email||resume||fileName||profile.skills||profile.years||profile.experience);
-  const clearCandidateInput=()=>{setCandidate({name:"",phone:"",email:""});setProfile({skills:"",years:"",education:"本科",fresh:"否",experience:""});setResume("");setFileName("");setAssessment(null);notify("已清空候选人信息")};
+  const clearCandidateInput=()=>{setCandidate({name:"",phone:"",email:""});setProfile({skills:"",years:"",education:"本科",fresh:"否",experience:""});setResume("");setFileName("");setResumeParseAudit(undefined);setAssessment(null);notify("已清空候选人信息")};
   /* ── Canvas helpers ── */
   const addCandidateCard=useCallback(()=>{
     setCardCounter(c=>c+1);
@@ -878,12 +982,30 @@ export default function App(){
     const existing=existingCandidates.find(item=>item.id===targetId);
     if(!existing){notify("请先选择已有候选人");return}
     if(candidateCards.some(card=>card.sourceCandidateId===existing.id)){
-      notify(`${existing.name||"该候选人"}已在画布中`);
+      const rawResume=existing.profileText||"";
+      const inferred=inferResumeFieldsClient(rawResume||"");
+      const inferredJobTitle=normalizeJobTitle(inferred.desiredJobTitle||"");
+      const inferredJobOption=inferredJobTitle?matchJobOption(inferredJobTitle, jobOptions):undefined;
+      const cardJob=inferredJobOption||job;
+      setCandidateCards(prev=>prev.map(card=>card.sourceCandidateId===existing.id
+        ?{...card,targetJobId:cardJob.id,targetJobTitle:cardJob.name}
+        :card));
+      // #region agent log
+      fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"post-fix",hypothesisId:"O6",location:"App.tsx:addExistingCandidateCard",message:"duplicate card job refreshed",data:{name:existing.name||"",inferredJobTitle,chosenJobId:cardJob.id,chosenJobTitle:cardJob.name},timestamp:Date.now()})}).catch(()=>{});
+      // #endregion
+      notify(`${existing.name||"该候选人"}已在画布中，已按简历意向更新目标岗位`);
       return;
     }
     const skills=(existing.skills||[]).join("，");
     const years=existing.experienceYears?String(existing.experienceYears):"";
     const rawResume=existing.profileText||"";
+    const inferred=inferResumeFieldsClient(rawResume||"");
+    const inferredJobTitle=normalizeJobTitle(inferred.desiredJobTitle||"");
+    const inferredJobOption=inferredJobTitle?matchJobOption(inferredJobTitle, jobOptions):undefined;
+    const cardJob=inferredJobOption||job;
+    // #region agent log
+    fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"eval-debug",hypothesisId:"O6",location:"App.tsx:addExistingCandidateCard",message:"candidate target job inferred",data:{name:existing.name||"",currentJobId:job.id,currentJobTitle:job.name,inferredJobTitle,inferredJobId:inferredJobOption?.id||"",chosenJobId:cardJob.id,chosenJobTitle:cardJob.name},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
     setCardCounter(c=>c+1);
     setCandidateCards(prev=>{
       const pos=findFreeCardPosition(prev,workspaceSize.width/workspaceZoom,workspaceSize.height/workspaceZoom);
@@ -898,8 +1020,8 @@ export default function App(){
         experience:"",
         rawResumeText:rawResume,
         resumeText:organizeResumeText({name:existing.name,skills,years,education:existing.education,experience:""},rawResume),
-        targetJobId:job.id,
-        targetJobTitle:job.name,
+        targetJobId:cardJob.id,
+        targetJobTitle:cardJob.name,
         x:pos.x,y:pos.y,
         result:null,evaluating:false,
       }];
@@ -907,7 +1029,7 @@ export default function App(){
     setExistingCandidateId("");
     setLibraryOpen(false);
     notify(`已添加已有候选人：${existing.name||"匿名候选人"}`);
-  },[candidateCards,existingCandidateId,existingCandidates,job,workspaceSize.height,workspaceSize.width,workspaceZoom]);
+  },[candidateCards,existingCandidateId,existingCandidates,job,jobOptions,workspaceSize.height,workspaceSize.width,workspaceZoom]);
   const updateCard=useCallback((id:string,patch:Partial<CardData>)=>{
     setCandidateCards(prev=>prev.map(c=>c.id===id?{...c,...patch}:c));
   },[]);
@@ -922,52 +1044,75 @@ export default function App(){
   const archiveCard=useCallback(async(id:string)=>{
     const card=candidateCards.find(item=>item.id===id);
     if(!card)return;
+    // #region agent log
+    fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"post-fix",hypothesisId:"H2",location:"App.tsx:archiveCard",message:"archive start",data:{name:card.name,sourceCandidateId:card.sourceCandidateId||"",hasResult:Boolean(card.result),score:card.result?.score??null},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
     try{
-      if(card.sourceCandidateId){
-        const response=await authFetch(`/api/hr/candidates/${card.sourceCandidateId}`,{
-          method:"PATCH",
-          headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({
-            stage:"已归档",
-            name:card.name||"匿名候选人",
-            education:card.education||"未填写",
-            experienceYears:Number(card.years)||0,
-            skills:card.skills,
-            profileText:card.resumeText||card.rawResumeText||"",
-            avatar:card.avatar||"",
-          }),
-        });
-        const data=await response.json();
-        if(!response.ok)throw new Error(data.error||"归档失败");
-        setExistingCandidates(rows=>rows.map(item=>item.id===data.id?{...item,...data,stage:"已归档"}:item));
-      }else{
-        const response=await authFetch("/api/hr/candidates",{
-          method:"POST",
-          headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({
-            name:card.name||"匿名候选人",
-            stage:"已归档",
-            education:card.education||"未填写",
-            experienceYears:Number(card.years)||0,
-            skills:card.skills,
-            profileText:card.resumeText||card.rawResumeText||"",
-            avatar:card.avatar||"",
-          }),
-        });
-        const data=await response.json();
-        if(!response.ok)throw new Error(data.error||"归档失败");
-        updateCard(id,{sourceCandidateId:data.id});
-        setExistingCandidates(rows=>[{...data,stage:"已归档"},...rows.filter(item=>item.id!==data.id)]);
+      const cardJobTitle=card.targetJobTitle?.trim()||job.name;
+      const matchedPreset=jobOptions.find(item=>item.name===cardJobTitle)||jobOptions.find(item=>item.id===card.targetJobId);
+      const jobId=matchedPreset?.id||card.targetJobId||"custom";
+      const jobTitle=matchedPreset?.name||cardJobTitle;
+      let candidateId=card.sourceCandidateId||"";
+      let assessmentPayload:Record<string,unknown>|undefined;
+      if(card.result){
+        assessmentPayload={
+          score:card.result.score,
+          matchLevel:card.result.level,
+          radar:{
+            technical:card.result.radar?.[0],
+            experience:card.result.radar?.[1],
+            collaboration:card.result.radar?.[2],
+            education:card.result.radar?.[3],
+            softSkills:card.result.radar?.[4],
+          },
+          experienceMatch:{relevance:card.result.industry,alignment:card.result.title},
+          skillGaps:card.result.gaps,
+          highlights:card.result.strengths,
+          recommendation:card.result.recommendation,
+          matching:card.result.matching,
+          scoreSource:card.result.scoreSource,
+          scoreLocked:card.result.scoreLocked,
+        };
       }
+      // #region agent log
+      fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"post-fix",hypothesisId:"H6",location:"App.tsx:archiveCard",message:"archive skip evaluate",data:{name:card.name,candidateId,hasResult:Boolean(card.result),skipEvaluate:true},timestamp:Date.now()})}).catch(()=>{});
+      // #endregion
+      const response=await authFetch("/api/hr/candidates/archive",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({
+          candidateId:candidateId||undefined,
+          name:card.name||"匿名候选人",
+          education:card.education||"未填写",
+          experienceYears:Number(card.years)||0,
+          skills:card.skills,
+          profileText:card.resumeText||card.rawResumeText||"",
+          avatar:card.avatar||"",
+          jobId,
+          jobTitle,
+          assessment:assessmentPayload,
+        }),
+      });
+      const data=await response.json().catch(()=>({}));
+      // #region agent log
+      fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"post-fix",hypothesisId:"H7",location:"App.tsx:archiveCard",message:"archive response",data:{ok:response.ok,status:response.status,error:data.error||"",candidateId:data.id||"",assessmentId:data.assessment?.id||""},timestamp:Date.now()})}).catch(()=>{});
+      // #endregion
+      if(!response.ok)throw new Error(data.error||"归档失败");
+      // #region agent log
+      fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"post-fix",hypothesisId:"H2",location:"App.tsx:archiveCard",message:"archive done",data:{candidateId:data.id||"",assessmentId:data.assessment?.id||"",name:data.name||card.name},timestamp:Date.now()})}).catch(()=>{});
+      // #endregion
+      setExistingCandidates(rows=>[{...data,stage:"已归档"},...rows.filter(item=>item.id!==data.id)]);
       notify(`「${card.name||"匿名候选人"}」已归档到人才库`);
-      // Remove canvas card + linked assessment panel after archive
       setCandidateCards(prev=>prev.filter(c=>c.id!==id));
       setLinkedCardId(prev=>prev===id?null:prev);
       setLibraryOpen(true);
     }catch(error){
+      // #region agent log
+      fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"post-fix",hypothesisId:"H7",location:"App.tsx:archiveCard",message:"archive catch",data:{error:error instanceof Error?error.message:String(error)},timestamp:Date.now()})}).catch(()=>{});
+      // #endregion
       notify(error instanceof Error?error.message:"归档失败");
     }
-  },[candidateCards,updateCard]);
+  },[candidateCards,job,jobOptions]);
   const autoFillJob=useCallback(async(title:string)=>{
     try {
       const resp = await fetch("/api/jobs/auto-fill", {
@@ -982,19 +1127,65 @@ export default function App(){
       return { id: data.jobId || "_custom", name: data.title };
     } catch { return null; }
   },[jobOptions]);
+  const organizeCard=useCallback(async(id:string)=>{
+    const card=candidateCards.find(item=>item.id===id);
+    if(!card)return;
+    const source=(card.rawResumeText||card.resumeText||"").trim();
+    if(source.length<20){notify("请先填写简历内容（至少20字）");return}
+    // #region agent log
+    fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"eval-debug",hypothesisId:"O1",location:"App.tsx:organizeCard",message:"organize start",data:{name:card.name,sourceLen:source.length},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
+    try{
+      const response=await authFetch("/api/resumes/extract",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({resumeText:source})});
+      const data=await response.json().catch(()=>({}));
+      // #region agent log
+      fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"eval-debug",hypothesisId:"O1",location:"App.tsx:organizeCard",message:"organize response",data:{ok:response.ok,status:response.status,source:data.source||"",name:data.name||"",error:data.error||data.detail||""},timestamp:Date.now()})}).catch(()=>{});
+      // #endregion
+      if(!response.ok)throw new Error(data.error||data.detail||"整理失败");
+      const skills=Array.isArray(data.skills)?data.skills.join("，"):String(data.skills||card.skills||"");
+      const years=String(data.years||card.years||"");
+      const education=String(data.education||card.education||"");
+      const experience=String(data.experience||card.experience||"");
+      const name=String(data.name||card.name||"");
+      const organized=organizeResumeText({name,skills,years,education,experience},source);
+      updateCard(id,{
+        name,
+        skills,
+        years,
+        education,
+        experience,
+        resumeText:organized,
+        rawResumeText:source,
+        fieldEvidence:data.fieldEvidence,
+        evidenceCoverage:data.coverage,
+      });
+      notify(`「${name||"候选人"}」评估内容已整理`);
+    }catch(error){
+      notify(error instanceof Error?error.message:"整理失败");
+    }
+  },[candidateCards,notify,updateCard]);
   const evaluateCard=useCallback(async(id:string)=>{
     const card=candidateCards.find(c=>c.id===id);
     if(!card||card.resumeText.length<30){notify("请先填写候选人简历内容（至少30字）");return}
     const cardJobTitle = card.targetJobTitle?.trim();
     if(!cardJobTitle){notify("请先在卡片中选择或输入目标岗位");return}
-    const matchedPreset = jobOptions.find(j => j.name === cardJobTitle);
-    const jobId = matchedPreset?.id || "custom";
-    const jobTitle = matchedPreset?.name || cardJobTitle;
-    updateCard(id,{evaluating:true});
+    const resolved=resolveEvaluateJob(card.resumeText||card.rawResumeText||"", cardJobTitle, jobOptions, job);
+    const jobId = resolved.job.id || "custom";
+    const jobTitle = resolved.job.name || cardJobTitle;
+    updateCard(id,{evaluating:true,targetJobId:jobId,targetJobTitle:jobTitle});
+    // #region agent log
+    fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"post-fix",hypothesisId:"O2",location:"App.tsx:evaluateCard",message:"evaluate start",data:{name:card.name,resumeLen:card.resumeText.length,requestedJobTitle:cardJobTitle,jobId,jobTitle,rematched:resolved.rematched,requestedScore:resolved.requestedScore,inferredScore:resolved.inferredScore,inferredTitle:resolved.inferredTitle,candidateId:card.sourceCandidateId||""},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
     try{
-      const response=await authFetch("/api/evaluate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jobId,jobTitle,resumeText:card.resumeText,candidateName:card.name.trim()||"匿名候选人"})});
-      const data=await response.json();
+      const response=await authFetch("/api/evaluate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jobId,jobTitle,resumeText:card.resumeText,candidateName:card.name.trim()||"匿名候选人",resumeParse:card.parseAudit,candidateId:card.sourceCandidateId||undefined})});
+      const data=await response.json().catch(()=>({}));
+      // #region agent log
+      fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"eval-debug",hypothesisId:"O3",location:"App.tsx:evaluateCard",message:"evaluate response",data:{ok:response.ok,status:response.status,error:data.error||"",score:data.score??null,hasExperienceMatch:Boolean(data.experienceMatch),name:card.name},timestamp:Date.now()})}).catch(()=>{});
+      // #endregion
       if(!response.ok)throw new Error(data.error||"智能评估失败");
+      // #region agent log
+      fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"post-fix",hypothesisId:"H3",location:"App.tsx:evaluateCard",message:"evaluate response ids",data:{sentCandidateId:card.sourceCandidateId||"",returnedCandidateId:data.candidateId||"",assessmentId:data.id||"",name:card.name},timestamp:Date.now()})}).catch(()=>{});
+      // #endregion
       const result:Assessment={
         score:data.score,
         level:data.matchLevel,
@@ -1003,6 +1194,10 @@ export default function App(){
         gaps:data.skillGaps,
         strengths:data.highlights,
         radar:[data.radar.technical,data.radar.experience,data.radar.collaboration,data.radar.education,data.radar.softSkills],
+        recommendation:data.recommendation,
+        scoreSource:data.scoreSource,
+        scoreLocked:data.scoreLocked,
+        matching:data.matching,
       };
       setCandidateCards(prev=>{
         const current=prev.find(item=>item.id===id);
@@ -1015,37 +1210,73 @@ export default function App(){
             workspaceSize.width/Math.max(workspaceZoom,0.1),
             workspaceSize.height/Math.max(workspaceZoom,0.1),
           );
-        return prev.map(item=>item.id===id?{...item,evaluating:false,result,resultPanel:panel}:item);
+        return prev.map(item=>item.id===id?{...item,evaluating:false,result,resultPanel:panel,sourceCandidateId:data.candidateId||item.sourceCandidateId,targetJobId:data.jobId||item.targetJobId,targetJobTitle:data.jobTitle||item.targetJobTitle}:item);
       });
       setLinkedCardId(id);
       notify(`${card.name||"匿名候选人"} 评估完成`);
+      // When the graph page is already open, force it to re-fetch metrics.
+      try{
+        window.dispatchEvent(new CustomEvent("talentmatch:graph-update",{
+          detail:{candidateId:data.candidateId||card.sourceCandidateId||"",candidateName:card.name||""}
+        }));
+        // #region agent log
+        fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"post-fix",hypothesisId:"G0",location:"App.tsx:evaluateCard graph-update dispatch",message:"dispatch talentmatch:graph-update",data:{candidateId:data.candidateId||card.sourceCandidateId||"",candidateName:card.name||""},timestamp:Date.now()})}).catch(()=>{});
+        // #endregion
+      }catch{}
     }catch(error){
+      // #region agent log
+      fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"eval-debug",hypothesisId:"O5",location:"App.tsx:evaluateCard",message:"evaluate catch",data:{error:error instanceof Error?error.message:String(error),name:card.name},timestamp:Date.now()})}).catch(()=>{});
+      // #endregion
       updateCard(id,{evaluating:false});
       notify(error instanceof Error?error.message:"智能评估失败");
     }
-  },[candidateCards,jobOptions,updateCard,notify,workspaceSize.height,workspaceSize.width,workspaceZoom]);
+  },[candidateCards,job,jobOptions,updateCard,notify,workspaceSize.height,workspaceSize.width,workspaceZoom]);
   /* ── FAB: one-click resume upload → auto-extract → pre-fill card ── */
   const handleFabUpload=async(file?:File)=>{
     if(!file||fabUploading)return;
-    setFabUploading(true);setFabProgress(0);
-    try{
-      let text="";
-      if(file.type.startsWith("image/")||/\.(png|jpe?g|webp|bmp)$/i.test(file.name)){
-        text=await recognizeResumeImage(file,progress=>setFabProgress(Math.round(progress*.55)));
-        if(!text)throw new Error("未能从图片识别文字，请上传清晰简历图片或PDF/DOCX文件");
-      }else{
-        setFabProgress(10);
-        const form=new FormData();form.append("resume",file);
-        const response=await authFetch("/api/resumes/parse",{method:"POST",body:form});
-        const data=await response.json();
-        if(!response.ok)throw new Error(data.error||"简历解析失败");
-        text=data.text;
-        setFabProgress(50);
+    if(fabRafRef.current) cancelAnimationFrame(fabRafRef.current);
+    setFabUploading(true);setFabProgress(1);
+    fabLiveRef.current=true;
+    fabDoneRef.current=false;
+    fabDisplayRef.current=1;
+    fabHoldAtRef.current=0;
+    fabStartedAtRef.current=performance.now();
+    const tickFab=(now:number)=>{
+      if(fabDoneRef.current){
+        const next=Math.min(100,fabDisplayRef.current+Math.max(3,(100-fabDisplayRef.current)*0.32));
+        fabDisplayRef.current=next;
+        const rounded=Math.round(next);
+        setFabProgress(rounded);
+        if(next<100){
+          fabRafRef.current=requestAnimationFrame(tickFab);
+        }else{
+          if(!fabHoldAtRef.current) fabHoldAtRef.current=now;
+          setFabProgress(100);
+          if(now-fabHoldAtRef.current<360){
+            fabRafRef.current=requestAnimationFrame(tickFab);
+            return;
+          }
+          fabLiveRef.current=false;
+          setFabUploading(false);
+          setFabProgress(0);
+        }
+        return;
       }
+      if(!fabLiveRef.current)return;
+      const elapsed=(now-fabStartedAtRef.current)/1000;
+      const value=Math.max(1,99*(1-Math.exp(-elapsed/2.8)));
+      fabDisplayRef.current=value;
+      setFabProgress(Math.round(value));
+      fabRafRef.current=requestAnimationFrame(tickFab);
+    };
+    fabRafRef.current=requestAnimationFrame(tickFab);
+    try{
+      const parsed=await parseResumeUpload(file,()=>{});
+      const text=parsed.text;
+      if(parsed.quality?.status==="needs_review")notify("简历已识别，但部分 OCR 内容建议人工复核");
       if(text.length<20)throw new Error("解析出的文本内容过短，请确认简历文件内容完整");
-      setFabProgress(60);
       // Extract structured fields via AI
-      let extracted:ReturnType<typeof inferResumeFieldsClient>;
+      let extracted:ResumeExtractionApiResult;
       try{
         const extractResponse=await authFetch("/api/resumes/extract",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({resumeText:text}),signal:AbortSignal.timeout(15000)});
         const data=await extractResponse.json();
@@ -1060,7 +1291,6 @@ export default function App(){
       }catch{
         extracted=inferResumeFieldsClient(text);
       }
-      setFabProgress(90);
       // Auto-create candidate card
       const skillsText=Array.isArray(extracted.skills)?extracted.skills.join("，"):String(extracted.skills||"");
       const matchedJobs:Array<{jobId:string;jobTitle?:string;score:number}> = extracted.matchedJobs||[];
@@ -1101,7 +1331,7 @@ export default function App(){
       const extractedName=extracted.name||"";
       const extractedSkills=skillsText;
       const extractedYears=String(extracted.years||"");
-      const extractedEdu=extracted.education||"本科";
+      const extractedEdu=extracted.education||"";
       const extractedExp=extracted.experience||"";
       const organizedText=organizeResumeText({
         name:extractedName,
@@ -1122,6 +1352,18 @@ export default function App(){
           experience:extractedExp,
           rawResumeText:text,
           resumeText:organizedText,
+          fieldEvidence:extracted.fieldEvidence,
+          evidenceCoverage:extracted.evidenceCoverage,
+          parseAudit:{
+            parser:parsed.parser||"unknown",
+            pageCount:parsed.pageCount||parsed.pages?.length||1,
+            ocrApplied:Boolean(parsed.ocrApplied),
+            ocrPages:parsed.ocrPages||[],
+            layout:parsed.layout||"unknown",
+            qualityStatus:parsed.quality?.status||"needs_review",
+            qualityScore:parsed.quality?.score,
+            warnings:parsed.quality?.warnings||[],
+          },
           targetJobId:autoJobId,
           targetJobTitle:autoJobTitle,
           x:pos.x,y:pos.y,
@@ -1130,7 +1372,7 @@ export default function App(){
         return [...prev,newCard];
       });
       setCardCounter(c=>c+1);
-      setFabProgress(100);
+      fabDoneRef.current=true;
       const nameSuffix=extractedName?`「${extractedName}」`:"";
       const skillsCount=Array.isArray(extracted.skills)?extracted.skills.length:0;
       if (autoJobTitle) {
@@ -1139,10 +1381,12 @@ export default function App(){
         notify(`已识别${nameSuffix}的简历${skillsCount?`，提取 ${skillsCount} 项技能`:"并自动填充"}，请手动选择岗位`);
       }
     }catch(error){
-      notify(error instanceof Error?error.message:"简历上传处理失败，请重试");
-    }finally{
+      fabLiveRef.current=false;
+      fabDoneRef.current=false;
+      if(fabRafRef.current) cancelAnimationFrame(fabRafRef.current);
       setFabUploading(false);
-      window.setTimeout(()=>setFabProgress(0),600);
+      setFabProgress(0);
+      notify(error instanceof Error?error.message:"简历上传处理失败，请重试");
     }
   };
   const linkedCard=candidateCards.find(c=>c.id===linkedCardId);
@@ -1150,17 +1394,13 @@ export default function App(){
     ()=>candidateCards.filter(card=>Boolean(card.result&&card.resultPanel)),
     [candidateCards],
   );
-  /* ── Best-match: for the selected job under「最优人才选择」── */
+  /* ── Best-match: canvas cards with resume, re-scored for selected job (any target job) ── */
   const bestMatchCardId=useMemo(()=>{
     if(!optimalJobId)return null;
     const selected=jobOptions.find(option=>option.id===optimalJobId);
-    const evaluated=candidateCards.filter(c=>{
-      if(!c.result)return false;
-      if(c.targetJobId===optimalJobId)return true;
-      return selected?normalizeJobTitle(c.targetJobTitle)===normalizeJobTitle(selected.name):false;
-    });
-    if(!evaluated.length)return null;
-    return evaluated.reduce((a,b)=>(a.result!.score>b.result!.score)?a:b).id;
+    if(!selected)return null;
+    const ranked=rankEvaluatedCardsForJob(candidateCards,optimalJobId,selected.name);
+    return ranked[0]?.card.id ?? null;
   },[candidateCards,jobOptions,optimalJobId]);
   useEffect(()=>{
     if(!linkedCardId||!linkedCard?.result||!linkedCard.resultPanel){
@@ -1218,7 +1458,7 @@ export default function App(){
     <header className="app-header" onFocusCapture={()=>setHeaderHidden(false)}>
       <div className="brand"><div className="brand-logo"><div className="brand-logo__icon"><svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="30" r="15" fill="#1E3A8A"/><path d="M20 80C20 80 35 60 50 60C65 60 80 80 80 80" stroke="#1E3A8A" strokeWidth="12" strokeLinecap="round"/><path d="M50 60V90" stroke="#1E3A8A" strokeWidth="12" strokeLinecap="round"/></svg></div><div className="brand-logo__text"><strong>TalentMatch</strong><span>智能人才评估系统</span></div></div></div>
       <div className={`app-header__chrome${headerHidden?" is-hidden":""}`}>
-      <nav>{nav.map(item=>{if(item.key==="jobs")return <div key="jobs" className="nav-dropdown" ref={jobsMenuRef} onMouseEnter={openJobsMenu} onMouseLeave={scheduleCloseJobsMenu} onFocusCapture={openJobsMenu}><button ref={jobsMenuBtnRef} className={isJobActive?"active":""} aria-haspopup="menu" aria-expanded={jobsMenuOpen} onClick={openJobsMenu}>{item.label}<ChevronDown size={13} className="nav-dropdown__chevron"/></button>{jobsMenuOpen&&<div className="nav-dropdown__menu" role="menu" onMouseEnter={openJobsMenu} onMouseLeave={scheduleCloseJobsMenu}>{jobSections.map(s=><button key={s.key} role="menuitem" className={activeJobSection===s.key?"nav-dropdown__menuitem--active":""} onClick={()=>navigateJobSection(s.key)} aria-label={s.label}>{s.label}{activeJobSection===s.key&&<Check size={13} className="nav-dropdown__check"/>}</button>)}</div>}</div>;if(item.key==="matching")return <div key="matching" className="nav-dropdown" ref={matchingMenuRef} onMouseEnter={openMatchingMenu} onMouseLeave={scheduleCloseMatchingMenu} onFocusCapture={openMatchingMenu}><button ref={matchingMenuBtnRef} className={isMatchingActive?"active":""} aria-haspopup="menu" aria-expanded={matchingMenuOpen} onClick={openMatchingMenu}>{item.label}<ChevronDown size={13} className="nav-dropdown__chevron"/></button>{matchingMenuOpen&&<div className="nav-dropdown__menu" role="menu" onMouseEnter={openMatchingMenu} onMouseLeave={scheduleCloseMatchingMenu}>{matchingSections.map(s=><button key={s.key} role="menuitem" className={matchingTab===s.key?"nav-dropdown__menuitem--active":""} onClick={()=>navigateMatchingTab(s.key)} aria-label={s.label}>{s.label}{matchingTab===s.key&&<Check size={13} className="nav-dropdown__check"/>}</button>)}</div>}</div>;if(item.key==="interviews")return <div key="interviews" className="nav-dropdown" ref={interviewMenuRef} onMouseEnter={openInterviewMenu} onMouseLeave={scheduleCloseInterviewMenu} onFocusCapture={openInterviewMenu}><button ref={interviewMenuBtnRef} className={isInterviewActive?"active":""} aria-haspopup="menu" aria-expanded={interviewMenuOpen} onClick={openInterviewMenu}>{item.label}<ChevronDown size={13} className="nav-dropdown__chevron"/></button>{interviewMenuOpen&&<div className="nav-dropdown__menu" role="menu" onMouseEnter={openInterviewMenu} onMouseLeave={scheduleCloseInterviewMenu}>{interviewSections.map(s=><button key={s.key} role="menuitem" className={interviewBranch===s.key?"nav-dropdown__menuitem--active":""} onClick={()=>{if(!authUser){loginRedirectTargetRef.current="interviews";setLoginRedirectTarget("interviews");setLoginModalOpen(true);notify("请先登录后查看");closeInterviewMenuNow();return}navigateInterviewBranch(s.key)}} aria-label={s.label}>{s.label}{interviewBranch===s.key&&isInterviewActive&&<Check size={13} className="nav-dropdown__check"/>}</button>)}</div>}</div>;return <button className={activePage===item.key?"active":""} key={item.key} onClick={()=>{if(!authUser&&item.key!=="overview"){loginRedirectTargetRef.current=item.key;setLoginRedirectTarget(item.key);setLoginModalOpen(true);notify("请先登录后查看")}else{handleNavigate(item.key)}}}>{item.label}</button>})}</nav>
+      <nav>{nav.map(item=>{if(item.key==="jobs")return <div key="jobs" className="nav-dropdown" ref={jobsMenuRef} onMouseEnter={openJobsMenu} onMouseLeave={scheduleCloseJobsMenu} onFocusCapture={openJobsMenu}><button ref={jobsMenuBtnRef} className={isJobActive?"active":""} aria-haspopup="menu" aria-expanded={jobsMenuOpen} onClick={openJobsMenu}>{item.label}<ChevronDown size={13} className="nav-dropdown__chevron"/></button>{jobsMenuOpen&&<div className="nav-dropdown__menu" role="menu" onMouseEnter={openJobsMenu} onMouseLeave={scheduleCloseJobsMenu}>{jobSections.map(s=><button key={s.key} role="menuitem" className={activeJobSection===s.key?"nav-dropdown__menuitem--active":""} onClick={()=>navigateJobSection(s.key)} aria-label={s.label}>{s.label}{activeJobSection===s.key&&<Check size={13} className="nav-dropdown__check"/>}</button>)}</div>}</div>;if(item.key==="matching")return <div key="matching" className="nav-dropdown" ref={matchingMenuRef} onMouseEnter={openMatchingMenu} onMouseLeave={scheduleCloseMatchingMenu} onFocusCapture={openMatchingMenu}><button ref={matchingMenuBtnRef} className={isMatchingActive?"active":""} aria-haspopup="menu" aria-expanded={matchingMenuOpen} onClick={openMatchingMenu}>{item.label}<ChevronDown size={13} className="nav-dropdown__chevron"/></button>{matchingMenuOpen&&<div className="nav-dropdown__menu" role="menu" onMouseEnter={openMatchingMenu} onMouseLeave={scheduleCloseMatchingMenu}>{matchingSections.map(s=><button key={s.key} role="menuitem" className={matchingTab===s.key?"nav-dropdown__menuitem--active":""} onClick={()=>navigateMatchingTab(s.key)} aria-label={s.label}>{s.label}{matchingTab===s.key&&<Check size={13} className="nav-dropdown__check"/>}</button>)}</div>}</div>;if(item.key==="interviews")return <div key="interviews" className="nav-dropdown" ref={interviewMenuRef} onMouseEnter={openInterviewMenu} onMouseLeave={scheduleCloseInterviewMenu} onFocusCapture={openInterviewMenu}><button ref={interviewMenuBtnRef} className={isInterviewActive?"active":""} aria-haspopup="menu" aria-expanded={interviewMenuOpen} onClick={openInterviewMenu}>{item.label}<ChevronDown size={13} className="nav-dropdown__chevron"/></button>{interviewMenuOpen&&<div className="nav-dropdown__menu" role="menu" onMouseEnter={openInterviewMenu} onMouseLeave={scheduleCloseInterviewMenu}>{interviewSections.map(s=><button key={s.key} role="menuitem" className={interviewBranch===s.key?"nav-dropdown__menuitem--active":""} onClick={()=>{if(!authUser){loginRedirectTargetRef.current="interviews";setLoginRedirectTarget("interviews");setLoginModalOpen(true);notify("请先登录后查看");closeInterviewMenuNow();return}navigateInterviewBranch(s.key)}} aria-label={s.label}>{s.label}{interviewBranch===s.key&&isInterviewActive&&<Check size={13} className="nav-dropdown__check"/>}</button>)}</div>}</div>;return <button className={activePage===item.key?"active":""} key={item.key} onClick={()=>{if(!authUser&&item.key!=="overview"&&item.key!=="evolution"){loginRedirectTargetRef.current=item.key;setLoginRedirectTarget(item.key);setLoginModalOpen(true);notify("请先登录后查看")}else{handleNavigate(item.key)}}}>{item.label}</button>})}</nav>
       <div className="header-actions"><div className="notification-wrap"><button className="notification-button" aria-label="通知" onClick={()=>{setNoticeOpen(x=>!x);loadNotices(true)}}><Bell/>{unread>0&&<i>{Math.min(unread,99)}</i>}</button>{noticeOpen&&<div className="notification-panel" role="dialog" aria-label="通知面板"><div className="notification-head"><span><b>招聘通知</b><small>面试安排与新简历</small></span><button onClick={()=>setNoticeOpen(false)} aria-label="关闭通知面板"><X/></button></div><div className="notification-list">{notices.length?notices.map(item=>{const target=(item as any).target;return <button key={item.id} onClick={()=>{if(target?.page==="interviews"){if(target.interviewId)sessionStorage.setItem("talentmatch-focus-interview",target.interviewId);setActivePage("interviews");sessionStorage.setItem("talentmatch-activePage","interviews")}else if(item.type==="interview"){if(target?.interviewId)sessionStorage.setItem("talentmatch-focus-interview",target.interviewId);else if((item as any).entityId)sessionStorage.setItem("talentmatch-focus-interview",(item as any).entityId);setActivePage("interviews");sessionStorage.setItem("talentmatch-activePage","interviews")}else{sessionStorage.setItem("talentmatch-open-hr-panel","candidates");if((item as any).entityId)sessionStorage.setItem("talentmatch-focus-entity",(item as any).entityId);setActivePage("jobs");sessionStorage.setItem("talentmatch-activePage","jobs")}setNoticeOpen(false);authFetch(`/api/notifications/${item.id}/read`,{method:"PATCH"}).catch(()=>undefined);loadNotices()}}>{item.type==="interview"?<CalendarDays/>:<FileText/>}<span><b>{item.title}</b><small>{item.detail}</small><time>{new Intl.DateTimeFormat("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(item.time))}</time></span></button>}):<p>暂时没有新通知</p>}</div></div>}</div>{authUser?<div className="user-menu-wrap" ref={userMenuRef}><button className="user-menu-avatar" aria-label={`用户菜单, ${authUser.name}`} aria-expanded={userMenuOpen} aria-haspopup="true" onClick={()=>setUserMenuOpen(x=>!x)}>{authUser.name[0]}</button>{userMenuOpen&&<div className="user-menu-dropdown"><div className="user-menu-dropdown__info"><span className="user-menu-dropdown__avatar">{authUser.name[0]}</span><div><b>{authUser.name}</b><small>{authUser.email||""}</small></div></div><div className="user-menu-dropdown__divider"/><button className="user-menu-dropdown__logout" onClick={async()=>{setUserMenuOpen(false);await logout();setAuthUser(null);setNotices([]);setUnread(0);setExistingCandidates([]);setExistingCandidateId("");setCandidateCardsRaw([]);setWhiteboardData({drawing:"",texts:[]});setLinkedCardId(null);setActivePage("overview");sessionStorage.removeItem("talentmatch-activePage");notify("已退出登录")}}><LogOut size={15}/>退出登录</button></div>}</div>:<button className="header-login-btn spring-hover" onClick={()=>setLoginModalOpen(true)}>登录</button>}</div>
       </div>
     </header>,
@@ -1244,9 +1484,9 @@ export default function App(){
             </button>
             {libraryOpen&&(
               <div className="match-sidebar__library-panel">
-                <p className="match-sidebar__library-hint">从已归档人才库选用候选人</p>
+                <p className="match-sidebar__library-hint">从人才库选用候选人</p>
                 {libraryCandidates.length?(
-                  <div className="match-sidebar__library-list" role="listbox" aria-label="已归档候选人">
+                  <div className="match-sidebar__library-list" role="listbox" aria-label="人才库候选人">
                     {libraryCandidates.map(item=>(
                       <button
                         key={item.id}
@@ -1266,13 +1506,13 @@ export default function App(){
                         />
                         <span>
                           <b>{item.name||"匿名候选人"}</b>
-                          <small>{item.education||"学历待补充"} · {item.experienceYears||0} 年经验</small>
+                          <small>{item.stage||"人才库"} · {item.education||"学历待补充"} · {item.experienceYears||0} 年经验</small>
                         </span>
                       </button>
                     ))}
                   </div>
                 ):(
-                  <p className="match-sidebar__library-empty">暂无已归档人选。请先在卡片中点击「归档」入库。</p>
+                  <p className="match-sidebar__library-empty">人才库暂无候选人。</p>
                 )}
                 {selectedExistingCandidate&&(
                   <div className="match-sidebar__candidate-preview">
@@ -1349,17 +1589,14 @@ export default function App(){
                     setOptimalJobId(opt.id);
                     selectJob(opt);
                     setJobPickerOpen(false);
-                    const evaluated=candidateCards.filter(c=>{
-                      if(!c.result)return false;
-                      if(c.targetJobId===opt.id)return true;
-                      return normalizeJobTitle(c.targetJobTitle)===normalizeJobTitle(opt.name);
-                    });
-                    const best=evaluated.length?evaluated.reduce((a,b)=>(a.result!.score>b.result!.score)?a:b):null;
-                    if(!evaluated.length){
-                      notify("该岗位暂无已评估人选，请先对候选人完成智能评估");
+                    const ranked=rankEvaluatedCardsForJob(candidateCards,opt.id,opt.name);
+                    const best=ranked[0]||null;
+                    if(!ranked.length){
+                      notify("画布上暂无可比对人选，请先添加带简历的候选人卡片");
                     }else if(best){
-                      notify(`已标出最优人选：${best.name||"匿名候选人"}（${best.result!.score}分）`);
-                      activateResultLink(best.id);
+                      const crossHint=best.sameJob?"":`（原目标：${best.card.targetJobTitle||"其他岗位"}）`;
+                      notify(`已标出最优人选：${best.card.name||"匿名候选人"}（对该岗 ${best.score} 分）${crossHint}`);
+                      activateResultLink(best.card.id);
                     }
                   }}
                 >
@@ -1378,7 +1615,7 @@ export default function App(){
             </span>
           )}
           {optimalJobId&&!bestMatchCardId&&(
-            <span className="match-workspace__talent-hint">该岗位尚无已评估人选</span>
+            <span className="match-workspace__talent-hint">画布上暂无可比对人选</span>
           )}
         </div>
         <div
@@ -1412,6 +1649,7 @@ export default function App(){
               onUpdate={updateCard}
               onDelete={deleteCard}
               onArchive={archiveCard}
+              onOrganize={organizeCard}
               onEvaluate={evaluateCard}
               onSelect={activateResultLink}
               isSelected={linkedCardId===card.id}
@@ -1533,7 +1771,7 @@ export default function App(){
         <div className="fab-progress">
           <div className="fab-progress__ring" style={{"--progress":fabProgress} as CSSProperties}>
             <div className="fab-progress__inner">
-              <span className="fab-progress__text">{fabProgress<40?"识别中…":fabProgress<60?"解析中…":fabProgress<90?"AI提取中…":"完成"}</span>
+              <span className="fab-progress__text">{fabProgress>=100?"完成":fabProgress>=99?"即将完成":fabProgress<30?"识别中…":"提取中…"}</span>
               <span className="fab-progress__pct">{fabProgress}%</span>
             </div>
           </div>
@@ -1554,7 +1792,7 @@ export default function App(){
       )}
     </div>
   </>:<TalentGraphPage onCompare={()=>setActivePage("compare")} preferredCandidateName={graphCandidateName} onBackToMatching={()=>{setMatchingTab("match");sessionStorage.setItem("talentmatch-matchingTab","match")}}/>}
-    </></AuthGuard>:<AuthGuard required="user" onLoginRequired={()=>{loginRedirectTargetRef.current=activePage as PageKey|"matching";setLoginRedirectTarget(activePage as PageKey|"matching");setLoginModalOpen(true)}}><PlatformPage key={`${activePage}-${activeJobSection}`} page={activePage} onNavigate={handleNavigate} isLoggedIn={!!authUser} preferredCandidateName={graphCandidateName} activeJobSection={activeJobSection} onJobSectionChange={navigateJobSection} onOpenGraph={name=>{setGraphCandidateName(name);setActivePage("matching");setMatchingTab("graph");sessionStorage.setItem("talentmatch-activePage","matching");sessionStorage.setItem("talentmatch-matchingTab","graph")}}/></AuthGuard>}
+    </></AuthGuard>:activePage==="evolution"?<PlatformPage key="evolution" page="evolution" onNavigate={handleNavigate} isLoggedIn={!!authUser} activeJobSection={activeJobSection} onJobSectionChange={navigateJobSection} onOpenGraph={name=>{setGraphCandidateName(name);setActivePage("matching");setMatchingTab("graph");sessionStorage.setItem("talentmatch-activePage","matching");sessionStorage.setItem("talentmatch-matchingTab","graph")}}/>:<AuthGuard required="user" onLoginRequired={()=>{loginRedirectTargetRef.current=activePage as PageKey|"matching";setLoginRedirectTarget(activePage as PageKey|"matching");setLoginModalOpen(true)}}><PlatformPage key={`${activePage}-${activeJobSection}`} page={activePage} onNavigate={handleNavigate} isLoggedIn={!!authUser} preferredCandidateName={graphCandidateName} activeJobSection={activeJobSection} onJobSectionChange={navigateJobSection} onOpenGraph={name=>{setGraphCandidateName(name);setActivePage("matching");setMatchingTab("graph");sessionStorage.setItem("talentmatch-activePage","matching");sessionStorage.setItem("talentmatch-matchingTab","graph")}}/></AuthGuard>}
     {candidateOpen&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setCandidateOpen(false)}}><div className="dialog"><div className="dialog-head"><div><span>CANDIDATE PROFILE</span><h3>候选人档案</h3></div><button onClick={()=>setCandidateOpen(false)}><X/></button></div><label className="field"><span>姓名</span><input value={candidate.name} onChange={e=>setCandidate({...candidate,name:e.target.value})} placeholder="未填写将显示匿名候选人"/></label><label className="field"><span>手机</span><input value={candidate.phone} onChange={e=>setCandidate({...candidate,phone:e.target.value})} placeholder="选填"/></label><label className="field"><span>邮箱</span><input value={candidate.email} onChange={e=>setCandidate({...candidate,email:e.target.value})} placeholder="选填"/></label><label className="field"><span>核心技能</span><input value={profile.skills} onChange={e=>setProfile({...profile,skills:e.target.value})} placeholder="如 Java、Python、产品设计" /></label><label className="field"><span>工作年限</span><input value={profile.years} onChange={e=>setProfile({...profile,years:e.target.value})} placeholder="相关工作年限" /></label><label className="field"><span>学历</span><select value={profile.education} onChange={e=>setProfile({...profile,education:e.target.value})}><option>高中及以下</option><option>专科</option><option>本科</option><option>硕士</option><option>博士</option></select></label><label className="field"><span>项目/工作经历</span><textarea value={profile.experience} onChange={e=>setProfile({...profile,experience:e.target.value})} placeholder="项目、实习或工作经历摘要" /></label><button className="primary" disabled={loading} onClick={async()=>{try{const saved=await authFetch("/api/hr/candidates",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...candidate,skills:profile.skills,experienceYears:Number(profile.years||0),education:profile.education,profileText:resume})}).then(r=>r.json());setCandidateOpen(false);notify(saved?.vectorCapture?.status==="stored"?"候选人已保存并写入人才向量库":candidate.name?`已保存候选人：${candidate.name}`:"已保存为匿名候选人")}catch{setCandidateOpen(false);notify("保存候选人失败，请检查网络后重试")}}}>保存候选人</button></div></div>}
     {toast&&<div className="toast"><span>{toast}</span><button onClick={()=>setToast("")}><X/></button></div>}
 
@@ -1568,4 +1806,3 @@ export default function App(){
     />
   </div>;
 }
-

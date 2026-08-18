@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="920" viewBox="0 0 1600 920" role="img" aria-labelledby="title desc">
+  <title id="title">TalentMatch 多源证据驱动的可审计匹配闭环</title>
+  <desc id="desc">多源采集经过统一治理形成带有证据编号、原文、来源、时间和版本的统一证据资产，随后贯穿岗位展示、能力图谱、简历解析、匹配解释和人工复核，并通过复核结果回写形成闭环。</desc>
+
+  <defs>
+    <linearGradient id="pageBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFC"/>
+      <stop offset="1" stop-color="#EEF6F8"/>
+    </linearGradient>
+    <linearGradient id="evidenceBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E6F8F5"/>
+      <stop offset="1" stop-color="#D9F0F6"/>
+    </linearGradient>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2F6FED"/>
+    </marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#D97706"/>
+    </marker>
+    <style>
+      .title { font: 700 30px "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; fill: #16324F; }
+      .subtitle { font: 400 15px "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; fill: #5A6B7C; }
+      .section { font: 700 14px "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; letter-spacing: 1px; fill: #557086; }
+      .node-title { font: 700 18px "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; fill: #17324D; }
+      .node-text { font: 400 13px "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; fill: #597083; }
+      .evidence-title { font: 700 21px "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; fill: #115E66; }
+      .evidence-text { font: 400 14px "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; fill: #35666D; }
+      .badge-text { font: 700 11px "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; fill: #0F6970; letter-spacing: .4px; }
+      .edge-label { font: 600 12px "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; fill: #54708A; }
+      .legend { font: 400 13px "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; fill: #526A7E; }
+      .note { font: 600 14px "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; fill: #345267; }
+      .flow { fill: none; stroke: #2F6FED; stroke-width: 2.6; marker-end: url(#arrowBlue); }
+      .feedback { fill: none; stroke: #D97706; stroke-width: 2.4; stroke-dasharray: 8 7; marker-end: url(#arrowOrange); }
+      .card { fill: #FFFFFF; stroke: #AFC4D3; stroke-width: 1.8; }
+      .card-soft { fill: #F3F7FB; stroke: #AFC4D3; stroke-width: 1.8; }
+      .badge { fill: #DDF5F1; stroke: #8FD6CE; stroke-width: 1; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="920" fill="url(#pageBg)"/>
+  <text x="800" y="52" text-anchor="middle" class="title">TalentMatch 多源证据驱动的可审计匹配闭环</text>
+  <text x="800" y="80" text-anchor="middle" class="subtitle">同一来源证据贯穿岗位、图谱与匹配结果，并由人工复核形成可追溯回写</text>
+
+  <text x="60" y="140" class="section">01  数据接入与治理</text>
+  <text x="500" y="140" class="section">02  统一证据资产</text>
+  <text x="850" y="140" class="section">03  岗位与能力建模</text>
+  <text x="850" y="470" class="section">04  简历匹配与人工复核</text>
+
+  <!-- Primary left-to-right flow -->
+  <path class="flow" d="M 240 306 L 278 306"/>
+  <path class="flow" d="M 458 306 L 498 306"/>
+  <path class="flow" d="M 792 260 C 820 260, 820 232, 848 232"/>
+  <path class="flow" d="M 1048 232 L 1108 232"/>
+  <path class="flow" d="M 1308 232 L 1360 232"/>
+
+  <!-- Matching inputs -->
+  <path class="flow" d="M 698 404 C 698 500, 770 558, 848 558"/>
+  <path class="flow" d="M 1048 270 C 1072 270, 1068 500, 1108 530"/>
+  <path class="flow" d="M 1208 294 L 1208 486"/>
+  <path class="flow" d="M 1460 294 C 1460 390, 1370 508, 1308 530"/>
+  <path class="flow" d="M 1048 558 L 1108 558"/>
+  <path class="flow" d="M 1308 558 L 1360 558"/>
+
+  <!-- Feedback loop -->
+  <path class="feedback" d="M 1460 620 L 1460 756 L 646 756 L 646 405"/>
+  <text x="1050" y="782" text-anchor="middle" class="edge-label" fill="#B35F08">人工确认与修订结果回写 · 保留版本与审计记录</text>
+
+  <!-- Acquisition -->
+  <g>
+    <rect x="60" y="250" width="180" height="112" rx="16" class="card" fill="#FFFFFF" stroke="#AFC4D3" stroke-width="1.8"/>
+  </g>
+  <circle cx="90" cy="279" r="14" fill="#E8F0FF"/>
+  <path d="M84 279h12M90 273v12" stroke="#2F6FED" stroke-width="2" stroke-linecap="round"/>
+  <text x="112" y="286" class="node-title">多源采集</text>
+  <text x="82" y="320" class="node-text">招聘网站 · 企业岗位</text>
+  <text x="82" y="343" class="node-text">行业资料 · 历史数据</text>
+
+  <!-- Governance -->
+  <g>
+    <rect x="278" y="250" width="180" height="112" rx="16" class="card" fill="#FFFFFF" stroke="#AFC4D3" stroke-width="1.8"/>
+  </g>
+  <circle cx="308" cy="279" r="14" fill="#E8F0FF"/>
+  <path d="M301 275h14M301 280h10M301 285h12" stroke="#2F6FED" stroke-width="2" stroke-linecap="round"/>
+  <text x="330" y="286" class="node-title">统一治理</text>
+  <text x="300" y="320" class="node-text">清洗 · 去重 · 格式统一</text>
+  <text x="300" y="343" class="node-text">来源标记 · 质量校验</text>
+
+  <!-- Evidence asset -->
+  <g>
+    <rect x="498" y="206" width="294" height="198" rx="22" fill="url(#evidenceBg)" stroke="#74C8C0" stroke-width="2"/>
+  </g>
+  <circle cx="538" cy="247" r="18" fill="#BCE9E3"/>
+  <path d="M530 247h16M538 239v16" stroke="#117079" stroke-width="2.2" stroke-linecap="round"/>
+  <text x="566" y="254" class="evidence-title">统一证据资产</text>
+  <rect x="528" y="277" width="126" height="27" rx="13.5" class="badge"/>
+  <text x="591" y="295" text-anchor="middle" class="badge-text">EVIDENCE ID</text>
+  <text x="528" y="330" class="evidence-text">原文片段　·　来源定位</text>
+  <text x="528" y="356" class="evidence-text">采集时间　·　历史版本</text>
+  <text x="528" y="382" class="evidence-text">治理状态　·　审计记录</text>
+
+  <!-- Role normalization -->
+  <g>
+    <rect x="848" y="176" width="200" height="118" rx="16" class="card" fill="#FFFFFF" stroke="#AFC4D3" stroke-width="1.8"/>
+  </g>
+  <text x="872" y="211" class="node-title">岗位归一</text>
+  <text x="872" y="240" class="node-text">标准岗位族 · 岗位映射</text>
+  <text x="872" y="265" class="node-text">名称与职责口径统一</text>
+
+  <!-- Capability graph -->
+  <g>
+    <rect x="1108" y="176" width="200" height="118" rx="16" class="card" fill="#FFFFFF" stroke="#AFC4D3" stroke-width="1.8"/>
+  </g>
+  <rect x="1128" y="191" width="76" height="24" rx="12" class="badge"/>
+  <text x="1166" y="207" text-anchor="middle" class="badge-text">同一证据ID</text>
+  <text x="1132" y="241" class="node-title">能力图谱</text>
+  <text x="1132" y="269" class="node-text">岗位—能力—技能关系</text>
+
+  <!-- Historical evolution -->
+  <g>
+    <rect x="1360" y="176" width="190" height="118" rx="16" class="card-soft" fill="#F3F7FB" stroke="#AFC4D3" stroke-width="1.8"/>
+  </g>
+  <text x="1384" y="216" class="node-title">历史演化</text>
+  <text x="1384" y="245" class="node-text">版本对比 · 能力变化</text>
+  <text x="1384" y="270" class="node-text">时间信息保留</text>
+
+  <!-- Resume parsing -->
+  <g>
+    <rect x="848" y="500" width="200" height="118" rx="16" class="card" fill="#FFFFFF" stroke="#AFC4D3" stroke-width="1.8"/>
+  </g>
+  <text x="872" y="540" class="node-title">简历解析</text>
+  <text x="872" y="569" class="node-text">技能 · 项目 · 工作经历</text>
+  <text x="872" y="594" class="node-text">原文片段可定位</text>
+
+  <!-- Matching and explanation -->
+  <g>
+    <rect x="1108" y="486" width="200" height="136" rx="16" class="card" fill="#FFFFFF" stroke="#AFC4D3" stroke-width="1.8"/>
+  </g>
+  <rect x="1128" y="501" width="76" height="24" rx="12" class="badge"/>
+  <text x="1166" y="517" text-anchor="middle" class="badge-text">同一证据ID</text>
+  <text x="1132" y="552" class="node-title">匹配与解释</text>
+  <text x="1132" y="580" class="node-text">命中证据 · 关键缺口</text>
+  <text x="1132" y="603" class="node-text">规则计分 · 来源可追溯</text>
+
+  <!-- Human review -->
+  <g>
+    <rect x="1360" y="500" width="190" height="120" rx="16" class="card" fill="#FFFFFF" stroke="#AFC4D3" stroke-width="1.8"/>
+  </g>
+  <text x="1384" y="540" class="node-title">人工复核</text>
+  <text x="1384" y="569" class="node-text">确认 · 修订 · 风险提示</text>
+  <text x="1384" y="594" class="node-text">保留操作与责任记录</text>
+
+  <!-- Job display evidence endpoint -->
+  <g>
+    <rect x="848" y="342" width="200" height="98" rx="16" class="card-soft" fill="#F3F7FB" stroke="#AFC4D3" stroke-width="1.8"/>
+  </g>
+  <rect x="868" y="357" width="76" height="24" rx="12" class="badge"/>
+  <text x="906" y="373" text-anchor="middle" class="badge-text">同一证据ID</text>
+  <text x="872" y="410" class="node-title">岗位展示</text>
+  <path class="flow" d="M 948 294 L 948 340"/>
+
+  <!-- Traceability band -->
+  <rect x="500" y="672" width="808" height="54" rx="16" fill="#E8F7F5" stroke="#A5DCD5" stroke-width="1.4"/>
+  <circle cx="532" cy="699" r="9" fill="#1A8A87"/>
+  <text x="554" y="704" class="note">同一证据 ID 贯穿：岗位展示　↔　图谱关系　↔　匹配结果</text>
+  <text x="1278" y="704" text-anchor="end" class="badge-text">可定位 · 可核验 · 可追溯</text>
+
+  <!-- Legend and boundary -->
+  <line x1="60" y1="856" x2="96" y2="856" stroke="#2F6FED" stroke-width="2.6" marker-end="url(#arrowBlue)"/>
+  <text x="110" y="861" class="legend">数据与规则处理流程</text>
+  <line x1="292" y1="856" x2="328" y2="856" stroke="#D97706" stroke-width="2.4" stroke-dasharray="8 7" marker-end="url(#arrowOrange)"/>
+  <text x="342" y="861" class="legend">人工复核回写</text>
+  <rect x="500" y="844" width="74" height="24" rx="12" class="badge"/>
+  <text x="537" y="860" text-anchor="middle" class="badge-text">证据ID</text>
+  <text x="588" y="861" class="legend">跨模块证据关联</text>
+  <rect x="1110" y="834" width="440" height="44" rx="12" fill="#FFF7E8" stroke="#F0D3A2"/>
+  <text x="1330" y="861" text-anchor="middle" class="note">图示强调工程闭环与可审计性，不表示算法性能领先</text>
+</svg>

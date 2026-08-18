@@ -1,0 +1,123 @@
+{
+  "status": "verified_against_frozen_files",
+  "source_document": {
+    "path": "C:\\Users\\34254\\Documents\\Codex\\2026-08-12\\44-talentmatch-1-rag-talentmatch-docx\\outputs\\TalentMatch_国赛项目说明书_竞赛叙事重构终稿.docx",
+    "sha256": "f07f4c0b321630e599846a4cd88411f9c7c3b20fcd2faedfa22a9c23c5a64a0f"
+  },
+  "final_document": {
+    "path": "D:\\2\\outputs\\competition_evidence_546\\TalentMatch_国赛项目说明书_评测证据更新版.docx",
+    "sha256": "ac196ac62276940cd6ac41c9402ce2edecc7d761a062a725dfcb9a3afe5621d1"
+  },
+  "counts": {
+    "jobs": 546,
+    "skills": 1796,
+    "nodes": 334,
+    "edges": 1130,
+    "aliases": 497,
+    "trends": 1172,
+    "annotation_pairs": 369,
+    "per_case_results": 19656
+  },
+  "qrel_audit": {
+    "job_count": 546,
+    "unique_job_ids": 546,
+    "qrel_rows": 40,
+    "valid_qrel_rows": 3,
+    "expired_qrel_rows": 37
+  },
+  "diagnostic_metrics_used_in_document": {
+    "keyword": {
+      "evaluable_query_count": 2,
+      "precision@10": 0.15,
+      "recall@10": 1.0,
+      "f1@10": 0.257576,
+      "mrr@10": 0.666667,
+      "ndcg@10": 0.75
+    },
+    "fulltext_bm25": {
+      "evaluable_query_count": 2,
+      "precision@10": 0.15,
+      "recall@10": 1.0,
+      "f1@10": 0.257576,
+      "mrr@10": 0.75,
+      "ndcg@10": 0.846713
+    },
+    "vector_hash_128": {
+      "evaluable_query_count": 2,
+      "precision@10": 0.1,
+      "recall@10": 0.75,
+      "f1@10": 0.174243,
+      "mrr@10": 0.666667,
+      "ndcg@10": 0.653287
+    },
+    "graph_enhanced": {
+      "evaluable_query_count": 2,
+      "precision@10": 0.15,
+      "recall@10": 1.0,
+      "f1@10": 0.257576,
+      "mrr@10": 0.75,
+      "ndcg@10": 0.846713
+    },
+    "current_hybrid": {
+      "evaluable_query_count": 2,
+      "precision@10": 0.15,
+      "recall@10": 1.0,
+      "f1@10": 0.257576,
+      "mrr@10": 1.0,
+      "ndcg@10": 0.959861
+    },
+    "without_graph": {
+      "evaluable_query_count": 2,
+      "precision@10": 0.15,
+      "recall@10": 1.0,
+      "f1@10": 0.257576,
+      "mrr@10": 1.0,
+      "ndcg@10": 0.959861
+    },
+    "without_evidence": {
+      "evaluable_query_count": 2,
+      "precision@10": 0.15,
+      "recall@10": 1.0,
+      "f1@10": 0.257576,
+      "mrr@10": 1.0,
+      "ndcg@10": 0.959861
+    },
+    "without_rules": {
+      "evaluable_query_count": 2,
+      "precision@10": 0.15,
+      "recall@10": 1.0,
+      "f1@10": 0.257576,
+      "mrr@10": 0.75,
+      "ndcg@10": 0.82546
+    },
+    "full_system": {
+      "evaluable_query_count": 2,
+      "precision@10": 0.15,
+      "recall@10": 1.0,
+      "f1@10": 0.257576,
+      "mrr@10": 1.0,
+      "ndcg@10": 0.959861
+    }
+  },
+  "formal_metrics": null,
+  "formal_readiness": {
+    "ready": false,
+    "reviewers_declared": 1,
+    "expired_qrel_rows": 37,
+    "queries_without_valid_labels": [
+      "Java 后台",
+      "产品经理"
+    ],
+    "blockers": [
+      "qrels have fewer than two independent reviewers",
+      "37 qrel rows reference jobs outside the 546-job snapshot",
+      "2 queries have no surviving labels"
+    ]
+  },
+  "notes": [
+    "All ranking values in the document are explicitly labelled diagnostic-only.",
+    "No expired qrel is used in a metric denominator.",
+    "No completed two-annotator study is claimed."
+  ],
+  "finalized_after_word_field_update": true
+}

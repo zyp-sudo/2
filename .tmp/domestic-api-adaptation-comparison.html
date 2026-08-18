@@ -1,0 +1,119 @@
+<section id="tm-api-adaptation" aria-labelledby="tm-api-adaptation-title">
+  <style>
+    #tm-api-adaptation { color: var(--foreground); width: 100%; }
+    #tm-api-adaptation .tm-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
+    #tm-api-adaptation h2 { margin: 0; font-weight: 500; }
+    #tm-api-adaptation .tm-subtitle { color: var(--muted-foreground); margin: 4px 0 0; }
+    #tm-api-adaptation .tm-legend { display: flex; flex-wrap: wrap; gap: 14px; }
+    #tm-api-adaptation .tm-legend button { appearance: none; border: 0; background: transparent; color: var(--foreground); padding: 4px 0; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font: inherit; }
+    #tm-api-adaptation .tm-legend button[aria-pressed="false"] { color: var(--muted-foreground); opacity: .55; }
+    #tm-api-adaptation .tm-swatch { width: 22px; height: 3px; display: inline-block; }
+    #tm-api-adaptation .tm-plot { width: 100%; min-height: 410px; }
+    #tm-api-adaptation svg { display: block; width: 100%; height: auto; overflow: visible; }
+    #tm-api-adaptation .tm-frame { fill: transparent; stroke: var(--border); stroke-width: 1; }
+    #tm-api-adaptation .tm-grid { stroke: var(--border); stroke-width: 1; opacity: .6; }
+    #tm-api-adaptation .tm-axis { fill: var(--muted-foreground); font-size: 12px; }
+    #tm-api-adaptation .tm-axis-title { fill: var(--foreground); font-size: 12px; }
+    #tm-api-adaptation .tm-line { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+    #tm-api-adaptation .tm-line-target { stroke-dasharray: 7 5; }
+    #tm-api-adaptation .tm-point { stroke: var(--background); stroke-width: 2; }
+    #tm-api-adaptation .tm-note { color: var(--muted-foreground); margin: 8px 0 0; border-left: 3px solid var(--border); padding-left: 12px; }
+    #tm-api-adaptation .tm-note strong { color: var(--foreground); font-weight: 500; }
+    @media (max-width: 520px) { #tm-api-adaptation .tm-plot { min-height: 360px; } }
+  </style>
+  <div class="tm-head">
+    <div>
+      <h2 id="tm-api-adaptation-title">大模型 API 集成与国产化适配验收对比</h2>
+      <p class="tm-subtitle">当前完成状态与正式验收目标对照</p>
+    </div>
+    <div class="tm-legend" aria-label="对比图例"></div>
+  </div>
+  <div class="tm-plot" role="img" aria-label="大模型 API 集成与国产化适配九项验证内容的当前状态和正式验收目标折线对比"></div>
+  <p class="tm-note"><strong>状态说明：</strong>统一配置、密钥受控、豆包真实调用、评分隔离和失败回退已经具备；多模型效果对比、成本审计、安全审计与全栈国产认证仍待正式验收。</p>
+  <script>
+    (() => {
+      const root = document.getElementById('tm-api-adaptation');
+      const plot = root.querySelector('.tm-plot');
+      const legend = root.querySelector('.tm-legend');
+      const labels = ['统一配置', '密钥受控', '豆包调用', '评分隔离', '失败回退', '效果对比', '成本审计', '安全审计', '国产认证'];
+      const series = [
+        { name: '项目当前状态', color: 'var(--viz-series-1)', values: [1, 1, 1, 1, 1, 0, 0, 0, 0], visible: true, dashed: false },
+        { name: '正式验收目标', color: 'var(--viz-series-2)', values: [1, 1, 1, 1, 1, 1, 1, 1, 1], visible: true, dashed: true }
+      ];
+
+      series.forEach(item => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.setAttribute('aria-pressed', 'true');
+        button.innerHTML = `<span class="tm-swatch" style="background:${item.color}"></span><span>${item.name}</span>`;
+        button.addEventListener('click', () => {
+          item.visible = !item.visible;
+          button.setAttribute('aria-pressed', String(item.visible));
+          draw();
+        });
+        legend.appendChild(button);
+      });
+
+      const create = (name, attrs = {}) => {
+        const node = document.createElementNS('http://www.w3.org/2000/svg', name);
+        Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, String(value)));
+        return node;
+      };
+
+      const draw = () => {
+        plot.replaceChildren();
+        const width = Math.max(320, Math.round(plot.getBoundingClientRect().width || 736));
+        const height = width < 520 ? 360 : 410;
+        const margin = { top: 28, right: 24, bottom: width < 520 ? 84 : 72, left: 82 };
+        const innerW = width - margin.left - margin.right;
+        const innerH = height - margin.top - margin.bottom;
+        const x = index => margin.left + (index / (labels.length - 1)) * innerW;
+        const y = value => margin.top + innerH - ((value + .08) / 1.16) * innerH;
+        const svg = create('svg', { viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'true' });
+        svg.appendChild(create('rect', { x: margin.left, y: margin.top, width: innerW, height: innerH, class: 'tm-frame', 'data-chart-frame': '' }));
+
+        [0, 1].forEach(value => {
+          const py = y(value);
+          svg.appendChild(create('line', { x1: margin.left, y1: py, x2: margin.left + innerW, y2: py, class: 'tm-grid' }));
+          const label = create('text', { x: margin.left - 10, y: py + 4, 'text-anchor': 'end', class: 'tm-axis' });
+          label.textContent = value === 1 ? '已完成' : '待验收';
+          svg.appendChild(label);
+        });
+
+        labels.forEach((text, index) => {
+          if (width < 520 && ![0, 2, 4, 6, 8].includes(index)) return;
+          const px = x(index);
+          const py = margin.top + innerH + 24;
+          const label = create('text', { x: px, y: py, class: 'tm-axis', 'text-anchor': index === 0 ? 'start' : index === labels.length - 1 ? 'end' : 'middle' });
+          label.textContent = text;
+          svg.appendChild(label);
+        });
+
+        const xTitle = create('text', { x: margin.left + innerW / 2, y: height - 10, 'text-anchor': 'middle', class: 'tm-axis-title', 'data-axis': 'x' });
+        xTitle.textContent = 'API 集成与国产化适配验证项';
+        svg.appendChild(xTitle);
+        const yTitle = create('text', { x: 18, y: margin.top + innerH / 2, transform: `rotate(-90 18 ${margin.top + innerH / 2})`, 'text-anchor': 'middle', class: 'tm-axis-title', 'data-axis': 'y' });
+        yTitle.textContent = '项目验证状态';
+        svg.appendChild(yTitle);
+
+        series.filter(item => item.visible).forEach(item => {
+          const points = item.values.map((value, index) => `${x(index)},${y(value)}`).join(' ');
+          const className = item.dashed ? 'tm-line tm-line-target' : 'tm-line';
+          svg.appendChild(create('polyline', { points, class: className, stroke: item.color }));
+          item.values.forEach((value, index) => {
+            const circle = create('circle', { cx: x(index), cy: y(value), r: 5, fill: item.color, class: 'tm-point' });
+            const title = create('title');
+            title.textContent = `${item.name} · ${labels[index]}：${value === 1 ? '已完成' : '待验收'}`;
+            circle.appendChild(title);
+            svg.appendChild(circle);
+          });
+        });
+
+        plot.appendChild(svg);
+      };
+
+      draw();
+      new ResizeObserver(draw).observe(plot);
+    })();
+  </script>
+</section>

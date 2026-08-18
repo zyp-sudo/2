@@ -47,3 +47,375 @@ cloud-native-sre,2026,Kubernetes,91
 cloud-native-sre,2024,Observability,68
 cloud-native-sre,2025,Observability,79
 cloud-native-sre,2026,Observability,88
+java-backend-engineer,2023,Java,65
+java-backend-engineer,2023,Spring Boot,56
+java-backend-engineer,2023,Microservices,49
+java-backend-engineer,2023,Redis,46
+java-backend-engineer,2023,MySQL,53
+java-backend-engineer,2024,MySQL,55
+java-backend-engineer,2025,MySQL,62
+java-backend-engineer,2026,MySQL,69
+java-backend-engineer,2023,Kafka,38
+java-backend-engineer,2024,Kafka,39
+java-backend-engineer,2025,Kafka,43
+java-backend-engineer,2026,Kafka,48
+java-backend-engineer,2023,Docker,42
+java-backend-engineer,2024,Docker,47
+java-backend-engineer,2025,Docker,49
+java-backend-engineer,2026,Docker,53
+java-backend-engineer,2023,Kubernetes,34
+java-backend-engineer,2024,Kubernetes,39
+java-backend-engineer,2025,Kubernetes,45
+java-backend-engineer,2026,Kubernetes,57
+ai-algorithm-engineer,2023,LLM,15
+ai-algorithm-engineer,2024,LLM,20
+ai-algorithm-engineer,2025,LLM,27
+ai-algorithm-engineer,2026,LLM,40
+ai-algorithm-engineer,2023,Python,45
+ai-algorithm-engineer,2024,Python,48
+ai-algorithm-engineer,2025,Python,52
+ai-algorithm-engineer,2026,Python,57
+ai-algorithm-engineer,2023,Machine Learning,40
+ai-algorithm-engineer,2024,Machine Learning,44
+ai-algorithm-engineer,2025,Machine Learning,52
+ai-algorithm-engineer,2026,Machine Learning,54
+ai-algorithm-engineer,2023,Deep Learning,31
+ai-algorithm-engineer,2024,Deep Learning,35
+ai-algorithm-engineer,2025,Deep Learning,43
+ai-algorithm-engineer,2026,Deep Learning,50
+ai-algorithm-engineer,2023,RAG,8
+ai-algorithm-engineer,2024,RAG,12
+ai-algorithm-engineer,2025,RAG,17
+ai-algorithm-engineer,2026,RAG,23
+ai-algorithm-engineer,2023,NLP,27
+ai-algorithm-engineer,2024,NLP,29
+ai-algorithm-engineer,2025,NLP,28
+ai-algorithm-engineer,2026,NLP,31
+ai-algorithm-engineer,2023,C++,22
+ai-algorithm-engineer,2024,C++,25
+ai-algorithm-engineer,2025,C++,27
+ai-algorithm-engineer,2026,C++,30
+ai-algorithm-engineer,2023,PyTorch,22
+ai-algorithm-engineer,2024,PyTorch,25
+ai-algorithm-engineer,2025,PyTorch,30
+ai-algorithm-engineer,2026,PyTorch,40
+backend-engineer,2023,Java,54
+backend-engineer,2024,Java,60
+backend-engineer,2025,Java,61
+backend-engineer,2026,Java,67
+backend-engineer,2023,Go,37
+backend-engineer,2024,Go,42
+backend-engineer,2025,Go,51
+backend-engineer,2026,Go,54
+backend-engineer,2023,Python,37
+backend-engineer,2024,Python,40
+backend-engineer,2025,Python,43
+backend-engineer,2026,Python,47
+backend-engineer,2023,Microservices,42
+backend-engineer,2024,Microservices,44
+backend-engineer,2025,Microservices,48
+backend-engineer,2026,Microservices,56
+backend-engineer,2023,SQL,48
+backend-engineer,2024,SQL,50
+backend-engineer,2025,SQL,55
+backend-engineer,2026,SQL,63
+backend-engineer,2023,Redis,38
+backend-engineer,2024,Redis,46
+backend-engineer,2025,Redis,45
+backend-engineer,2026,Redis,52
+backend-engineer,2023,Kafka,33
+backend-engineer,2024,Kafka,33
+backend-engineer,2025,Kafka,36
+backend-engineer,2026,Kafka,40
+backend-engineer,2023,Docker,35
+backend-engineer,2024,Docker,38
+backend-engineer,2025,Docker,41
+backend-engineer,2026,Docker,42
+frontend-engineer,2023,JavaScript,61
+frontend-engineer,2024,JavaScript,70
+frontend-engineer,2025,JavaScript,75
+frontend-engineer,2026,JavaScript,81
+frontend-engineer,2023,TypeScript,38
+frontend-engineer,2024,TypeScript,45
+frontend-engineer,2025,TypeScript,53
+frontend-engineer,2026,TypeScript,66
+frontend-engineer,2023,React,52
+frontend-engineer,2024,React,57
+frontend-engineer,2025,React,65
+frontend-engineer,2026,React,76
+frontend-engineer,2023,Vue,34
+frontend-engineer,2024,Vue,36
+frontend-engineer,2025,Vue,40
+frontend-engineer,2026,Vue,41
+frontend-engineer,2023,CSS,44
+frontend-engineer,2024,CSS,48
+frontend-engineer,2025,CSS,50
+frontend-engineer,2026,CSS,53
+frontend-engineer,2023,Webpack,24
+frontend-engineer,2024,Webpack,26
+frontend-engineer,2025,Webpack,27
+frontend-engineer,2026,Webpack,30
+frontend-engineer,2023,Testing,18
+frontend-engineer,2024,Testing,21
+frontend-engineer,2025,Testing,22
+frontend-engineer,2026,Testing,25
+frontend-engineer,2023,Design,31
+frontend-engineer,2024,Design,32
+frontend-engineer,2025,Design,33
+frontend-engineer,2026,Design,36
+data-engineer,2023,SQL,54
+data-engineer,2024,SQL,61
+data-engineer,2025,SQL,65
+data-engineer,2026,SQL,73
+data-engineer,2023,Python,47
+data-engineer,2024,Python,52
+data-engineer,2025,Python,55
+data-engineer,2026,Python,61
+data-engineer,2023,Spark,32
+data-engineer,2024,Spark,35
+data-engineer,2025,Spark,37
+data-engineer,2026,Spark,39
+data-engineer,2023,Kafka,29
+data-engineer,2024,Kafka,31
+data-engineer,2025,Kafka,33
+data-engineer,2026,Kafka,37
+data-engineer,2023,Data Warehouse,37
+data-engineer,2024,Data Warehouse,40
+data-engineer,2025,Data Warehouse,44
+data-engineer,2026,Data Warehouse,46
+data-engineer,2023,Airflow,22
+data-engineer,2024,Airflow,24
+data-engineer,2025,Airflow,26
+data-engineer,2026,Airflow,29
+data-engineer,2023,Hive,25
+data-engineer,2024,Hive,26
+data-engineer,2025,Hive,28
+data-engineer,2026,Hive,32
+data-engineer,2023,Flink,20
+data-engineer,2024,Flink,21
+data-engineer,2025,Flink,21
+data-engineer,2026,Flink,23
+cloud-sre-engineer,2023,Linux,53
+cloud-sre-engineer,2024,Linux,56
+cloud-sre-engineer,2025,Linux,59
+cloud-sre-engineer,2026,Linux,69
+cloud-sre-engineer,2023,Kubernetes,36
+cloud-sre-engineer,2024,Kubernetes,43
+cloud-sre-engineer,2025,Kubernetes,51
+cloud-sre-engineer,2026,Kubernetes,65
+cloud-sre-engineer,2023,Docker,42
+cloud-sre-engineer,2024,Docker,48
+cloud-sre-engineer,2025,Docker,52
+cloud-sre-engineer,2026,Docker,59
+cloud-sre-engineer,2023,Terraform,22
+cloud-sre-engineer,2024,Terraform,23
+cloud-sre-engineer,2025,Terraform,24
+cloud-sre-engineer,2026,Terraform,27
+cloud-sre-engineer,2023,Prometheus,26
+cloud-sre-engineer,2024,Prometheus,28
+cloud-sre-engineer,2025,Prometheus,28
+cloud-sre-engineer,2026,Prometheus,31
+cloud-sre-engineer,2023,CI/CD,31
+cloud-sre-engineer,2024,CI/CD,32
+cloud-sre-engineer,2025,CI/CD,33
+cloud-sre-engineer,2026,CI/CD,38
+cloud-sre-engineer,2023,Go,22
+cloud-sre-engineer,2024,Go,28
+cloud-sre-engineer,2025,Go,33
+cloud-sre-engineer,2026,Go,35
+cloud-sre-engineer,2023,Python,26
+cloud-sre-engineer,2024,Python,30
+cloud-sre-engineer,2025,Python,31
+cloud-sre-engineer,2026,Python,35
+product-manager,2023,Product,49
+product-manager,2024,Product,54
+product-manager,2025,Product,61
+product-manager,2026,Product,61
+product-manager,2023,SQL,24
+product-manager,2024,SQL,26
+product-manager,2025,SQL,28
+product-manager,2026,SQL,28
+product-manager,2023,Axure,20
+product-manager,2024,Axure,20
+product-manager,2025,Axure,22
+product-manager,2026,Axure,25
+product-manager,2023,User Research,27
+product-manager,2024,User Research,27
+product-manager,2025,User Research,30
+product-manager,2026,User Research,32
+product-manager,2023,PRD,31
+product-manager,2024,PRD,34
+product-manager,2025,PRD,37
+product-manager,2026,PRD,40
+product-manager,2023,Data Analysis,21
+product-manager,2024,Data Analysis,23
+product-manager,2025,Data Analysis,26
+product-manager,2026,Data Analysis,28
+product-manager,2023,Communication,35
+product-manager,2024,Communication,37
+product-manager,2025,Communication,44
+product-manager,2026,Communication,47
+product-manager,2023,Roadmap,16
+product-manager,2024,Roadmap,18
+product-manager,2025,Roadmap,19
+product-manager,2026,Roadmap,22
+operations-specialist,2023,Marketing,43
+operations-specialist,2024,Marketing,47
+operations-specialist,2025,Marketing,48
+operations-specialist,2026,Marketing,53
+operations-specialist,2023,Excel,37
+operations-specialist,2024,Excel,40
+operations-specialist,2025,Excel,43
+operations-specialist,2026,Excel,48
+operations-specialist,2023,SQL,18
+operations-specialist,2024,SQL,21
+operations-specialist,2025,SQL,22
+operations-specialist,2026,SQL,25
+operations-specialist,2023,Content,30
+operations-specialist,2024,Content,31
+operations-specialist,2025,Content,35
+operations-specialist,2026,Content,36
+operations-specialist,2023,User Growth,23
+operations-specialist,2024,User Growth,26
+operations-specialist,2025,User Growth,27
+operations-specialist,2026,User Growth,30
+operations-specialist,2023,Python,13
+operations-specialist,2024,Python,14
+operations-specialist,2025,Python,14
+operations-specialist,2026,Python,15
+operations-specialist,2023,Analytics,21
+operations-specialist,2024,Analytics,23
+operations-specialist,2025,Analytics,24
+operations-specialist,2026,Analytics,28
+operations-specialist,2023,Community,16
+operations-specialist,2024,Community,18
+operations-specialist,2025,Community,20
+operations-specialist,2026,Community,20
+designer,2023,Figma,38
+designer,2024,Figma,40
+designer,2025,Figma,47
+designer,2026,Figma,46
+designer,2023,Design,53
+designer,2024,Design,57
+designer,2025,Design,58
+designer,2026,Design,65
+designer,2023,UI,41
+designer,2024,UI,48
+designer,2025,UI,52
+designer,2026,UI,53
+designer,2023,UX,35
+designer,2024,UX,37
+designer,2025,UX,40
+designer,2026,UX,42
+designer,2023,Illustration,19
+designer,2024,Illustration,21
+designer,2025,Illustration,22
+designer,2026,Illustration,24
+designer,2023,Prototyping,24
+designer,2024,Prototyping,27
+designer,2025,Prototyping,29
+designer,2026,Prototyping,32
+designer,2023,Photoshop,30
+designer,2024,Photoshop,32
+designer,2025,Photoshop,33
+designer,2026,Photoshop,38
+designer,2023,Interaction,22
+designer,2024,Interaction,22
+designer,2025,Interaction,26
+designer,2026,Interaction,26
+testing-engineer,2023,Testing,48
+testing-engineer,2024,Testing,53
+testing-engineer,2025,Testing,60
+testing-engineer,2026,Testing,60
+testing-engineer,2023,Selenium,26
+testing-engineer,2024,Selenium,28
+testing-engineer,2025,Selenium,29
+testing-engineer,2026,Selenium,33
+testing-engineer,2023,Python,29
+testing-engineer,2024,Python,32
+testing-engineer,2025,Python,34
+testing-engineer,2026,Python,37
+testing-engineer,2023,API Testing,27
+testing-engineer,2024,API Testing,30
+testing-engineer,2025,API Testing,34
+testing-engineer,2026,API Testing,34
+testing-engineer,2023,CI/CD,18
+testing-engineer,2024,CI/CD,20
+testing-engineer,2025,CI/CD,21
+testing-engineer,2026,CI/CD,23
+testing-engineer,2023,JMeter,16
+testing-engineer,2024,JMeter,19
+testing-engineer,2025,JMeter,19
+testing-engineer,2026,JMeter,22
+testing-engineer,2023,SQL,24
+testing-engineer,2024,SQL,25
+testing-engineer,2025,SQL,27
+testing-engineer,2026,SQL,28
+testing-engineer,2023,Automation,31
+testing-engineer,2024,Automation,33
+testing-engineer,2025,Automation,37
+testing-engineer,2026,Automation,39
+security-engineer,2023,Security,46
+security-engineer,2024,Security,49
+security-engineer,2025,Security,52
+security-engineer,2026,Security,59
+security-engineer,2023,Penetration Testing,24
+security-engineer,2024,Penetration Testing,25
+security-engineer,2025,Penetration Testing,26
+security-engineer,2026,Penetration Testing,29
+security-engineer,2023,Linux,31
+security-engineer,2024,Linux,36
+security-engineer,2025,Linux,39
+security-engineer,2026,Linux,42
+security-engineer,2023,Python,25
+security-engineer,2024,Python,28
+security-engineer,2025,Python,29
+security-engineer,2026,Python,32
+security-engineer,2023,Network,28
+security-engineer,2024,Network,30
+security-engineer,2025,Network,31
+security-engineer,2026,Network,36
+security-engineer,2023,SIEM,17
+security-engineer,2024,SIEM,19
+security-engineer,2025,SIEM,20
+security-engineer,2026,SIEM,21
+security-engineer,2023,Cryptography,14
+security-engineer,2024,Cryptography,16
+security-engineer,2025,Cryptography,17
+security-engineer,2026,Cryptography,19
+security-engineer,2023,IAM,19
+security-engineer,2024,IAM,21
+security-engineer,2025,IAM,22
+security-engineer,2026,IAM,25
+mobile-engineer,2023,Android,40
+mobile-engineer,2024,Android,48
+mobile-engineer,2025,Android,48
+mobile-engineer,2026,Android,53
+mobile-engineer,2023,iOS,38
+mobile-engineer,2024,iOS,42
+mobile-engineer,2025,iOS,43
+mobile-engineer,2026,iOS,48
+mobile-engineer,2023,Kotlin,30
+mobile-engineer,2024,Kotlin,34
+mobile-engineer,2025,Kotlin,34
+mobile-engineer,2026,Kotlin,36
+mobile-engineer,2023,Swift,28
+mobile-engineer,2024,Swift,31
+mobile-engineer,2025,Swift,32
+mobile-engineer,2026,Swift,34
+mobile-engineer,2023,Java,35
+mobile-engineer,2024,Java,36
+mobile-engineer,2025,Java,40
+mobile-engineer,2026,Java,43
+mobile-engineer,2023,React Native,20
+mobile-engineer,2024,React Native,21
+mobile-engineer,2025,React Native,23
+mobile-engineer,2026,React Native,25
+mobile-engineer,2023,Flutter,17
+mobile-engineer,2024,Flutter,19
+mobile-engineer,2025,Flutter,20
+mobile-engineer,2026,Flutter,21
+mobile-engineer,2023,Testing,14
+mobile-engineer,2024,Testing,17
+mobile-engineer,2025,Testing,18
+mobile-engineer,2026,Testing,19

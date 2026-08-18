@@ -1,0 +1,5 @@
+﻿status,configuration,evaluable_query_count,precision@10,recall@10,f1@10,mrr@10,ndcg@10
+diagnostic_only,without_graph,2,0.15,1.0,0.257576,1.0,0.959861
+diagnostic_only,without_evidence,2,0.15,1.0,0.257576,1.0,0.959861
+diagnostic_only,without_rules,2,0.15,1.0,0.257576,0.75,0.82546
+diagnostic_only,full_system,2,0.15,1.0,0.257576,1.0,0.959861

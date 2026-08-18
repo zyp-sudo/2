@@ -1,0 +1,214 @@
+{
+  "generatedAt": "2026-08-15T13:02:26.743Z",
+  "scope": "curated_match_engine_hard_case_regression",
+  "caseCount": 12,
+  "passedCount": 12,
+  "allPassed": true,
+  "note": "Curated adversarial regression only; not an independent hiring-outcome accuracy evaluation.",
+  "results": [
+    {
+      "id": "substring-go-google",
+      "jobId": "golang",
+      "score": 0,
+      "requiredScore": 0,
+      "preferredBonus": 0,
+      "matched": [],
+      "preferredMatched": [],
+      "missing": [
+        "Go",
+        "gRPC",
+        "数据库与缓存优化",
+        "微服务"
+      ],
+      "passed": true
+    },
+    {
+      "id": "alias-golang-positive",
+      "jobId": "golang",
+      "score": 68,
+      "requiredScore": 68,
+      "preferredBonus": 0,
+      "matched": [
+        "Go",
+        "gRPC",
+        "数据库与缓存优化"
+      ],
+      "preferredMatched": [],
+      "missing": [
+        "微服务"
+      ],
+      "passed": true
+    },
+    {
+      "id": "negated-kubernetes-zh",
+      "jobId": "backend",
+      "score": 0,
+      "requiredScore": 0,
+      "preferredBonus": 0,
+      "matched": [],
+      "preferredMatched": [],
+      "missing": [
+        "Java 或 Go",
+        "云原生",
+        "分布式系统",
+        "系统架构",
+        "性能优化"
+      ],
+      "passed": true
+    },
+    {
+      "id": "planned-react",
+      "jobId": "frontend",
+      "score": 0,
+      "requiredScore": 0,
+      "preferredBonus": 0,
+      "matched": [],
+      "preferredMatched": [],
+      "missing": [
+        "React",
+        "TypeScript",
+        "前端工程化",
+        "复杂中后台",
+        "前端性能优化"
+      ],
+      "passed": true
+    },
+    {
+      "id": "target-role-not-evidence",
+      "jobId": "golang",
+      "score": 0,
+      "requiredScore": 0,
+      "preferredBonus": 0,
+      "matched": [],
+      "preferredMatched": [],
+      "missing": [
+        "Go",
+        "gRPC",
+        "数据库与缓存优化",
+        "微服务"
+      ],
+      "passed": true
+    },
+    {
+      "id": "substring-spring-springfield",
+      "jobId": "java",
+      "score": 0,
+      "requiredScore": 0,
+      "preferredBonus": 0,
+      "matched": [],
+      "preferredMatched": [],
+      "missing": [
+        "Java",
+        "Spring Boot",
+        "MyBatis",
+        "MySQL",
+        "Redis"
+      ],
+      "passed": true
+    },
+    {
+      "id": "substring-sql-sqlalchemy",
+      "jobId": "data-analyst",
+      "score": 0,
+      "requiredScore": 0,
+      "preferredBonus": 0,
+      "matched": [],
+      "preferredMatched": [],
+      "missing": [
+        "SQL",
+        "分析工具",
+        "业务分析"
+      ],
+      "passed": true
+    },
+    {
+      "id": "negated-kubernetes-en",
+      "jobId": "backend",
+      "score": 0,
+      "requiredScore": 0,
+      "preferredBonus": 0,
+      "matched": [],
+      "preferredMatched": [],
+      "missing": [
+        "Java 或 Go",
+        "云原生",
+        "分布式系统",
+        "系统架构",
+        "性能优化"
+      ],
+      "passed": true
+    },
+    {
+      "id": "positive-kubernetes",
+      "jobId": "backend",
+      "score": 16,
+      "requiredScore": 16,
+      "preferredBonus": 0,
+      "matched": [
+        "云原生"
+      ],
+      "preferredMatched": [],
+      "missing": [
+        "Java 或 Go",
+        "分布式系统",
+        "系统架构",
+        "性能优化"
+      ],
+      "passed": true
+    },
+    {
+      "id": "full-required-no-preferred",
+      "jobId": "backend",
+      "score": 90,
+      "requiredScore": 90,
+      "preferredBonus": 0,
+      "matched": [
+        "Java 或 Go",
+        "分布式系统",
+        "云原生",
+        "系统架构",
+        "性能优化"
+      ],
+      "preferredMatched": [],
+      "missing": [],
+      "passed": true
+    },
+    {
+      "id": "preferred-bonus",
+      "jobId": "backend",
+      "score": 100,
+      "requiredScore": 90,
+      "preferredBonus": 10,
+      "matched": [
+        "Java 或 Go",
+        "分布式系统",
+        "云原生",
+        "系统架构",
+        "性能优化"
+      ],
+      "preferredMatched": [
+        "可观测性"
+      ],
+      "missing": [],
+      "passed": true
+    },
+    {
+      "id": "empty-evidence",
+      "jobId": "ai",
+      "score": 0,
+      "requiredScore": 0,
+      "preferredBonus": 0,
+      "matched": [],
+      "preferredMatched": [],
+      "missing": [
+        "Python",
+        "RAG",
+        "向量检索",
+        "Agent",
+        "PyTorch",
+        "大模型微调或部署"
+      ],
+      "passed": true
+    }
+  ]
+}

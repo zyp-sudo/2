@@ -39,6 +39,32 @@ type PlanTask = {
   dueDay: number;
   status: "pending" | "in_progress" | "completed";
   completedAt?: string | null;
+  stageType?: "foundation" | "practice" | "validation";
+  gapSkill?: string;
+  dimension?: string;
+};
+
+type PlanReview = {
+  id: string;
+  scoreBefore: number;
+  scoreAfter: number;
+  scoreDelta: number;
+  status: "met_target" | "improved" | "no_change" | "declined";
+  evidence: string[];
+  assessor: string;
+  observedAt: string;
+};
+
+type LearningResource = {
+  id: string;
+  title: string;
+  url: string;
+  summary: string;
+  provider: string;
+  type: string;
+  durationMinutes?: number;
+  updatedAt?: string;
+  matchedSkill: string;
 };
 
 type DevelopmentPlan = {
@@ -57,6 +83,9 @@ type DevelopmentPlan = {
   reviewDate: string;
   summary: string;
   tasks: PlanTask[];
+  reviews?: PlanReview[];
+  latestScore?: number;
+  effectStatus?: PlanReview["status"];
   progress: number;
   updatedAt: string;
   candidate?: (Candidate & { avatar?: string }) | null;
@@ -90,6 +119,11 @@ export default function DevelopmentPlans() {
   const [mentor, setMentor] = useState("");
   const [durationDays, setDurationDays] = useState(90);
   const [updatedAt, setUpdatedAt] = useState("");
+  const [resources, setResources] = useState<LearningResource[]>([]);
+  const [resourceMode, setResourceMode] = useState("");
+  const [resourceLoading, setResourceLoading] = useState(false);
+  const [reviewScore, setReviewScore] = useState("");
+  const [reviewEvidence, setReviewEvidence] = useState("");
 
   const selected = plans.find((plan) => plan.id === selectedId) || plans[0] || null;
   const activeCount = plans.filter((plan) => plan.status === "active").length;
@@ -142,6 +176,30 @@ export default function DevelopmentPlans() {
     load();
   }, []);
 
+  useEffect(() => {
+    if (!selected) {
+      setResources([]);
+      setResourceMode("");
+      return;
+    }
+    let cancelled = false;
+    setResourceLoading(true);
+    Promise.all(selected.skillGaps.slice(0, 3).map((skill) =>
+      requestJson(`/api/hr/learning-resources/search?q=${encodeURIComponent(skill)}&limit=4`),
+    )).then((responses) => {
+      if (cancelled) return;
+      const deduped = new Map<string, LearningResource>();
+      responses.flatMap((response) => response.resources || []).forEach((resource: LearningResource) => deduped.set(resource.url, resource));
+      setResources([...deduped.values()].slice(0, 8));
+      setResourceMode(responses.some((response) => response.mode === "live") ? "live" : "curated_fallback");
+    }).catch((reason) => {
+      if (!cancelled) setError(reason instanceof Error ? reason.message : "课程资源检索失败");
+    }).finally(() => {
+      if (!cancelled) setResourceLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [selected?.id]);
+
   const createPlan = async () => {
     if (!candidateId) {
       setError("请先选择人才");
@@ -189,6 +247,26 @@ export default function DevelopmentPlans() {
     if (!selected) return;
     const nextStatus = task.status === "pending" ? "in_progress" : task.status === "in_progress" ? "completed" : "pending";
     updatePlan(selected.id, { tasks: [{ id: task.id, status: nextStatus }] });
+  };
+
+  const recordReview = async () => {
+    if (!selected) return;
+    setSaving(true);
+    setError("");
+    try {
+      const result = await requestJson(`/api/hr/development-plans/${selected.id}/reviews`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scoreAfter: Number(reviewScore), evidence: reviewEvidence, assessor: selected.owner }),
+      });
+      setPlans((rows) => rows.map((plan) => plan.id === selected.id ? { ...plan, ...result.plan } : plan));
+      setReviewScore("");
+      setReviewEvidence("");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "记录阶段复评失败");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -310,6 +388,23 @@ export default function DevelopmentPlans() {
                 <div>{selected.skillGaps.map((gap) => <span key={gap}>{gap}</span>)}</div>
               </section>
 
+              <section className="development-resources">
+                <div className="section-title">
+                  <div><BookOpenCheck /><span><strong>匹配学习资源</strong><small>{resourceMode === "live" ? "Microsoft Learn 实时目录" : "官方资源库兜底"}</small></span></div>
+                  {resourceLoading ? <RefreshCw className="spin" size={16} /> : null}
+                </div>
+                <div className="development-resource-grid">
+                  {resources.map((resource) => (
+                    <a key={resource.url} href={resource.url} target="_blank" rel="noreferrer">
+                      <small>{resource.provider} · {resource.matchedSkill}</small>
+                      <strong>{resource.title}</strong>
+                      <p>{resource.summary || "打开官方学习资源查看课程内容。"}</p>
+                    </a>
+                  ))}
+                  {!resourceLoading && !resources.length ? <p className="development-resource-empty">当前关键词暂无匹配资源，请由负责人补充课程或实践材料。</p> : null}
+                </div>
+              </section>
+
               <section className="development-timeline">
                 <div className="section-title">
                   <div><ClipboardCheck /><span><strong>阶段任务</strong><small>点击任务状态可依次切换“待开始—进行中—已完成”</small></span></div>
@@ -330,6 +425,23 @@ export default function DevelopmentPlans() {
                     </article>
                   ))}
                 </div>
+              </section>
+
+              <section className="development-effect-review">
+                <div className="section-title"><div><Target /><span><strong>学习成效复评</strong><small>记录同一评分口径下的基线、复评分和成果证据</small></span></div></div>
+                {(selected.reviews || []).map((review) => (
+                  <article key={review.id}>
+                    <strong>{review.scoreBefore} → {review.scoreAfter}</strong>
+                    <span>{review.scoreDelta >= 0 ? "+" : ""}{review.scoreDelta} 分 · {review.status === "met_target" ? "达到目标" : review.status === "improved" ? "有所提升" : review.status === "no_change" ? "暂无变化" : "出现下降"}</span>
+                    <small>{review.evidence.join("；")} · {new Date(review.observedAt).toLocaleDateString("zh-CN")}</small>
+                  </article>
+                ))}
+                <div className="development-review-form">
+                  <label><span>本次复评分</span><input type="number" min="0" max="100" value={reviewScore} onChange={(event) => setReviewScore(event.target.value)} placeholder="0-100" /></label>
+                  <label><span>成果证据</span><input value={reviewEvidence} onChange={(event) => setReviewEvidence(event.target.value)} placeholder="项目链接、验收记录或证书编号" /></label>
+                  <button onClick={recordReview} disabled={saving || !reviewScore || !reviewEvidence.trim() || !selected.tasks.some((task) => task.status === "completed")}>记录阶段复评</button>
+                </div>
+                {!selected.tasks.some((task) => task.status === "completed") ? <p className="development-review-hint">至少完成一项阶段任务后才能登记成效复评。</p> : null}
               </section>
 
               <footer className="development-review">

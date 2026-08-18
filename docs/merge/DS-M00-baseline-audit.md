@@ -52,7 +52,7 @@
 | RAG | LangChain + ChromaDB | ChromaDB 数据已生成，无运行时检索链 |
 | 前端 | React 19 + TypeScript | **已落地**（唯一正式入口） |
 | 图谱可视化 | AntV G6 / ECharts | 待接入 |
-| 简历解析 | PaddleOCR / Tesseract | 文本型 PDF/DOCX 可用，OCR 待安装 |
+| 简历解析 | Tesseract.js / pdf-parse / Mammoth | 当前版本已支持文本型与扫描/混合 PDF、DOCX、图片，并内置中英文 OCR 模型；正式大样本准确率待双人标注评测 |
 
 ## 4. F 项目目录与关键模块职责
 

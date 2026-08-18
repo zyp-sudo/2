@@ -50,7 +50,13 @@ export async function fetchAgentHealth(): Promise<HealthCheckResult> {
   let resp: Response;
   try {
     resp = await fetch(`${BASE}/health`);
+    // #region agent log
+    fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"post-fix",hypothesisId:"A1",location:"companyAgent.ts:fetchAgentHealth",message:"health http response",data:{url:`${BASE}/health`,status:resp.status,ok:resp.ok,contentType:resp.headers.get("content-type")||""},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
   } catch (err) {
+    // #region agent log
+    fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"post-fix",hypothesisId:"A2",location:"companyAgent.ts:fetchAgentHealth",message:"health request failed",data:{url:`${BASE}/health`,error:err instanceof Error?err.message:String(err)},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
     return {
       state: "unavailable",
       reason: err instanceof Error ? err.message : "网络请求失败",
@@ -60,6 +66,9 @@ export async function fetchAgentHealth(): Promise<HealthCheckResult> {
   /* ── Guard: HTML response (e.g. Express fallback index.html) ── */
   const contentType = (resp.headers.get("content-type") || "").toLowerCase();
   if (contentType.includes("text/html")) {
+    // #region agent log
+    fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"post-fix",hypothesisId:"A2",location:"companyAgent.ts:fetchAgentHealth",message:"health returned html",data:{status:resp.status,contentType},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
     return {
       state: "unavailable",
       reason: "服务器返回 HTML，请检查代理路径是否正确",
@@ -67,6 +76,9 @@ export async function fetchAgentHealth(): Promise<HealthCheckResult> {
   }
 
   if (!resp.ok) {
+    // #region agent log
+    fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"post-fix",hypothesisId:"A1",location:"companyAgent.ts:fetchAgentHealth",message:"health non-200",data:{status:resp.status,statusText:resp.statusText},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
     return {
       state: "unavailable",
       reason: `HTTP ${resp.status} ${resp.statusText}`.trim(),
@@ -77,6 +89,9 @@ export async function fetchAgentHealth(): Promise<HealthCheckResult> {
   try {
     data = await resp.json();
   } catch {
+    // #region agent log
+    fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"post-fix",hypothesisId:"A1",location:"companyAgent.ts:fetchAgentHealth",message:"health non-json body",data:{status:resp.status},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
     return {
       state: "unavailable",
       reason: "health 响应不是合法 JSON",
@@ -91,6 +106,9 @@ export async function fetchAgentHealth(): Promise<HealthCheckResult> {
   }
 
   if (!isBoolean(data.enabled) || !isBoolean(data.configured)) {
+    // #region agent log
+    fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"post-fix",hypothesisId:"A1",location:"companyAgent.ts:fetchAgentHealth",message:"health schema mismatch",data:{keys:Object.keys(data),enabledType:typeof data.enabled,configuredType:typeof data.configured},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
     return {
       state: "unavailable",
       reason: "health 响应缺少 enabled/configured 布尔字段",
@@ -149,6 +167,9 @@ export async function evaluateWithAgent(payload: {
   localDimensions?: Record<string, number>;
 }): Promise<EvaluateResult> {
   const requestId = crypto.randomUUID();
+  // #region agent log
+  fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"post-fix",hypothesisId:"A3",location:"companyAgent.ts:evaluateWithAgent",message:"evaluate request start",data:{jobId:payload.jobId,jobTitle:payload.jobTitle,resumeLen:payload.resumeText?.length||0,localScore:payload.localScore},timestamp:Date.now()})}).catch(()=>{});
+  // #endregion
 
   let resp: Response;
   try {
@@ -214,6 +235,9 @@ export async function evaluateWithAgent(payload: {
   }
 
   if (status === "disabled") {
+    // #region agent log
+    fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"post-fix",hypothesisId:"A3",location:"companyAgent.ts:evaluateWithAgent",message:"evaluate returned disabled",data:{requestId},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
     return { status: "disabled" };
   }
 

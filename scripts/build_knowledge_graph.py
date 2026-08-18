@@ -20,6 +20,8 @@ NODES_PATH = KG_DIR / "nodes.csv"
 EDGES_PATH = KG_DIR / "edges.csv"
 ROLE_ALIASES_PATH = KG_DIR / "role_aliases.csv"
 SKILL_TRENDS_PATH = KG_DIR / "skill_trends.csv"
+INDUSTRY_SKILL_TRENDS_PATH = KG_DIR / "industry_skill_trends.csv"
+INDUSTRY_SKILL_TRENDS_MANIFEST_PATH = KG_DIR / "industry_skill_trends.manifest.json"
 GRAPH_VERSIONS_PATH = KG_DIR / "graph_versions.csv"
 MANIFEST_PATH = KG_DIR / "kg_manifest.json"
 
@@ -28,10 +30,25 @@ NODE_FIELDS = ["id", "label", "type", "canonical", "count", "first_seen", "last_
 EDGE_FIELDS = ["id", "from", "to", "type", "weight", "confidence", "first_seen", "last_seen", "evidence"]
 ROLE_ALIAS_FIELDS = ["alias", "canonical_role_id", "canonical_role", "evidence_count"]
 SKILL_TREND_FIELDS = ["period", "role_id", "role", "skill", "dimension", "demand", "source_count", "evidence_count"]
+INDUSTRY_SKILL_TREND_FIELDS = ["period", "industry", "role_id", "role", "skill", "dimension", "demand", "source_count", "evidence_count"]
 GRAPH_VERSION_FIELDS = ["version_id", "period", "node_count", "edge_count", "job_count", "skill_mentions"]
 
 # Taxonomy rule version for manifest audit trail
 TAXONOMY_VERSION = "2.0-word-boundary"
+INDUSTRY_RULE_VERSION = "1.0-keyword-evidence"
+
+INDUSTRY_KEYWORDS = [
+    ("游戏与互动娱乐", ("游戏", "game", "unity", "unreal", "ue4", "ue5", "roblox")),
+    ("金融", ("金融", "银行", "证券", "保险", "支付", "fintech")),
+    ("零售与电商", ("零售", "电商", "商超", "商城", "店铺", "消费品", "e-commerce")),
+    ("医疗健康", ("医疗", "健康", "医院", "医药", "clinical", "healthcare")),
+    ("教育", ("教育", "学校", "教学", "课程", "edtech")),
+    ("交通与物流", ("交通", "物流", "出行", "配送", "供应链", "automotive")),
+    ("制造与能源", ("制造", "工业", "能源", "电力", "电网", "汽车", "新能源")),
+    ("云计算与企业服务", ("云计算", "腾讯云", "华为云", "百度智能云", "saas", "paas", "cloud")),
+    ("内容与社交", ("内容", "社交", "视频", "音乐", "媒体", "广告", "直播")),
+    ("本地生活", ("本地生活", "外卖", "到店", "酒旅", "餐饮", "团购")),
+]
 
 
 # Reuse taxonomy module for all classification and dimension mapping
@@ -122,6 +139,30 @@ def skill_dimension(skill):
     return DIMENSION_BY_SKILL.get(skill, "其他能力")
 
 
+def infer_industry(row):
+    """Assign a coarse, auditable industry label from explicit job evidence.
+
+    This is intentionally deterministic.  Unmatched jobs stay in a general
+    bucket instead of receiving a model-inferred industry label.
+    """
+    text = " ".join(
+        normalize_text(row.get(field, "")).lower()
+        for field in (
+            "job_title",
+            "company",
+            "department",
+            "product",
+            "category",
+            "responsibility",
+            "requirement",
+        )
+    )
+    for industry, keywords in INDUSTRY_KEYWORDS:
+        if any(keyword.lower() in text for keyword in keywords):
+            return industry
+    return "通用数字技术"
+
+
 def add_node(nodes, node_id, label, node_type, canonical, period, properties=None):
     item = nodes.setdefault(node_id, {
         "id": node_id,
@@ -169,6 +210,8 @@ def build(input_path=None, output_dir=None):
     edges_path = output_dir / "edges.csv"
     role_aliases_path = output_dir / "role_aliases.csv"
     skill_trends_path = output_dir / "skill_trends.csv"
+    industry_skill_trends_path = output_dir / "industry_skill_trends.csv"
+    industry_skill_trends_manifest_path = output_dir / "industry_skill_trends.manifest.json"
     graph_versions_path = output_dir / "graph_versions.csv"
     manifest_path = output_dir / "kg_manifest.json"
 
@@ -179,6 +222,9 @@ def build(input_path=None, output_dir=None):
     trend_counts = Counter()
     trend_sources = defaultdict(set)       # unique source_ids per trend point
     trend_evidence = defaultdict(set)      # unique job record_ids per trend point
+    industry_trend_counts = Counter()
+    industry_trend_sources = defaultdict(set)
+    industry_trend_evidence = defaultdict(set)
     role_labels = {}
     period_jobs = Counter()
     period_skill_mentions = Counter()
@@ -189,6 +235,7 @@ def build(input_path=None, output_dir=None):
             continue
         period = parse_period(row.get("published_at") or row.get("collected_at"))
         role_id, role_label = canonical_role(row, skills)
+        industry = infer_industry(row)
         role_labels.setdefault(role_id, role_label)
         role_node_id = f"role:{role_id}"
         title_alias = normalize_text(row.get("job_title", ""))
@@ -218,6 +265,10 @@ def build(input_path=None, output_dir=None):
             trend_counts[(period, role_id, skill, dimension)] += 1
             trend_sources[(period, role_id, skill)].add(row.get("source_id", ""))
             trend_evidence[(period, role_id, skill)].add(row.get("record_id", ""))
+            industry_key = (period, industry, role_id, skill, dimension)
+            industry_trend_counts[industry_key] += 1
+            industry_trend_sources[industry_key].add(row.get("source_id", ""))
+            industry_trend_evidence[industry_key].add(row.get("record_id", ""))
             period_skill_mentions[period] += 1
 
     nodes_rows = sorted(nodes.values(), key=lambda item: (item["type"], -item["count"], item["label"]))
@@ -248,6 +299,24 @@ def build(input_path=None, output_dir=None):
         })
     trend_rows.sort(key=lambda item: (date_sort_key(item["period"]), item["role"], -int(item["demand"])))
 
+    industry_trend_rows = []
+    for (period, industry, role_id, skill, dimension), demand in industry_trend_counts.items():
+        key = (period, industry, role_id, skill, dimension)
+        industry_trend_rows.append({
+            "period": period,
+            "industry": industry,
+            "role_id": role_id,
+            "role": role_labels[role_id],
+            "skill": skill,
+            "dimension": dimension,
+            "demand": demand,
+            "source_count": len(industry_trend_sources[key]),
+            "evidence_count": len(industry_trend_evidence[key]),
+        })
+    industry_trend_rows.sort(
+        key=lambda item: (date_sort_key(item["period"]), item["industry"], item["role"], -int(item["demand"]))
+    )
+
     version_rows = []
     for period in sorted(period_jobs, key=date_sort_key):
         active_nodes = {item["id"] for item in nodes_rows if date_sort_key(item["first_seen"]) <= date_sort_key(period) <= date_sort_key(item["last_seen"])}
@@ -265,6 +334,7 @@ def build(input_path=None, output_dir=None):
     write_csv(edges_path, EDGE_FIELDS, edge_rows)
     write_csv(role_aliases_path, ROLE_ALIAS_FIELDS, alias_rows)
     write_csv(skill_trends_path, SKILL_TREND_FIELDS, trend_rows)
+    write_csv(industry_skill_trends_path, INDUSTRY_SKILL_TREND_FIELDS, industry_trend_rows)
     write_csv(graph_versions_path, GRAPH_VERSION_FIELDS, version_rows)
 
     # ── Audit: role distribution ──
@@ -279,6 +349,25 @@ def build(input_path=None, output_dir=None):
     input_bytes = input_path.read_bytes() if input_path.exists() else b""
     input_hash = hashlib.sha256(input_bytes).hexdigest()[:24] if input_bytes else "no-input"
 
+    industry_manifest = {
+        "generated_at": now_iso(),
+        "input": str(input_path.relative_to(ROOT)) if input_path.is_relative_to(ROOT) else str(input_path),
+        "input_hash": input_hash,
+        "input_records": len(jobs),
+        "industry_rule_version": INDUSTRY_RULE_VERSION,
+        "industry_trend_rows": len(industry_trend_rows),
+        "industries": sorted({item["industry"] for item in industry_trend_rows}),
+        "period_range": [
+            min((item["period"] for item in industry_trend_rows), key=date_sort_key, default="unknown"),
+            max((item["period"] for item in industry_trend_rows), key=date_sort_key, default="unknown"),
+        ],
+        "usage": "cross_industry_candidate_discovery_baseline",
+    }
+    industry_skill_trends_manifest_path.write_text(
+        json.dumps(industry_manifest, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
     manifest = {
         "generated_at": now_iso(),
         "taxonomy_version": TAXONOMY_VERSION,
@@ -288,13 +377,17 @@ def build(input_path=None, output_dir=None):
         "outputs": [
             str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p)
             for p in [nodes_path, edges_path, role_aliases_path,
-                      skill_trends_path, graph_versions_path]
+                      skill_trends_path, industry_skill_trends_path,
+                      industry_skill_trends_manifest_path, graph_versions_path]
         ],
         "job_records_read": len(jobs),
         "nodes": len(nodes_rows),
         "edges": len(edge_rows),
         "role_aliases": len(alias_rows),
         "trend_rows": len(trend_rows),
+        "industry_trend_rows": len(industry_trend_rows),
+        "industry_rule_version": INDUSTRY_RULE_VERSION,
+        "industries": sorted({item["industry"] for item in industry_trend_rows}),
         "versions": len(version_rows),
         "audit": {
             "roles": len(role_labels),
@@ -327,6 +420,7 @@ def build(input_path=None, output_dir=None):
             "Use monthly period from published_at, falling back to collected_at.",
             "Write graph_versions.csv for versioned graph snapshots.",
             "Write skill_trends.csv for queries like demand in the past N months.",
+            "Write industry_skill_trends.csv with deterministic industry evidence for gated transfer forecasts.",
         ],
     }
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")

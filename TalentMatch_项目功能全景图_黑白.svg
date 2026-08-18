@@ -1,0 +1,257 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1120" viewBox="0 0 1800 1120" role="img" aria-labelledby="title desc">
+  <title id="title">TalentMatch 项目功能全景图</title>
+  <desc id="desc">从多源岗位数据治理、岗位知识组织、分析洞察、人才评估到招聘协同的可信业务闭环。</desc>
+  <defs>
+    <style>
+      .title { font: 700 38px "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #000; }
+      .subtitle { font: 18px "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #000; letter-spacing: 2px; }
+      .stage-no { font: 700 16px "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #fff; }
+      .stage-title { font: 700 24px "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #000; }
+      .head { font: 700 20px "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #000; }
+      .body { font: 17px "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #000; }
+      .small { font: 15px "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #000; }
+      .tiny { font: 14px "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #000; }
+      .card { fill: #fff; stroke: #000; stroke-width: 2.2; }
+      .inner { fill: #fff; stroke: #000; stroke-width: 1.5; }
+      .solid { fill: #000; stroke: #000; stroke-width: 1.5; }
+      .line { fill: none; stroke: #000; stroke-width: 2; }
+      .arrow { fill: none; stroke: #000; stroke-width: 2.4; marker-end: url(#arrow); }
+      .feedback { fill: none; stroke: #000; stroke-width: 2; stroke-dasharray: 9 7; marker-end: url(#arrow); }
+      .divider { stroke: #000; stroke-width: 1.2; }
+    </style>
+    <marker id="arrow" markerWidth="11" markerHeight="11" refX="9" refY="3.5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,7 L10,3.5 z" fill="#000"/>
+    </marker>
+  </defs>
+
+  <rect width="1800" height="1120" fill="#fff"/>
+
+  <!-- 标题 -->
+  <text x="900" y="58" text-anchor="middle" class="title">TalentMatch 项目功能全景图</text>
+  <text x="900" y="91" text-anchor="middle" class="subtitle">从岗位事实到人才决策的可信闭环</text>
+  <line x1="90" y1="116" x2="1710" y2="116" class="divider"/>
+
+  <!-- 主业务流箭头 -->
+  <path d="M379 345 L413 345" class="arrow"/>
+  <path d="M713 345 L747 345" class="arrow"/>
+  <path d="M1047 345 L1081 345" class="arrow"/>
+  <path d="M1381 345 L1415 345" class="arrow"/>
+
+  <!-- 01 数据治理 -->
+  <g transform="translate(70,145)">
+    <rect width="309" height="420" rx="10" class="card"/>
+    <rect x="20" y="18" width="42" height="28" rx="14" class="solid"/>
+    <text x="41" y="38" text-anchor="middle" class="stage-no">01</text>
+    <text x="154.5" y="82" text-anchor="middle" class="stage-title">数据采集与治理</text>
+
+    <!-- 文档入口图标 -->
+    <g transform="translate(113,105)">
+      <rect x="0" y="8" width="60" height="72" rx="3" class="inner"/>
+      <path d="M39 8 L60 29 L39 29 Z" class="solid"/>
+      <line x1="12" y1="42" x2="48" y2="42" class="line"/>
+      <line x1="12" y1="54" x2="48" y2="54" class="line"/>
+      <line x1="12" y1="66" x2="38" y2="66" class="line"/>
+      <path d="M-23 30 L-5 30" class="arrow"/>
+      <path d="M65 30 L83 30" class="arrow"/>
+    </g>
+
+    <line x1="22" y1="207" x2="287" y2="207" class="divider"/>
+    <text x="34" y="239" class="body">• 官方招聘源适配采集</text>
+    <text x="34" y="273" class="body">• 统一 Schema 与字段标准化</text>
+    <text x="34" y="307" class="body">• 去重归并与质量评分</text>
+    <text x="34" y="341" class="body">• 来源、时间和版本追溯</text>
+    <rect x="20" y="365" width="269" height="38" rx="4" class="inner"/>
+    <text x="154.5" y="390" text-anchor="middle" class="small">把分散数据变成可信岗位事实</text>
+  </g>
+
+  <!-- 02 岗位知识 -->
+  <g transform="translate(404,145)">
+    <rect width="309" height="420" rx="10" class="card"/>
+    <rect x="20" y="18" width="42" height="28" rx="14" class="solid"/>
+    <text x="41" y="38" text-anchor="middle" class="stage-no">02</text>
+    <text x="154.5" y="82" text-anchor="middle" class="stage-title">岗位知识组织</text>
+
+    <!-- 知识图谱图标 -->
+    <g transform="translate(103,111)">
+      <line x1="14" y1="42" x2="53" y2="15" class="line"/>
+      <line x1="14" y1="42" x2="55" y2="72" class="line"/>
+      <line x1="53" y1="15" x2="91" y2="42" class="line"/>
+      <line x1="55" y1="72" x2="91" y2="42" class="line"/>
+      <circle cx="14" cy="42" r="11" class="solid"/>
+      <circle cx="53" cy="15" r="10" class="inner"/>
+      <circle cx="55" cy="72" r="10" class="inner"/>
+      <circle cx="91" cy="42" r="13" class="solid"/>
+    </g>
+
+    <line x1="22" y1="207" x2="287" y2="207" class="divider"/>
+    <text x="34" y="239" class="body">• 岗位族归一与技能词表</text>
+    <text x="34" y="273" class="body">• 岗位—技能—能力关系建模</text>
+    <text x="34" y="307" class="body">• 全景图谱与版本对比</text>
+    <text x="34" y="341" class="body">• 全文、向量和关系索引</text>
+    <rect x="20" y="365" width="269" height="38" rx="4" class="inner"/>
+    <text x="154.5" y="390" text-anchor="middle" class="small">同一岗位、同一技能、同一口径</text>
+  </g>
+
+  <!-- 03 分析洞察 -->
+  <g transform="translate(738,145)">
+    <rect width="309" height="420" rx="10" class="card"/>
+    <rect x="20" y="18" width="42" height="28" rx="14" class="solid"/>
+    <text x="41" y="38" text-anchor="middle" class="stage-no">03</text>
+    <text x="154.5" y="82" text-anchor="middle" class="stage-title">分析与趋势洞察</text>
+
+    <!-- 趋势图标 -->
+    <g transform="translate(102,111)">
+      <line x1="5" y1="77" x2="105" y2="77" class="line"/>
+      <line x1="5" y1="77" x2="5" y2="3" class="line"/>
+      <polyline points="12,65 35,52 54,58 76,29 99,15" class="arrow"/>
+      <line x1="12" y1="45" x2="99" y2="45" class="line" stroke-dasharray="5 5"/>
+    </g>
+
+    <line x1="22" y1="207" x2="287" y2="207" class="divider"/>
+    <text x="34" y="239" class="body">• 岗位版本与技能需求对比</text>
+    <text x="34" y="273" class="body">• 3—6 月基线预测与区间</text>
+    <text x="34" y="307" class="body">• 技能分布漂移检测</text>
+    <text x="34" y="341" class="body">• 新岗位候选与定义辅助</text>
+    <rect x="20" y="365" width="269" height="38" rx="4" class="inner"/>
+    <text x="154.5" y="390" text-anchor="middle" class="small">发现变化，但不替代专家判断</text>
+  </g>
+
+  <!-- 04 人才评估 -->
+  <g transform="translate(1072,145)">
+    <rect width="309" height="420" rx="10" class="card"/>
+    <rect x="20" y="18" width="42" height="28" rx="14" class="solid"/>
+    <text x="41" y="38" text-anchor="middle" class="stage-no">04</text>
+    <text x="154.5" y="82" text-anchor="middle" class="stage-title">人才评估与解释</text>
+
+    <!-- 人才匹配图标 -->
+    <g transform="translate(96,108)">
+      <circle cx="31" cy="24" r="17" class="inner"/>
+      <path d="M2 78 C5 51 57 51 60 78" class="line"/>
+      <rect x="70" y="12" width="46" height="66" rx="3" class="inner"/>
+      <line x1="80" y1="30" x2="106" y2="30" class="line"/>
+      <line x1="80" y1="43" x2="106" y2="43" class="line"/>
+      <path d="M56 42 L72 42" class="arrow"/>
+      <path d="M82 61 L91 69 L108 53" class="line"/>
+    </g>
+
+    <line x1="22" y1="207" x2="287" y2="207" class="divider"/>
+    <text x="34" y="239" class="body">• 文本简历解析与人才画像</text>
+    <text x="34" y="273" class="body">• 多维匹配与候选人对比</text>
+    <text x="34" y="307" class="body">• 命中证据与能力差距</text>
+    <text x="34" y="341" class="body">• 分阶段学习建议</text>
+    <rect x="20" y="365" width="269" height="38" rx="4" class="inner"/>
+    <text x="154.5" y="390" text-anchor="middle" class="small">分数能解释，缺口可以行动</text>
+  </g>
+
+  <!-- 05 招聘协同 -->
+  <g transform="translate(1406,145)">
+    <rect width="309" height="420" rx="10" class="card"/>
+    <rect x="20" y="18" width="42" height="28" rx="14" class="solid"/>
+    <text x="41" y="38" text-anchor="middle" class="stage-no">05</text>
+    <text x="154.5" y="82" text-anchor="middle" class="stage-title">招聘协同与审核</text>
+
+    <!-- 协同审核图标 -->
+    <g transform="translate(101,107)">
+      <rect x="7" y="10" width="92" height="70" rx="5" class="inner"/>
+      <line x1="7" y1="31" x2="99" y2="31" class="line"/>
+      <line x1="28" y1="4" x2="28" y2="18" class="line"/>
+      <line x1="78" y1="4" x2="78" y2="18" class="line"/>
+      <path d="M29 54 L43 67 L74 43" class="line"/>
+      <circle cx="100" cy="69" r="17" class="solid"/>
+      <path d="M92 69 L98 75 L109 62" fill="none" stroke="#fff" stroke-width="2.5"/>
+    </g>
+
+    <line x1="22" y1="207" x2="287" y2="207" class="divider"/>
+    <text x="34" y="239" class="body">• 评估档案与特别关注</text>
+    <text x="34" y="273" class="body">• 面试排期、反馈与决策</text>
+    <text x="34" y="307" class="body">• 低置信结果自动拦截</text>
+    <text x="34" y="341" class="body">• 人工复核与审核留痕</text>
+    <rect x="20" y="365" width="269" height="38" rx="4" class="inner"/>
+    <text x="154.5" y="390" text-anchor="middle" class="small">让分析结果进入真实业务流程</text>
+  </g>
+
+  <!-- 反馈闭环 -->
+  <path d="M1560 565 L1560 596 L225 596 L225 565" class="feedback"/>
+  <rect x="765" y="579" width="270" height="34" fill="#fff"/>
+  <text x="900" y="601" text-anchor="middle" class="small">审核与业务反馈驱动持续治理</text>
+
+  <!-- 统一底座 -->
+  <rect x="70" y="638" width="1645" height="335" rx="10" class="card"/>
+  <rect x="70" y="638" width="1645" height="55" rx="10" class="solid"/>
+  <rect x="70" y="675" width="1645" height="18" class="solid"/>
+  <text x="900" y="675" text-anchor="middle" class="stage-no" style="font-size:22px">统一数据、检索与可信治理底座</text>
+
+  <!-- 统一语义 -->
+  <g transform="translate(98,722)">
+    <rect width="475" height="215" rx="7" class="inner"/>
+    <text x="237.5" y="38" text-anchor="middle" class="head">统一语义与数据契约</text>
+    <line x1="22" y1="55" x2="453" y2="55" class="divider"/>
+    <rect x="24" y="78" width="128" height="43" rx="4" class="inner"/>
+    <text x="88" y="105" text-anchor="middle" class="small">稳定实体 ID</text>
+    <rect x="173" y="78" width="128" height="43" rx="4" class="inner"/>
+    <text x="237" y="105" text-anchor="middle" class="small">统一 Schema</text>
+    <rect x="322" y="78" width="128" height="43" rx="4" class="inner"/>
+    <text x="386" y="105" text-anchor="middle" class="small">岗位族</text>
+    <rect x="24" y="141" width="128" height="43" rx="4" class="inner"/>
+    <text x="88" y="168" text-anchor="middle" class="small">技能词表</text>
+    <rect x="173" y="141" width="128" height="43" rx="4" class="inner"/>
+    <text x="237" y="168" text-anchor="middle" class="small">来源与时间</text>
+    <rect x="322" y="141" width="128" height="43" rx="4" class="inner"/>
+    <text x="386" y="168" text-anchor="middle" class="small">版本与内容哈希</text>
+  </g>
+
+  <!-- 数据引擎 -->
+  <g transform="translate(595,722)">
+    <rect width="610" height="215" rx="7" class="inner"/>
+    <text x="305" y="38" text-anchor="middle" class="head">专业数据引擎协同</text>
+    <line x1="22" y1="55" x2="588" y2="55" class="divider"/>
+
+    <g transform="translate(25,75)">
+      <ellipse cx="62" cy="15" rx="52" ry="13" class="inner"/>
+      <path d="M10 15 L10 78 C10 95 114 95 114 78 L114 15" class="line"/>
+      <ellipse cx="62" cy="78" rx="52" ry="13" class="inner"/>
+      <text x="62" y="47" text-anchor="middle" class="head">MySQL</text>
+      <text x="62" y="117" text-anchor="middle" class="tiny">业务事实</text>
+    </g>
+    <g transform="translate(170,75)">
+      <rect x="9" y="7" width="106" height="79" rx="5" class="inner"/>
+      <circle cx="42" cy="42" r="19" class="line"/>
+      <line x1="56" y1="56" x2="75" y2="74" class="line"/>
+      <text x="84" y="40" text-anchor="middle" class="small">ES</text>
+      <text x="62" y="117" text-anchor="middle" class="tiny">BM25 全文检索</text>
+    </g>
+    <g transform="translate(315,75)">
+      <line x1="25" y1="55" x2="61" y2="22" class="line"/>
+      <line x1="25" y1="55" x2="83" y2="72" class="line"/>
+      <line x1="61" y1="22" x2="100" y2="51" class="line"/>
+      <circle cx="25" cy="55" r="10" class="solid"/>
+      <circle cx="61" cy="22" r="9" class="inner"/>
+      <circle cx="83" cy="72" r="9" class="inner"/>
+      <circle cx="100" cy="51" r="11" class="solid"/>
+      <text x="62" y="117" text-anchor="middle" class="tiny">Neo4j 关系图谱</text>
+    </g>
+    <g transform="translate(460,75)">
+      <ellipse cx="62" cy="15" rx="52" ry="13" class="inner"/>
+      <path d="M10 15 L10 78 C10 95 114 95 114 78 L114 15" class="line"/>
+      <ellipse cx="62" cy="78" rx="52" ry="13" class="inner"/>
+      <path d="M30 48 L44 38 L58 55 L73 31 L94 48" class="line"/>
+      <text x="62" y="117" text-anchor="middle" class="tiny">Milvus 向量语义</text>
+    </g>
+  </g>
+
+  <!-- 可信治理 -->
+  <g transform="translate(1227,722)">
+    <rect width="460" height="215" rx="7" class="inner"/>
+    <text x="230" y="38" text-anchor="middle" class="head">可信 RAG 与运行治理</text>
+    <line x1="22" y1="55" x2="438" y2="55" class="divider"/>
+    <text x="28" y="88" class="body">• RRF 混合召回与结构化 Citation</text>
+    <text x="28" y="120" class="body">• 置信度阈值、拒答与人工复核</text>
+    <text x="28" y="152" class="body">• Audit Log、检索轨迹与来源回查</text>
+    <text x="28" y="184" class="body">• 索引重建、删除同步与显式降级</text>
+  </g>
+
+  <!-- 价值总结 -->
+  <line x1="70" y1="1012" x2="1715" y2="1012" class="divider"/>
+  <text x="900" y="1055" text-anchor="middle" class="head">核心价值：可追溯　·　可解释　·　可复核　·　可降级　·　可持续更新</text>
+  <text x="900" y="1087" text-anchor="middle" class="small">模型负责增强表达，数据、规则和证据负责约束事实与业务判断</text>
+</svg>

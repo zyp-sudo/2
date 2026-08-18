@@ -1,0 +1,104 @@
+{
+  "fieldAudit": {
+    "complete": true,
+    "missing": []
+  },
+  "privacyAudit": {
+    "passed": true,
+    "findings": []
+  },
+  "report": {
+    "schemaVersion": "assessment_report_v1",
+    "reportId": "TM-33CED050B85C",
+    "privacyMode": "redacted",
+    "generatedAt": "2026-08-15T09:00:00.000Z",
+    "dataTimestamp": "2026-08-15T08:00:00.000Z",
+    "targetJob": {
+      "id": "backend",
+      "title": "高级后端工程师"
+    },
+    "candidate": {
+      "reference": "TM-A1C043DC303D",
+      "displayName": "候选人（已脱敏）",
+      "email": "[已脱敏邮箱]",
+      "phone": "[已脱敏电话]"
+    },
+    "resumeParsing": {
+      "status": "passed",
+      "parser": "pdf-native",
+      "pageCount": 2,
+      "ocrApplied": false,
+      "qualityScore": 96,
+      "warnings": []
+    },
+    "summary": {
+      "totalScore": 82,
+      "matchLevel": "优秀匹配",
+      "scoreSource": "required_preferred_weighted_coverage_v2",
+      "scoreLocked": true
+    },
+    "dimensions": [
+      {
+        "name": "编程语言",
+        "score": 100
+      },
+      {
+        "name": "工程实践",
+        "score": 86
+      },
+      {
+        "name": "云原生",
+        "score": 40
+      },
+      {
+        "name": "架构能力",
+        "score": 78
+      }
+    ],
+    "matchedEvidence": [
+      {
+        "skill": "Java",
+        "dimension": "编程语言",
+        "sourceRequirement": "5 年以上 Java/Go 开发经验",
+        "snippet": "候选人负责 Java 核心服务，联系 [已脱敏手机号] / [已脱敏邮箱]",
+        "line": 12
+      },
+      {
+        "skill": "分布式系统",
+        "dimension": "架构能力",
+        "sourceRequirement": "熟悉分布式系统与云原生技术",
+        "snippet": "负责分布式订单系统拆分与限流降级，峰值吞吐提升 35%",
+        "line": 28
+      }
+    ],
+    "keyGaps": [
+      {
+        "skill": "Kubernetes",
+        "dimension": "云原生",
+        "weight": 1.4,
+        "prerequisites": [
+          "Docker"
+        ],
+        "sourceRequirement": "熟悉分布式系统与云原生技术"
+      },
+      {
+        "skill": "服务网格",
+        "dimension": "云原生",
+        "weight": 1.1,
+        "prerequisites": [
+          "Kubernetes"
+        ],
+        "sourceRequirement": "具备大型系统架构和性能优化经验"
+      }
+    ],
+    "riskWarnings": [
+      "存在 2 项关键能力缺口，需在面试或实践任务中核验。"
+    ],
+    "learningSuggestions": [
+      "阶段 1：围绕“Kubernetes”完成学习与工程实践，先补足前置能力：Docker，并提交可复核成果证据。",
+      "阶段 2：围绕“服务网格”完成学习与工程实践，先补足前置能力：Kubernetes，并提交可复核成果证据。",
+      "先补足 Kubernetes，再完成容器化部署、监控告警与综合复评。"
+    ],
+    "disclaimer": "本报告仅作为招聘与人才发展过程中的辅助评估材料，不构成录用结论、职业资格证明或对候选人能力的最终认定。所有关键决定均须由有权限的人员结合面试、背景核验及业务实际复核。"
+  }
+}

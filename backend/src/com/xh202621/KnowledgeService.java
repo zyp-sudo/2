@@ -65,7 +65,26 @@ public class KnowledgeService {
     private volatile Map<String, Object> cachedEtlSummary;
 
     public KnowledgeService() {
-        this(Path.of("data"));
+        this(resolveDataDir());
+    }
+
+    static Path resolveDataDir() {
+        String root = System.getenv("TALENTMATCH_PROJECT_ROOT");
+        if (root != null && !root.isBlank()) {
+            Path fromEnv = Path.of(root, "data");
+            if (Files.exists(fromEnv)) {
+                return fromEnv.toAbsolutePath().normalize();
+            }
+        }
+        Path cwd = Path.of("data").toAbsolutePath().normalize();
+        if (Files.exists(cwd.resolve("kg/skill_trends.csv"))) {
+            return cwd;
+        }
+        Path parent = Path.of("..", "data").toAbsolutePath().normalize();
+        if (Files.exists(parent.resolve("kg/skill_trends.csv"))) {
+            return parent;
+        }
+        return cwd;
     }
 
     public KnowledgeService(Path dataDir) {

@@ -16,16 +16,20 @@
 | Elasticsearch 检索和聚合 | 已实现 | `/api/search/jobs`、`/api/analysis/skills`、`/api/analysis/jobs/trend` |
 | Neo4j 图谱 | 已实现 | `/api/graph`、`/api/kg-summary` |
 | 历史动态演化 | 已实现 | `skill_trends`、`graph_versions`、`/api/evolution` |
+| 未来趋势预测与区间 | 基线已实现 | `/api/competition/trends/forecast`；均值置信区间、预测区间、稀疏数据阻断 |
+| 跨行业趋势外推 | 基线已实现 | `/api/competition/trends/cross-industry`；重叠样本、非零样本和迁移拟合度门禁 |
+| 简历解析与 OCR | 已实现 | PDF/DOCX/TXT/图片、扫描/混合 PDF、双栏/表格重建、页级质量状态和字段级原文证据 |
 | 规则型人岗匹配 | 已实现 | `/api/match`、MVP 准确率回归基准 |
+| 评估报告导出 | 已实现 | 单份 PDF/DOCX、最多 50 份批量合并、默认脱敏、字段与隐私审计、渲染验收 |
 
 ## 明确降级、不得标记为已完成的能力
 
 - **RAG**：当前只有 `chroma_documents.jsonl` 待向量化数据，没有运行时 ChromaDB、
   embedding、LangChain 检索链和带引用回答，因此状态是 `partial`。
-- **OCR**：文本型 PDF/DOCX 可本地解析；扫描件和图片只有在操作者自行安装
-  PaddleOCR 或 Tesseract 后才能处理，因此状态是 `partial`。
-- **趋势预测**：当前展示真实历史月份聚合，没有训练或验证未来 3–6 个月预测模型，
-  因此状态是 `partial`。
+- **趋势预测验证**：未来 3–6 个月线性预测、均值置信区间、单点预测区间和
+  Jensen–Shannon 技能分布漂移检测已有可运行基线；跨行业外推也已实现证据门禁。
+  当前历史窗口较短，独立滚动回测与跨行业外部验证尚未完成，因此两类结果只用于
+  候选发现，不能作为确定性或因果性市场结论。
 - **大模型抽取**：没有 API Key 时是确定性 `dry_run/rule_based`，不能宣称为真实
   DeepSeek 推理。
 
@@ -33,7 +37,7 @@
 
 `python scripts/evaluate_accuracy.py` 执行 165 个确定性回归案例，报告写入
 `data/benchmarks/accuracy_report.json`。该基准用于防止规则回归，不等同于独立标注的
-生产准确率。另有 24 条固定人工复核 holdout：技能 F1 为 0.8125、岗位分类准确率为
+生产准确率。另有 24 条岗位文本固定人工复核 holdout：技能抽取 F1 为 0.8125、岗位分类准确率为
 0.6667；4 个固定检索 query pool 的 MRR@10 为 1.0000、nDCG@10 为 0.9315。
 两套人工基准目前都只有一名标注者，正式生产结论仍需扩大样本、双人独立标注和分层统计。
 

@@ -1,0 +1,26 @@
+{
+  "metadata": {
+    "purpose": "Unlabelled pooled-candidate query catalog for two-person independent annotation",
+    "ground_truth_status": "none",
+    "random_seed": 20260812,
+    "notes": "Queries define evaluation intents only. They are not labels and must not be used as synthetic ground truth."
+  },
+  "queries": [
+    {"query_id": "q01", "query": "大模型推理", "intent_group": "AI"},
+    {"query_id": "q02", "query": "Java 后台", "intent_group": "后端"},
+    {"query_id": "q03", "query": "产品经理", "intent_group": "产品"},
+    {"query_id": "q04", "query": "游戏引擎", "intent_group": "客户端"},
+    {"query_id": "q05", "query": "RAG 知识库", "intent_group": "AI"},
+    {"query_id": "q06", "query": "向量检索工程师", "intent_group": "AI"},
+    {"query_id": "q07", "query": "机器学习算法", "intent_group": "AI"},
+    {"query_id": "q08", "query": "数据仓库 ETL", "intent_group": "数据"},
+    {"query_id": "q09", "query": "云原生 Kubernetes", "intent_group": "基础设施"},
+    {"query_id": "q10", "query": "安全攻防", "intent_group": "安全"},
+    {"query_id": "q11", "query": "测试自动化", "intent_group": "质量"},
+    {"query_id": "q12", "query": "前端 React", "intent_group": "前端"},
+    {"query_id": "q13", "query": "Android 客户端", "intent_group": "客户端"},
+    {"query_id": "q14", "query": "数据分析 SQL", "intent_group": "数据"},
+    {"query_id": "q15", "query": "增长运营", "intent_group": "运营"},
+    {"query_id": "q16", "query": "交互设计 UX", "intent_group": "设计"}
+  ]
+}

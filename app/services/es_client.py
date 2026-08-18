@@ -6,7 +6,12 @@ from typing import Any
 from elasticsearch import Elasticsearch, helpers
 
 from app.core.config import get_settings
-from app.services.es_mappings import INDEX_MAPPINGS, JOB_INDEX, SKILL_INDEX
+from app.services.es_mappings import (
+    INDEX_MAPPINGS,
+    JOB_INDEX,
+    RAG_EVIDENCE_INDEX,
+    SKILL_INDEX,
+)
 
 
 class ElasticsearchClient:
@@ -77,6 +82,124 @@ class ElasticsearchClient:
             request_timeout=60,
         )
         return success, errors
+
+    def search_evidence(
+        self,
+        query: str,
+        *,
+        role_id: str | None = None,
+        limit: int = 20,
+        index_name: str = RAG_EVIDENCE_INDEX,
+    ) -> list[dict[str, Any]]:
+        """Search citable job/evidence chunks and return normalized hits."""
+        filters: list[dict[str, Any]] = [{"term": {"active": True}}]
+        if role_id:
+            filters.append(
+                {
+                    "bool": {
+                        "should": [
+                            {"term": {"role_id": role_id}},
+                            {"bool": {"must_not": {"exists": {"field": "role_id"}}}},
+                            {"term": {"role_id": ""}},
+                        ],
+                        "minimum_should_match": 1,
+                    }
+                }
+            )
+        body = {
+            "size": max(1, min(limit, 100)),
+            "track_total_hits": False,
+            "query": {
+                "bool": {
+                    "must": [
+                        {
+                            "multi_match": {
+                                "query": query,
+                                "fields": ["title^3", "text^2", "skill_ids^2"],
+                                "type": "best_fields",
+                            }
+                        }
+                    ],
+                    "filter": filters,
+                }
+            },
+            "highlight": {
+                "fields": {"title": {}, "text": {"fragment_size": 240, "number_of_fragments": 1}},
+                "pre_tags": [""],
+                "post_tags": [""],
+            },
+        }
+        response = self.client.search(index=index_name, body=body)
+        raw_hits = response.get("hits", {}).get("hits", [])
+        max_score = max((float(hit.get("_score") or 0.0) for hit in raw_hits), default=0.0)
+        normalized: list[dict[str, Any]] = []
+        for hit in raw_hits:
+            source = dict(hit.get("_source") or {})
+            raw_score = float(hit.get("_score") or 0.0)
+            source["score"] = raw_score / max_score if max_score > 0 else 0.0
+            source["raw_score"] = raw_score
+            source["highlight"] = hit.get("highlight") or {}
+            normalized.append(source)
+        return normalized
+
+    def delete_evidence_document(
+        self,
+        document_id: str,
+        *,
+        index_name: str = RAG_EVIDENCE_INDEX,
+        refresh: bool = True,
+    ) -> int:
+        """Delete every chunk for one stable document ID."""
+        if not self.client.indices.exists(index=index_name):
+            return 0
+        response = self.client.delete_by_query(
+            index=index_name,
+            query={"term": {"document_id": document_id}},
+            refresh=refresh,
+            conflicts="proceed",
+        )
+        return int(response.get("deleted", 0))
+
+    def rebuild_evidence_index(
+        self,
+        documents: Iterable[dict[str, Any]],
+        *,
+        index_version: str,
+        alias: str = RAG_EVIDENCE_INDEX,
+    ) -> dict[str, Any]:
+        """Build a physical index and atomically move the read alias to it."""
+        safe_version = "".join(ch for ch in index_version.lower() if ch.isalnum() or ch in "-_")
+        if not safe_version:
+            raise ValueError("index_version must contain letters or digits")
+        physical_index = f"{alias}-{safe_version}"
+        if self.client.indices.exists(index=physical_index):
+            self.client.indices.delete(index=physical_index)
+        self.client.indices.create(index=physical_index, **INDEX_MAPPINGS[RAG_EVIDENCE_INDEX])
+        success, errors = self.bulk_index(physical_index, documents)
+        if errors:
+            self.client.indices.delete(index=physical_index)
+            raise RuntimeError(f"Elasticsearch rebuild failed with {len(errors)} bulk errors")
+        self.client.indices.refresh(index=physical_index)
+
+        current = self.client.indices.get_alias(name=alias, ignore_unavailable=True)
+        actions = [
+            {"remove": {"index": name, "alias": alias}}
+            for name in current.keys()
+            if name != physical_index
+        ]
+        # Older deployments may have used the logical name as a concrete
+        # index. Elasticsearch can remove that index and add the new alias in
+        # one aliases update request, avoiding a name collision.
+        if not current and alias != physical_index and self.client.indices.exists(index=alias):
+            actions.append({"remove_index": {"index": alias}})
+        actions.append({"add": {"index": physical_index, "alias": alias}})
+        self.client.indices.update_aliases(actions=actions)
+        return {
+            "index": physical_index,
+            "alias": alias,
+            "indexed": success,
+            "errors": 0,
+        }
 
     def search_jobs(
         self,

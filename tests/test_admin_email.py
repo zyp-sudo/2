@@ -330,6 +330,6 @@ def test_admin_email_page_renders_for_admin(monkeypatch):
     )
     assert resp.status_code == 200
     assert "邮件" in resp.text
-    assert resp.text.index("1. 发件邮箱") < resp.text.index("SMTP 服务器")
-    assert resp.text.index("2. 邮箱授权码") < resp.text.index("SMTP 服务器")
-    assert "根据邮箱自动配置 SMTP" in resp.text
+    assert resp.text.index("<label>发件邮箱") < resp.text.index("<label>SMTP 服务器")
+    assert resp.text.index("<label>邮箱授权码") < resp.text.index("<label>SMTP 服务器")
+    assert "根据邮箱域名<strong>自动识别</strong> SMTP 服务器" in resp.text

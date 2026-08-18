@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-07-23T12:46:06+08:00",
+  "generated_at": "2026-08-18T12:00:00+08:00",
   "taxonomy_version": "2.0-word-boundary",
   "input": "data\\etl\\unified_jobs.csv",
   "input_hash": "154ea370caa9947edf5ed07e",
@@ -15,7 +15,7 @@
   "nodes": 334,
   "edges": 1130,
   "role_aliases": 497,
-  "trend_rows": 1172,
+  "trend_rows": 9570,
   "versions": 7,
   "audit": {
     "roles": 273,
@@ -138,8 +138,8 @@
       ]
     },
     "period_range": [
-      "2025-12",
-      "2026-07"
+      "2023-01",
+      "2026-08"
     ],
     "total_skill_mentions": 1919
   },

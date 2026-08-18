@@ -1,0 +1,14 @@
+[
+  {"id":"substring-go-google","jobId":"golang","text":"项目经历：负责 Google Cloud 平台维护","expectedMissing":["Go"]},
+  {"id":"alias-golang-positive","jobId":"golang","text":"核心技能：Golang、gRPC、Redis","expectedMatched":["Go","gRPC"]},
+  {"id":"negated-kubernetes-zh","jobId":"backend","text":"工作经历：未使用过 Kubernetes，主要负责需求沟通","expectedMissing":["云原生"]},
+  {"id":"planned-react","jobId":"frontend","text":"个人总结：计划学习 React，目前负责行政工作","expectedMissing":["React"]},
+  {"id":"target-role-not-evidence","jobId":"golang","text":"目标岗位：Go 后端工程师\n工作经历：客户运营","expectedMissing":["Go"]},
+  {"id":"substring-spring-springfield","jobId":"java","text":"项目经历：维护 Springfield 客户资料","expectedMissing":["Spring Boot"]},
+  {"id":"substring-sql-sqlalchemy","jobId":"data-analyst","text":"项目经历：使用 SQLAlchemy 编写 ORM 模型","expectedMissing":["SQL"]},
+  {"id":"negated-kubernetes-en","jobId":"backend","text":"Experience: no experience with Kubernetes","expectedMissing":["云原生"]},
+  {"id":"positive-kubernetes","jobId":"backend","text":"项目经历：使用 Kubernetes 部署生产服务","expectedMatched":["云原生"]},
+  {"id":"full-required-no-preferred","jobId":"backend","text":"核心技能：Java、分布式、Kubernetes、系统设计、高并发","expectedScore":90,"expectedMissing":[]},
+  {"id":"preferred-bonus","jobId":"backend","text":"核心技能：Java、分布式、Kubernetes、系统设计、高并发、Prometheus","expectedScore":100,"expectedPreferredMatched":["可观测性"]},
+  {"id":"empty-evidence","jobId":"ai","text":"教育经历：市场营销本科","expectedScore":0}
+]

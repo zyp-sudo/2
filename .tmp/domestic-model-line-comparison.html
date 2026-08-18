@@ -1,0 +1,123 @@
+<section id="tm-model-compare" aria-labelledby="tm-model-compare-title">
+  <style>
+    #tm-model-compare { color: var(--foreground); width: 100%; }
+    #tm-model-compare .tm-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
+    #tm-model-compare h2 { margin: 0; font-weight: 500; }
+    #tm-model-compare .tm-subtitle { color: var(--muted-foreground); margin: 4px 0 0; }
+    #tm-model-compare .tm-legend { display: flex; flex-wrap: wrap; gap: 12px; }
+    #tm-model-compare .tm-legend button { appearance: none; border: 0; background: transparent; color: var(--foreground); padding: 4px 0; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font: inherit; }
+    #tm-model-compare .tm-legend button[aria-pressed="false"] { color: var(--muted-foreground); opacity: .55; }
+    #tm-model-compare .tm-swatch { width: 22px; height: 3px; display: inline-block; }
+    #tm-model-compare .tm-plot { width: 100%; min-height: 390px; }
+    #tm-model-compare svg { display: block; width: 100%; height: auto; overflow: visible; }
+    #tm-model-compare .tm-frame { fill: transparent; stroke: var(--border); stroke-width: 1; }
+    #tm-model-compare .tm-grid { stroke: var(--border); stroke-width: 1; opacity: .55; }
+    #tm-model-compare .tm-axis { fill: var(--muted-foreground); font-size: 12px; }
+    #tm-model-compare .tm-axis-title { fill: var(--foreground); font-size: 12px; }
+    #tm-model-compare .tm-line { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+    #tm-model-compare .tm-point { stroke: var(--background); stroke-width: 2; }
+    #tm-model-compare .tm-note { color: var(--muted-foreground); margin: 8px 0 0; border-left: 3px solid var(--border); padding-left: 12px; }
+    #tm-model-compare .tm-note strong { color: var(--foreground); font-weight: 500; }
+    @media (max-width: 520px) {
+      #tm-model-compare .tm-plot { min-height: 330px; }
+      #tm-model-compare .tm-legend { gap: 8px 12px; }
+    }
+  </style>
+  <div class="tm-head">
+    <div>
+      <h2 id="tm-model-compare-title">国产模型单次调用 Token 消耗对比</h2>
+      <p class="tm-subtitle">项目实测调用记录 · 调用任务不同，仅用于阶段性资源观察</p>
+    </div>
+    <div class="tm-legend" aria-label="模型图例"></div>
+  </div>
+  <div class="tm-plot" role="img" aria-label="豆包 Seed 2.0 Pro、DeepSeek Chat 和 DeepSeek V4 Flash 的单次调用 Token 消耗折线对比"></div>
+  <p class="tm-note"><strong>当前结论：</strong>豆包 Seed 2.0 Pro 2/2 次成功，DeepSeek Chat 11/11 次成功，DeepSeek V4 Flash 6/6 次成功；成本单价尚未配置，金额不能用于正式成本比较；安全审计目前仅能证明密钥受控读取与请求追踪，正式验收仍待补充。</p>
+  <script>
+    (() => {
+      const root = document.getElementById('tm-model-compare');
+      const plot = root.querySelector('.tm-plot');
+      const legend = root.querySelector('.tm-legend');
+      const series = [
+        { name: '豆包 Seed 2.0 Pro', color: 'var(--viz-series-1)', values: [79, 5049], visible: true },
+        { name: 'DeepSeek Chat', color: 'var(--viz-series-2)', values: [899, 869, 906, 883, 887, 903, 600, 597, 644, 586, 627], visible: true },
+        { name: 'DeepSeek V4 Flash', color: 'var(--viz-series-3)', values: [1360, 1403, 1458, 1323, 2271, 2245], visible: true }
+      ];
+
+      series.forEach((item, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.setAttribute('aria-pressed', 'true');
+        button.innerHTML = `<span class="tm-swatch" style="background:${item.color}"></span><span>${item.name}</span>`;
+        button.addEventListener('click', () => {
+          item.visible = !item.visible;
+          button.setAttribute('aria-pressed', String(item.visible));
+          draw();
+        });
+        legend.appendChild(button);
+      });
+
+      const create = (name, attrs = {}) => {
+        const node = document.createElementNS('http://www.w3.org/2000/svg', name);
+        Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, String(value)));
+        return node;
+      };
+
+      const draw = () => {
+        plot.replaceChildren();
+        const width = Math.max(320, Math.round(plot.getBoundingClientRect().width || 736));
+        const height = width < 520 ? 330 : 390;
+        const margin = { top: 20, right: 24, bottom: 56, left: 72 };
+        const innerW = width - margin.left - margin.right;
+        const innerH = height - margin.top - margin.bottom;
+        const maxCalls = Math.max(...series.map(item => item.values.length));
+        const allValues = series.flatMap(item => item.values);
+        const maxValue = Math.ceil(Math.max(...allValues) * 1.08 / 1000) * 1000;
+        const x = index => margin.left + (index / Math.max(1, maxCalls - 1)) * innerW;
+        const y = value => margin.top + innerH - (value / maxValue) * innerH;
+        const svg = create('svg', { viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'true' });
+        const frame = create('rect', { x: margin.left, y: margin.top, width: innerW, height: innerH, class: 'tm-frame', 'data-chart-frame': '' });
+        svg.appendChild(frame);
+
+        const yTicks = [0, .25, .5, .75, 1].map(f => Math.round(maxValue * f));
+        yTicks.forEach(value => {
+          const py = y(value);
+          svg.appendChild(create('line', { x1: margin.left, y1: py, x2: margin.left + innerW, y2: py, class: 'tm-grid' }));
+          const label = create('text', { x: margin.left - 10, y: py + 4, 'text-anchor': 'end', class: 'tm-axis' });
+          label.textContent = value.toLocaleString('zh-CN');
+          svg.appendChild(label);
+        });
+
+        const tickIndexes = width < 520 ? [0, 3, 6, 10] : [0, 2, 4, 6, 8, 10];
+        tickIndexes.forEach(index => {
+          const label = create('text', { x: x(index), y: margin.top + innerH + 24, 'text-anchor': index === 0 ? 'start' : index === maxCalls - 1 ? 'end' : 'middle', class: 'tm-axis' });
+          label.textContent = `第 ${index + 1} 次`;
+          svg.appendChild(label);
+        });
+
+        const xTitle = create('text', { x: margin.left + innerW / 2, y: height - 10, 'text-anchor': 'middle', class: 'tm-axis-title', 'data-axis': 'x' });
+        xTitle.textContent = '各模型的调用序号';
+        svg.appendChild(xTitle);
+        const yTitle = create('text', { x: 16, y: margin.top + innerH / 2, transform: `rotate(-90 16 ${margin.top + innerH / 2})`, 'text-anchor': 'middle', class: 'tm-axis-title', 'data-axis': 'y' });
+        yTitle.textContent = '单次调用 Token 数（个）';
+        svg.appendChild(yTitle);
+
+        series.filter(item => item.visible).forEach(item => {
+          const points = item.values.map((value, index) => `${x(index)},${y(value)}`).join(' ');
+          svg.appendChild(create('polyline', { points, class: 'tm-line', stroke: item.color }));
+          item.values.forEach((value, index) => {
+            const circle = create('circle', { cx: x(index), cy: y(value), r: 5, fill: item.color, class: 'tm-point' });
+            const title = create('title');
+            title.textContent = `${item.name} · 第 ${index + 1} 次：${value.toLocaleString('zh-CN')} Token`;
+            circle.appendChild(title);
+            svg.appendChild(circle);
+          });
+        });
+
+        plot.appendChild(svg);
+      };
+
+      draw();
+      new ResizeObserver(draw).observe(plot);
+    })();
+  </script>
+</section>
