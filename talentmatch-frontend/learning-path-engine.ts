@@ -50,15 +50,16 @@ export type LearningResource = {
 const DIMENSION_ORDER = ["基础能力", "编程语言", "数据能力", "工程实践", "云原生", "算法能力", "架构能力", "产品能力", "设计能力", "质量安全", "协作管理"];
 
 const CURATED_RESOURCES: Array<Omit<LearningResource, "matchedSkill"> & { keywords: string[] }> = [
-  { id: "python-tutorial", title: "Python 官方教程", url: "https://docs.python.org/zh-cn/3/tutorial/", summary: "Python 语法、数据结构、模块与工程基础。", provider: "Python", type: "official_tutorial", keywords: ["Python"] },
-  { id: "java-learn", title: "Java 学习资源", url: "https://dev.java/learn/", summary: "Java 官方入门、语言特性与开发实践。", provider: "Java", type: "official_learning", keywords: ["Java", "JVM"] },
+  { id: "python-tutorial", title: "Python 官方教程", url: "https://docs.python.org/zh-cn/3/tutorial/", summary: "Python 语法、数据结构、模块与工程基础。", provider: "Python", type: "official_tutorial", keywords: ["Python", "岗位实践", "工程实践"] },
+  { id: "java-learn", title: "Java 学习资源", url: "https://dev.java/learn/", summary: "Java 官方入门、语言特性与开发实践。", provider: "Java", type: "official_learning", keywords: ["Java", "JVM", "岗位实践", "工程实践", "开发工程师"] },
   { id: "kubernetes-basics", title: "Kubernetes 基础教程", url: "https://kubernetes.io/zh-cn/docs/tutorials/kubernetes-basics/", summary: "部署、扩缩容、更新与调试容器化应用。", provider: "Kubernetes", type: "official_tutorial", keywords: ["Kubernetes", "K8s", "云原生", "容器编排"] },
-  { id: "docker-get-started", title: "Docker Get Started", url: "https://docs.docker.com/get-started/", summary: "容器、镜像、Compose 与应用部署基础。", provider: "Docker", type: "official_tutorial", keywords: ["Docker", "容器化"] },
+  { id: "docker-get-started", title: "Docker Get Started", url: "https://docs.docker.com/get-started/", summary: "容器、镜像、Compose 与应用部署基础。", provider: "Docker", type: "official_tutorial", keywords: ["Docker", "容器化", "岗位实践"] },
   { id: "react-learn", title: "React 官方学习课程", url: "https://react.dev/learn", summary: "组件、状态、事件与应用状态管理。", provider: "React", type: "official_learning", keywords: ["React", "前端"] },
   { id: "typescript-handbook", title: "TypeScript Handbook", url: "https://www.typescriptlang.org/docs/handbook/intro.html", summary: "TypeScript 类型系统及工程使用方法。", provider: "TypeScript", type: "official_handbook", keywords: ["TypeScript", "TS"] },
   { id: "postgresql-tutorial", title: "PostgreSQL Tutorial", url: "https://www.postgresql.org/docs/current/tutorial.html", summary: "关系数据库与 SQL 基础。", provider: "PostgreSQL", type: "official_tutorial", keywords: ["SQL", "PostgreSQL", "数据库"] },
   { id: "pytorch-tutorials", title: "PyTorch Tutorials", url: "https://pytorch.org/tutorials/", summary: "模型训练、数据加载、部署与性能实践。", provider: "PyTorch", type: "official_tutorial", keywords: ["PyTorch", "深度学习", "模型训练"] },
-  { id: "git-book", title: "Pro Git", url: "https://git-scm.com/book/zh/v2", summary: "Git 基础、分支、协作与内部原理。", provider: "Git", type: "official_book", keywords: ["Git", "版本控制"] },
+  { id: "git-book", title: "Pro Git", url: "https://git-scm.com/book/zh/v2", summary: "Git 基础、分支、协作与内部原理。", provider: "Git", type: "official_book", keywords: ["Git", "版本控制", "协作与沟通", "协作"] },
+  { id: "eng-practices", title: "Google Engineering Practices", url: "https://google.github.io/eng-practices/", summary: "代码评审、设计文档与工程协作规范，覆盖岗位实践与业务理解。", provider: "Google", type: "official_guide", keywords: ["岗位实践", "业务理解", "工程实践", "代码评审"] },
 ];
 
 function normalize(value: string): string {

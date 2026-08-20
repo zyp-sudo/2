@@ -7,15 +7,34 @@ import multer from "multer";
 import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
 import { mkdirSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { parseResumeFile, pickResumeHeaderName } from "./resume-parser";
+import {
+  GRAPH_JOB_LIMIT,
+  RECOMMEND_MIN_SCORE,
+  assessmentToJobFit,
+  calibrateRelatedScore,
+  coverageToJobFit,
+  jobFamilyOf,
+  mergeGraphJobs,
+  padGraphJobFits,
+  recommendedJobLabels,
+  summarizeJobFit,
+  withRecommendFlag,
+  type GraphJobFit,
+} from "./graph-job-fit";
 import {
   buildResumeFieldEvidence,
   keepEvidenceBackedValues,
 } from "./resume-evidence";
 import {
   evaluateRequiredSkillCoverage,
+  JOB_INTENT_LABEL_PATTERN,
+  JOB_TITLE_CAPTURE_PATTERN,
   lockAssessmentToCoverage,
+  radarFieldsFromCoverage,
+  resolveRoleTemplateId,
   roleRequirementsFor,
   type MatchCoverageResult,
 } from "./match-engine";
@@ -311,6 +330,28 @@ function debugUnifyLog(hypothesisId: string, location: string, message: string, 
     const targets = [
       path.join(projectRoot, "debug-ac4de3.log"),
       path.join(projectRoot, ".cursor", "debug-ac4de3.log"),
+      path.join(projectRoot, "debug-21fbcb.log"),
+    ];
+    for (const target of targets) fs.appendFile(target, line).catch(() => {});
+  } catch {}
+  // #endregion
+}
+
+function debugSessionLog(hypothesisId: string, location: string, message: string, data: Record<string, unknown>) {
+  // #region agent log
+  try {
+    const line = JSON.stringify({
+      sessionId: "21fbcb",
+      runId: typeof data.runId === "string" ? String(data.runId) : "post-fix",
+      hypothesisId,
+      location,
+      message,
+      data,
+      timestamp: Date.now(),
+    }) + "\n";
+    const targets = [
+      path.join(projectRoot, "debug-21fbcb.log"),
+      path.join(projectRoot, ".cursor", "debug-21fbcb.log"),
     ];
     for (const target of targets) fs.appendFile(target, line).catch(() => {});
   } catch {}
@@ -329,6 +370,25 @@ database.exec(`CREATE TABLE trend_snapshots (
   payload_json TEXT NOT NULL
 )`);
 database.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_trend_version ON trend_snapshots (job_id, dataset_version)");
+database.exec(`CREATE TABLE IF NOT EXISTS job_fit_cache (
+  candidate_id TEXT NOT NULL,
+  job_id TEXT NOT NULL,
+  job_title TEXT NOT NULL,
+  score INTEGER NOT NULL,
+  recommended INTEGER NOT NULL DEFAULT 0,
+  resume_fingerprint TEXT NOT NULL DEFAULT '',
+  source TEXT NOT NULL DEFAULT 'rules',
+  payload_json TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (candidate_id, job_id)
+)`);
+const loadJobFitCache = database.prepare(
+  "SELECT payload_json, resume_fingerprint, updated_at FROM job_fit_cache WHERE candidate_id = ? ORDER BY recommended DESC, score DESC, job_title ASC"
+);
+const replaceJobFitCache = database.prepare(
+  "INSERT OR REPLACE INTO job_fit_cache (candidate_id, job_id, job_title, score, recommended, resume_fingerprint, source, payload_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+);
+const clearJobFitCache = database.prepare("DELETE FROM job_fit_cache WHERE candidate_id = ?");
 
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5-minute cache TTL
 const TREND_TIMEOUT_MS = 20000;     // Java trend fetch timeout
@@ -754,11 +814,193 @@ function resolveArchiveJob(body: Record<string, any>) {
       : null);
 }
 
+function withLockedCoverageRadar(assessment: Assessment | null | undefined) {
+  if (!assessment) return null;
+  const coverage = (assessment as any).matching;
+  if (!coverage || typeof coverage.score !== "number") return assessment;
+  const expectedRadar = radarFieldsFromCoverage(coverage, coverage.score);
+  const radarTech = Number((assessment as any).radar?.technical);
+  const relevance = Number((assessment as any).experienceMatch?.relevance);
+  if (radarTech === expectedRadar.technical && relevance === coverage.score) return assessment;
+  return lockAssessmentToCoverage(assessment, coverage) as Assessment;
+}
+
 function latestAssessmentForCandidate(owned: Assessment[], candidate: Record<string, any> | undefined | null) {
   if (!candidate) return null;
-  return owned.find((item) => item.candidateId && item.candidateId === candidate.id)
+  const found = owned.find((item) => item.candidateId && item.candidateId === candidate.id)
     || owned.find((item) => (item.candidateName || "匿名候选人") === (candidate.name || "匿名候选人"))
     || null;
+  return withLockedCoverageRadar(found);
+}
+
+function assessmentsForCandidate(owned: Assessment[], candidate: Record<string, any> | undefined | null): Assessment[] {
+  if (!candidate) return [];
+  const candidateId = String(candidate.id || "").trim();
+  const candidateName = String(candidate.name || "匿名候选人").trim();
+  return owned
+    .filter((item) => {
+      if (candidateId && item.candidateId && item.candidateId === candidateId) return true;
+      if (candidateId && item.candidateId) return false;
+      return (item.candidateName || "匿名候选人") === candidateName;
+    })
+    .map((item) => item)
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+}
+
+function resumeFingerprint(text: string) {
+  return `${createHash("sha1").update(String(text || "").trim()).digest("hex")}:graph-v4`;
+}
+
+function parseCachedJobFit(raw: unknown): GraphJobFit | null {
+  if (!raw || typeof raw !== "object") return null;
+  const item = raw as Record<string, unknown>;
+  const jobId = String(item.jobId || "").trim();
+  if (!jobId) return null;
+  return coverageToJobFit({
+    jobId,
+    jobTitle: String(item.jobTitle || ""),
+    score: Number(item.score) || 0,
+    matched: Array.isArray(item.matched) ? item.matched.map(String) : [],
+    gaps: Array.isArray(item.gaps) ? item.gaps.map(String) : [],
+    requirements: Array.isArray(item.requirements) ? item.requirements.map(String) : [],
+    source: item.source === "assessment" || item.source === "cache" ? item.source : "rules",
+  });
+}
+
+function readJobFitCache(candidateId: string, fingerprint: string): GraphJobFit[] | null {
+  const id = String(candidateId || "").trim();
+  if (!id) return null;
+  try {
+    const rows = loadJobFitCache.all(id) as Array<{ payload_json: string; resume_fingerprint: string }>;
+    if (!rows.length) return null;
+    if (rows.some((row) => String(row.resume_fingerprint || "") !== fingerprint)) return null;
+    const fits = rows.map((row) => parseCachedJobFit(JSON.parse(row.payload_json))).filter(Boolean) as GraphJobFit[];
+    return fits.length ? fits : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeJobFitCache(candidateId: string, fingerprint: string, fits: GraphJobFit[]) {
+  const id = String(candidateId || "").trim();
+  if (!id) return;
+  const now = new Date().toISOString();
+  clearJobFitCache.run(id);
+  for (const fit of fits) {
+    replaceJobFitCache.run(
+      id,
+      fit.jobId,
+      fit.jobTitle,
+      fit.score,
+      fit.recommended ? 1 : 0,
+      fingerprint,
+      fit.source,
+      JSON.stringify(fit),
+      now,
+    );
+  }
+}
+
+function coverageFitForJob(job: { id: string; title: string; requirements?: string[] }, resumeText: string): GraphJobFit {
+  const coverage = evaluateRequiredSkillCoverage(roleRequirementsFor(job.id, job.title), resumeText);
+  return coverageToJobFit({
+    jobId: job.id,
+    jobTitle: job.title,
+    score: coverage.score,
+    matched: coverage.matchedSkills.filter((item) => item.kind !== "preferred").map((item) => item.skill),
+    gaps: coverage.missingSkills.map((item) => item.skill),
+    requirements: job.requirements || [],
+    source: "rules",
+  });
+}
+
+function computeGraphJobFits(candidate: Record<string, any>, owned: Assessment[]): GraphJobFit[] {
+  const resume = String(candidate.profileText || "").trim();
+  const assessed = assessmentsForCandidate(owned, candidate).map((item) => {
+    const job = jobs.find((row) => row.id === item.jobId);
+    return assessmentToJobFit({
+      jobId: item.jobId,
+      jobTitle: item.jobTitle,
+      score: item.score,
+      skillGaps: item.skillGaps,
+      matching: item.matching,
+      requirements: job?.requirements || [],
+    });
+  });
+  const anchor = assessed[0];
+  const ranked = resume
+    ? jobs
+      .map((job) => {
+        const fit = coverageFitForJob(job, resume);
+        if (!anchor || job.id === anchor.jobId) return fit;
+        const score = calibrateRelatedScore(
+          anchor.score,
+          fit.score,
+          jobFamilyOf(job.id, job.title) === jobFamilyOf(anchor.jobId, anchor.jobTitle),
+        );
+        return withRecommendFlag({ ...fit, score, summary: summarizeJobFit(fit.jobTitle, score, fit.gaps) });
+      })
+      .sort((a, b) => b.score - a.score || a.jobTitle.localeCompare(b.jobTitle, "zh"))
+    : [];
+  const merged = mergeGraphJobs(assessed, ranked, { limit: GRAPH_JOB_LIMIT, minScore: RECOMMEND_MIN_SCORE });
+  return padGraphJobFits(merged, { skills: Array.isArray(candidate.skills) ? candidate.skills.map(String) : [], assessed: assessed[0] || null });
+}
+
+function snapshotAssessment(item: Assessment | null | undefined) {
+  if (!item) return null;
+  return {
+    id: item.id,
+    createdAt: item.createdAt,
+    jobId: item.jobId,
+    jobTitle: item.jobTitle,
+    candidateId: item.candidateId,
+    candidateName: item.candidateName,
+    score: item.score,
+    matchLevel: item.matchLevel,
+    radar: item.radar,
+    experienceMatch: item.experienceMatch,
+    skillGaps: item.skillGaps,
+    highlights: item.highlights,
+    recommendation: item.recommendation,
+    matching: item.matching,
+    scoreSource: item.scoreSource,
+    scoreLocked: item.scoreLocked,
+    evaluationSource: item.evaluationSource,
+  };
+}
+
+function applyLibraryEvaluation(candidate: Record<string, any>, owned: Assessment[], fits?: GraphJobFit[]) {
+  const list = assessmentsForCandidate(owned, candidate);
+  const latest = list[0] || latestAssessmentForCandidate(owned, candidate);
+  const jobFits = fits || (Array.isArray(candidate.jobFits) ? candidate.jobFits as GraphJobFit[] : []);
+  candidate.latestAssessment = snapshotAssessment(latest);
+  candidate.assessments = list.slice(0, 8).map((item) => snapshotAssessment(item)).filter(Boolean);
+  candidate.jobFits = jobFits;
+  candidate.recommendedJobs = recommendedJobLabels(jobFits);
+  if (latest && Number.isFinite(Number(latest.score))) candidate.projectScore = latest.score;
+  return candidate;
+}
+
+function syncCandidateJobFits(candidate: Record<string, any>, owned: Assessment[], options?: { force?: boolean }) {
+  const fingerprint = resumeFingerprint(String(candidate.profileText || ""));
+  const cached = options?.force ? null : readJobFitCache(String(candidate.id || ""), fingerprint);
+  const computed = cached && cached.length ? cached : computeGraphJobFits(candidate, owned);
+  const latest = assessmentsForCandidate(owned, candidate)[0];
+  const fits = padGraphJobFits(computed, {
+    skills: Array.isArray(candidate.skills) ? candidate.skills.map(String) : [],
+    assessed: latest
+      ? assessmentToJobFit({
+          jobId: latest.jobId,
+          jobTitle: latest.jobTitle,
+          score: latest.score,
+          skillGaps: latest.skillGaps,
+          matching: latest.matching,
+        })
+      : null,
+  });
+  if (!cached || cached.length < GRAPH_JOB_LIMIT) writeJobFitCache(String(candidate.id || ""), fingerprint, fits);
+  applyLibraryEvaluation(candidate, owned, fits);
+  return { fits, fingerprint, cached: Boolean(cached) && cached.length >= GRAPH_JOB_LIMIT };
 }
 
 type DemoShowcase = {
@@ -926,7 +1168,7 @@ function fallbackAssessment(job: typeof jobs[number], resumeText: string) {
   const baseScore = signalRate > 0 ? 20 : 0;
 
   // ── 组合：0–100 分 ──
-  const score = Math.min(95, baseScore + skillCoverage + textBonus);
+  const score = Math.min(88, baseScore + skillCoverage + textBonus);
 
   // ── 等级 ──
   const matchLevel =
@@ -942,8 +1184,8 @@ function fallbackAssessment(job: typeof jobs[number], resumeText: string) {
     score,
     matchLevel,
     radar: {
-      technical: Math.min(95, radarBase + (hasSignals ? 10 : 0)),
-      experience: Math.min(95, radarBase + (hasSignals ? 8 : 0)),
+      technical: Math.min(88, radarBase + (hasSignals ? 10 : 0)),
+      experience: Math.min(88, radarBase + (hasSignals ? 8 : 0)),
       collaboration: 50,
       education: 50,
       softSkills: 50,
@@ -964,28 +1206,37 @@ function fallbackAssessment(job: typeof jobs[number], resumeText: string) {
   };
 }
 
-const graphJobProfiles = [
-  { id:"job1", title:"高级后端工程师", minYears:5, groups:[["Java","Go"],["微服务","分布式架构"],["Redis","MySQL"],["性能优化","高并发"]] },
-  { id:"job2", title:"云原生工程师", minYears:4, groups:[["Kubernetes","K8s"],["Docker","容器"],["Go"],["微服务","云原生"]] },
-  { id:"job3", title:"技术架构师", minYears:7, groups:[["分布式架构","系统设计"],["微服务"],["Java","Go"],["技术管理","架构"]] },
-];
-function fallbackJobFit(candidate:Record<string,any>,profile:typeof graphJobProfiles[number]){
-  const evidence=`${(candidate.skills||[]).join(" ")} ${candidate.profileText||""}`.toLowerCase();
-  const matched=profile.groups.filter(group=>group.some(skill=>evidence.includes(skill.toLowerCase()))).map(group=>group.join("/"));
-  const gaps=profile.groups.filter(group=>!group.some(skill=>evidence.includes(skill.toLowerCase()))).map(group=>group[0]);
-  const score=Math.round(Math.min(98,matched.length/profile.groups.length*58+Math.min(1,Number(candidate.experienceYears||0)/profile.minYears)*22+Number(candidate.projectScore||0)*.12+Number(candidate.collaborationScore||0)*.08));
-  const start=(candidate.skills||[])[0]||"现有专业能力";const target=gaps[0]||"岗位核心能力";const bridge=target.includes("Kubernetes")?"容器与 Docker":target.includes("分布式")?"微服务与系统设计":target.includes("技术管理")?"架构决策与项目推动":target.includes("性能")?"性能监控与压测":"岗位项目实践";
-  return {score,matched,gaps,path:gaps.length?[start,bridge,target]:[start,"复杂项目实践",profile.title],summary:score>=85?`核心技能和经验与${profile.title}高度契合，可优先进入后续招聘环节。`:score>=65?`具备部分可迁移能力，补充${gaps.slice(0,2).join("、")||"岗位实践"}后适配度会明显提升。`:`当前能力证据与${profile.title}要求存在较大距离，建议先核实项目深度和关键技能。`};
-}
-async function generateJobFit(candidate:Record<string,any>,profile:typeof graphJobProfiles[number]){
-  const fallback=fallbackJobFit(candidate,profile);if(!runtimeAi.apiKey)return fallback;
-  const prompt=`请基于候选人证据生成岗位适配分析，只返回 JSON，字段为 summary、matched、gaps、path。不要在文本中提及AI或模型。\n候选人：${JSON.stringify(candidate)}\n岗位：${profile.title}\n岗位能力组：${JSON.stringify(profile.groups)}\n基础量化结果：${JSON.stringify(fallback)}`;
-  try{
-    let text="";
-    if(runtimeAi.provider==="google"){const ai=new GoogleGenAI({apiKey:runtimeAi.apiKey});const response=await ai.models.generateContent({model:runtimeAi.model,contents:prompt,config:{responseMimeType:"application/json"}});text=response.text||"{}"}
-    else{const base=(runtimeAi.baseUrl||({deepseek:"https://api.deepseek.com",openai:"https://api.openai.com"} as Record<string,string>)[runtimeAi.provider]||"").replace(/\/$/,"");const response=await fetch(`${base}/v1/chat/completions`,{method:"POST",headers:{Authorization:`Bearer ${runtimeAi.apiKey}`,"Content-Type":"application/json"},body:JSON.stringify({model:runtimeAi.model,messages:[{role:"system",content:"你是招聘岗位适配分析专家，只返回JSON，不提及AI。输出summary、matched、gaps、path。业务分数不可修改。"},{role:"user",content:prompt}],response_format:{type:"json_object"}})});if(!response.ok)throw new Error(`HTTP ${response.status}`);const data:any=await response.json();text=data.choices?.[0]?.message?.content||"{}"}
-    const result=JSON.parse(text);return {...fallback,summary:String(result.summary||fallback.summary),matched:Array.isArray(result.matched)?result.matched.slice(0,5).map(String):fallback.matched,gaps:Array.isArray(result.gaps)?result.gaps.slice(0,5).map(String):fallback.gaps,path:Array.isArray(result.path)?result.path.slice(0,5).map(String):fallback.path}
-  }catch{return fallback}
+async function enrichJobFitNarrative(fit: GraphJobFit, candidate: Record<string, any>, token?: string | null) {
+  if (fit.source === "assessment") return fit;
+  const resumeText = String(candidate.profileText || "").trim();
+  if (resumeText.length < 30) return fit;
+  try {
+    const headers: Record<string, string> = { "Content-Type": "application/json", Accept: "application/json" };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const upstream = await fetch(`${process.env.STORAGE_API_URL || "http://127.0.0.1:8080"}/api/ai/evaluate`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        resumeText,
+        jobId: fit.jobId,
+        jobTitle: fit.jobTitle,
+        jobDescription: `负责${fit.jobTitle}相关工作`,
+        jobRequirements: fit.requirements || [],
+        candidateName: candidate.name || "",
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!upstream.ok) return fit;
+    const raw: any = await upstream.json();
+    return {
+      ...fit,
+      summary: String(raw.recommendation || raw.summary || fit.summary),
+      matched: Array.isArray(raw.highlights) && raw.highlights.length ? raw.highlights.map(String).slice(0, 6) : fit.matched,
+      gaps: Array.isArray(raw.skillGaps) && raw.skillGaps.length ? raw.skillGaps.map(String).slice(0, 6) : fit.gaps,
+    };
+  } catch {
+    return fit;
+  }
 }
 
 function compactCjkOcrSpaces(value:string){
@@ -1215,17 +1466,14 @@ function extractResumeFields(text: string) {
   // ── Desired role extraction ────────────────────────────────────────────
   // Resume headers often place the target role directly below the name.
   let desiredJobTitle="";
-  const rolePatterns=[
-    /(?:求职意向|目标岗位|应聘岗位|期望职位|目标职位)[：:\s]*([^\n]{2,30})/i,
-    /((?:资深|高级|中级|初级)?(?:前端|后端|全栈|Java|Go|Golang|Python|移动端|算法|数据|测试|运维|DevOps|产品|UI\/UX|设计|安全)(?:开发)?(?:工程师|经理|设计师|分析师|科学家|架构师))/i,
-  ];
-  const roleBlock=lines.slice(0,12).join("\n");
-  for(const pattern of rolePatterns){
-    const match=roleBlock.match(pattern);
-    if(match){
-      desiredJobTitle=normalizeDetectedJobTitle(match[1]).replace(/[，,。；;].*$/,"").trim();
-      if(desiredJobTitle)break;
-    }
+  const labeledIntent=clean.match(new RegExp(`${JOB_INTENT_LABEL_PATTERN.source}[：:\\s]*([^\\n]{2,40})`, "i"));
+  if(labeledIntent){
+    desiredJobTitle=normalizeDetectedJobTitle(labeledIntent[1]).replace(/[，,。；;].*$/,"").trim();
+  }
+  if(!desiredJobTitle){
+    const roleBlock=[lines.slice(0,12).join("\n"), clean].join("\n");
+    const match=roleBlock.match(JOB_TITLE_CAPTURE_PATTERN);
+    if(match) desiredJobTitle=normalizeDetectedJobTitle(match[1]).replace(/[，,。；;].*$/,"").trim();
   }
 
   // ── Years ──────────────────────────────────────────────────────────────
@@ -1275,7 +1523,9 @@ function extractResumeFields(text: string) {
 function matchJobByDesiredTitle(desiredTitle: string) {
   const normalized = normalizeDetectedJobTitle(desiredTitle);
   if (!normalized) return null;
-  return jobs.find((item) => normalizeDetectedJobTitle(item.title) === normalized)
+  const resolvedId = resolveRoleTemplateId("", normalized);
+  return jobs.find((item) => item.id === resolvedId)
+    || jobs.find((item) => normalizeDetectedJobTitle(item.title) === normalized)
     || jobs.find((item) => {
       const title = normalizeDetectedJobTitle(item.title);
       return Boolean(title) && (title.includes(normalized) || normalized.includes(title));
@@ -1296,6 +1546,12 @@ async function startServer() {
   const app = express();
   const port = Number(process.env.PORT || 3000);
   app.use(express.json({ limit: "2mb" }));
+  app.post("/api/_debug-session", (req, res) => {
+    const body = req.body && typeof req.body === "object" ? req.body : {};
+    const data = body.data && typeof body.data === "object" ? body.data as Record<string, unknown> : { payload: body };
+    debugSessionLog(String(body.hypothesisId || "X"), String(body.location || "client"), String(body.message || "client log"), data);
+    res.json({ ok: true });
+  });
 
   const STORAGE_API = process.env.STORAGE_API_URL || "http://127.0.0.1:8080";
   const JAVA_API = process.env.JAVA_API_URL || "http://127.0.0.1:8081";
@@ -2021,18 +2277,34 @@ async function startServer() {
   app.use("/api/ai/settings", requireAdmin());
 
   app.get("/api/hr/state", async (req,res)=>{
-    const state = await readHrState(authUserId(req));
+    const userId = authUserId(req);
+    const state = await readHrState(userId);
+    await loadAssessmentsForUser(userId);
+    const owned = assessmentsForUser(userId);
+    const candidates = (state.candidates||[]).map((candidate:any)=>applyLibraryEvaluation({...candidate}, owned));
     // #region agent log
-    const stages = (state.candidates||[]).map((c:any)=>({id:c.id,name:c.name,stage:c.stage||""}));
+    const stages = candidates.map((c:any)=>({id:c.id,name:c.name,stage:c.stage||""}));
     debugUnifyLog("H1", "server.ts:/api/hr/state", "hr state candidates", {
       runId: "post-fix",
-      userId: authUserId(req),
+      userId,
       total: stages.length,
       archived: stages.filter((c)=>String(c.stage).includes("归档")).length,
       stages,
     });
+    debugSessionLog("D", "server.ts:/api/hr/state", "hr state score fields", {
+      runId: "post-fix",
+      userId,
+      candidates: candidates.slice(0, 8).map((c:any)=>({
+        id: c.id,
+        projectScore: Number(c.projectScore)||0,
+        collaborationScore: Number(c.collaborationScore)||0,
+        experienceYears: Number(c.experienceYears)||0,
+        skillsLen: Array.isArray(c.skills)?c.skills.length:0,
+        latestAssessmentScore: c.latestAssessment?.score ?? null,
+      })),
+    });
     // #endregion
-    res.json(state);
+    res.json({ ...state, candidates });
   });
   app.post("/api/hr/seed-demo", async (req, res, next) => {
     try {
@@ -2050,10 +2322,7 @@ async function startServer() {
     const userId=Number(authUser.id||authUser.user_id);
     await loadAssessmentsForUser(userId);
     const owned=assessmentsForUser(userId);
-    const items=state.favorites.map(id=>state.candidates.find(candidate=>candidate.id===id)).filter(Boolean).map(candidate=>({
-      ...candidate,
-      latestAssessment:latestAssessmentForCandidate(owned,candidate),
-    }));
+    const items=state.favorites.map(id=>state.candidates.find(candidate=>candidate.id===id)).filter(Boolean).map(candidate=>applyLibraryEvaluation({...candidate},owned));
     res.json({items});
   });
   app.put("/api/hr/favorites/:candidateId",async(req,res,next)=>{try{const state=await readHrState(authUserId(req));const candidate=state.candidates.find(item=>item.id===req.params.candidateId);if(!candidate)return res.status(404).json({error:"候选人不存在"});if(!state.favorites.includes(candidate.id))state.favorites.unshift(candidate.id);await lockedWrite(()=>writeHrState(state, authUserId(req)));res.json({favorite:true,candidateId:candidate.id})}catch(error){next(error)}});
@@ -2125,12 +2394,13 @@ async function startServer() {
     let assessment=null;
     if(req.body.assessment&&typeof req.body.assessment==="object"&&job){
       assessment=await persistCandidateAssessment(userId, candidate, req.body.assessment, job);
-      candidate.projectScore=assessment.radar.technical;
+      candidate.projectScore=assessment.score;
       candidate.collaborationScore=assessment.radar.collaboration;
     }
+    await loadAssessmentsForUser(userId);
+    syncCandidateJobFits(candidate, assessmentsForUser(userId), { force: true });
     await lockedWrite(()=>writeHrState(state, userId, { persistCandidates: true }));
     if(!assessment){
-      await loadAssessmentsForUser(userId);
       assessment=latestAssessmentForCandidate(assessmentsForUser(userId), candidate);
     }
     // #region agent log
@@ -2365,10 +2635,12 @@ async function startServer() {
 
   // ── Candidate detail ─────────────────────────────────────────────────────
   app.get("/api/hr/candidates/:id",async(req,res,next)=>{try{
-    const state=await readHrState(authUserId(req));
+    const userId=authUserId(req);
+    const state=await readHrState(userId);
     const c=state.candidates.find(x=>x.id===req.params.id);
     if(!c) return res.status(404).json({error:"候选人不存在"});
-    res.json(c);
+    await loadAssessmentsForUser(userId);
+    res.json(applyLibraryEvaluation({...c}, assessmentsForUser(userId)));
   }catch(e){next(e)}});
 
   app.patch("/api/hr/candidates/:id",async(req,res,next)=>{try{
@@ -2425,6 +2697,7 @@ async function startServer() {
     }));
     const removedAssessments=before-history.length;
     await persistAssessmentsForUser(userId);
+    try { clearJobFitCache.run(candidateId); } catch {}
     // #region agent log
     debugUnifyLog("D1", "server.ts:DELETE /api/hr/candidates/:id", "candidate deleted from results+pool", {
       runId: "post-fix",
@@ -2679,7 +2952,24 @@ async function startServer() {
     const authUser = (req as any).authUser || {};
     const userId = Number(authUser.id || authUser.user_id);
     await loadAssessmentsForUser(userId);
-    const items = assessmentsForUser(userId).slice(0, 100);
+    const rawItems = assessmentsForUser(userId).slice(0, 100);
+    const items = rawItems.map((item) => withLockedCoverageRadar(item) || item);
+    const stale = rawItems.filter((item, index) => {
+      const aligned = items[index] as any;
+      return Number((item as any).radar?.technical) !== Number(aligned?.radar?.technical);
+    });
+    if (stale.length) {
+      debugSessionLog("F", "server.ts:GET /api/assessments", "stale radar realigned for graph/assessment pages", {
+        runId: "post-fix",
+        count: stale.length,
+        samples: stale.slice(0, 3).map((item: any) => ({
+          id: item.id,
+          name: item.candidateName,
+          matchingScore: item.matching?.score ?? item.score,
+          radarTechnical: item.radar?.technical,
+        })),
+      });
+    }
     // #region agent log
     debugUnifyLog("H2", "server.ts:GET /api/assessments", "assessments listed", {
       runId: "post-fix",
@@ -2857,9 +3147,71 @@ async function startServer() {
     const userId = Number(authUser.id || authUser.user_id);
     await loadAssessmentsForUser(userId);
     const item = assessmentsForUser(userId).find(x => x.id === req.params.id);
-    item ? res.json(item) : res.status(404).json({ error: "评估记录不存在" });
+    item ? res.json(withLockedCoverageRadar(item) || item) : res.status(404).json({ error: "评估记录不存在" });
   });
-  app.post("/api/graph/job-fit",async(req,res,next)=>{try{const state=await readHrState(authUserId(req));const candidate=state.candidates.find(item=>item.id===String(req.body.candidateId||""));const profile=graphJobProfiles.find(item=>item.id===String(req.body.jobId||""));if(!candidate||!profile)return res.status(404).json({error:"候选人或岗位不存在"});res.json(await generateJobFit(candidate,profile))}catch(error){next(error)}});
+  app.get("/api/graph/recommendations",async(req,res,next)=>{try{
+    const userId=authUserId(req);
+    const candidateId=String(req.query.candidateId||"").trim();
+    const force=String(req.query.force||"") === "1";
+    if(!candidateId) return res.status(400).json({error:"缺少候选人编号"});
+    const state=await readHrState(userId);
+    const candidate=state.candidates.find(item=>item.id===candidateId);
+    if(!candidate) return res.status(404).json({error:"候选人不存在"});
+    await loadAssessmentsForUser(userId);
+    const owned=assessmentsForUser(userId);
+    const synced=syncCandidateJobFits(candidate, owned, { force });
+    if(!synced.cached || !Array.isArray(candidate.jobFits) || candidate.jobFits.length===0){
+      await lockedWrite(()=>writeHrState(state, userId, { persistCandidates: true }));
+    }
+    res.json({
+      candidateId: candidate.id,
+      cached: synced.cached,
+      minScore: RECOMMEND_MIN_SCORE,
+      jobs: synced.fits,
+      recommended: recommendedJobLabels(synced.fits),
+      latestAssessment: snapshotAssessment(latestAssessmentForCandidate(owned, candidate)),
+    });
+  }catch(error){next(error)}});
+
+  app.post("/api/graph/job-fit",async(req,res,next)=>{try{
+    const userId=authUserId(req);
+    const state=await readHrState(userId);
+    const candidate=state.candidates.find(item=>item.id===String(req.body.candidateId||""));
+    const jobId=String(req.body.jobId||"").replace(/^job:/,"");
+    const job=jobs.find(item=>item.id===jobId);
+    if(!candidate||!job)return res.status(404).json({error:"候选人或岗位不存在"});
+    await loadAssessmentsForUser(userId);
+    const owned=assessmentsForUser(userId);
+    const fingerprint=resumeFingerprint(String(candidate.profileText||""));
+    const cached=readJobFitCache(String(candidate.id||""), fingerprint)?.find(item=>item.jobId===job.id);
+    if(cached && !req.body.force) return res.json(cached);
+    const assessed=assessmentsForCandidate(owned, candidate).find(item=>item.jobId===job.id);
+    let fit=assessed
+      ? assessmentToJobFit({
+          jobId: assessed.jobId,
+          jobTitle: assessed.jobTitle,
+          score: assessed.score,
+          skillGaps: assessed.skillGaps,
+          matching: assessed.matching,
+          requirements: job.requirements,
+        })
+      : coverageFitForJob(job, String(candidate.profileText||""));
+    fit=await enrichJobFitNarrative(fit, candidate, _extractToken(req));
+    const existing=readJobFitCache(String(candidate.id||""), fingerprint) || computeGraphJobFits(candidate, owned);
+    const merged=existing.filter(item=>item.jobId!==fit.jobId);
+    merged.unshift(fit);
+    const display=mergeGraphJobs(
+      assessmentsForCandidate(owned, candidate).map((item)=>{
+        const row=jobs.find((j)=>j.id===item.jobId);
+        return assessmentToJobFit({ jobId:item.jobId, jobTitle:item.jobTitle, score:item.score, skillGaps:item.skillGaps, matching:item.matching, requirements:row?.requirements||[] });
+      }),
+      merged,
+    );
+    writeJobFitCache(String(candidate.id||""), fingerprint, display);
+    applyLibraryEvaluation(candidate, owned, display);
+    await lockedWrite(()=>writeHrState(state, userId, { persistCandidates: true }));
+    res.json(fit);
+  }catch(error){next(error)}});
 
   // ═══════════════════════════════════════════════════════════════════════
   // POST /api/compare/ai — AI-powered candidate comparison analysis
@@ -2895,23 +3247,38 @@ async function startServer() {
         console.log("[compare/ai] FastAPI unreachable, using local fallback:", String(e).slice(0, 80));
       }
 
-      // ── Local fallback: rule-based comparison ──
+      // ── Local fallback: prefer locked evaluation dimensions, else profile heuristics ──
       const eduScore = (edu?: string) =>
         ({ "高中及以下": 30, "专科": 50, "本科": 70, "硕士": 88, "博士": 100 }[edu || ""] || 50);
 
-      const computeMetrics = (c: Record<string, any>) => ({
-        skills: c.skills?.length ? Math.min(100, 35 + c.skills.length * 12) : 0,
-        experience: c.experienceYears ? Math.min(100, Math.round(Number(c.experienceYears) / 8 * 100)) : 0,
-        education: eduScore(c.education),
-        project: Number(c.projectScore) || 0,
-        collaboration: Number(c.collaborationScore) || 0,
-      });
+      const computeMetrics = (c: Record<string, any>) => {
+        const dims = c.dimensions && typeof c.dimensions === "object" ? c.dimensions : null;
+        if (dims && Number.isFinite(Number(c.overallScore))) {
+          return {
+            skills: Math.round(Number(dims.skills) || 0),
+            experience: Math.round(Number(dims.experience) || 0),
+            education: Math.round(Number(dims.education) || 0),
+            project: Math.round(Number(dims.project) || 0),
+            collaboration: Math.round(Number(dims.collaboration) || 0),
+            overall: Math.round(Number(c.overallScore)),
+          };
+        }
+        const skills = c.skills?.length ? Math.min(100, 35 + c.skills.length * 12) : 0;
+        const experience = c.experienceYears ? Math.min(100, Math.round(Number(c.experienceYears) / 8 * 100)) : 0;
+        const education = eduScore(c.education);
+        const project = Number(c.projectScore) || 0;
+        const collaboration = Number(c.collaborationScore) || 0;
+        return {
+          skills, experience, education, project, collaboration,
+          overall: Math.round((skills + experience + education + project + collaboration) / 5),
+        };
+      };
 
       const mA = computeMetrics(candidateA);
       const mB = computeMetrics(candidateB);
 
       const dimCompare: Record<string, any> = {};
-      const dims = ["技能覆盖", "经验匹配", "学历背景", "项目经历", "协作能力"];
+      const dims = ["技能覆盖", "相关经验", "学历背景", "项目经历", "协作能力"];
       const keysA = [mA.skills, mA.experience, mA.education, mA.project, mA.collaboration];
       const keysB = [mB.skills, mB.experience, mB.education, mB.project, mB.collaboration];
 
@@ -2927,8 +3294,8 @@ async function startServer() {
         };
       });
 
-      const totalA = Math.round((mA.skills + mA.experience + mA.education + mA.project + mA.collaboration) / 5);
-      const totalB = Math.round((mB.skills + mB.experience + mB.education + mB.project + mB.collaboration) / 5);
+      const totalA = mA.overall;
+      const totalB = mB.overall;
 
       res.json({
         source: "local",
@@ -3311,14 +3678,22 @@ async function startServer() {
       if (resumeText.length < 30) return res.status(400).json({ error: "简历内容过短，请上传或输入完整简历" });
 
       let job = requestedJob;
+      const resolvedTemplateId = resolveRoleTemplateId(job.id, job.title);
+      const resolvedTemplateJob = resolvedTemplateId ? jobs.find((item) => item.id === resolvedTemplateId) : null;
+      if (resolvedTemplateJob && resolvedTemplateJob.id !== job.id) {
+        job = { ...job, id: resolvedTemplateJob.id, description: job.description || resolvedTemplateJob.description, requirements: job.requirements?.length ? job.requirements : resolvedTemplateJob.requirements };
+      }
       let ruleCoverage = evaluateRequiredSkillCoverage(
         roleRequirementsFor(job.id, job.title),
         resumeText,
       );
       const inferredTitle = extractResumeFields(resumeText).desiredJobTitle || "";
       const inferredJob = matchJobByDesiredTitle(inferredTitle);
-      let jobRematched = false;
-      if (inferredJob && inferredJob.id !== job.id && ruleCoverage.score === 0) {
+      let jobRematched = Boolean(resolvedTemplateJob && resolvedTemplateJob.id !== requestedJob.id);
+      const allowInferredRematch = ruleCoverage.score === 0
+        || !ruleCoverage.configurationValid
+        || String(requestedJob.id).startsWith("custom-");
+      if (inferredJob && inferredJob.id !== job.id && allowInferredRematch) {
         const inferredCoverage = evaluateRequiredSkillCoverage(
           roleRequirementsFor(inferredJob.id, inferredJob.title),
           resumeText,
@@ -3474,8 +3849,9 @@ async function startServer() {
         raw,
         job,
       );
-      candidate.projectScore = assessment.radar.technical;
+      candidate.projectScore = assessment.score;
       candidate.collaborationScore = assessment.radar.collaboration;
+      syncCandidateJobFits(candidate, assessmentsForUser(Number.isFinite(ownerUserId) ? ownerUserId : userId), { force: true });
       debugUnifyLog("H8", "server.ts:POST /api/evaluate", "candidate metrics before hr write", {
         runId: "post-fix",
         userId,
@@ -3487,6 +3863,15 @@ async function startServer() {
         radarTechnical: assessment.radar.technical,
         radarCollaboration: assessment.radar.collaboration,
         score: assessment.score,
+      });
+      debugSessionLog("B", "server.ts:POST /api/evaluate", "evaluate score vs radar mapped to graph", {
+        runId: "post-fix",
+        candidateId: candidate.id,
+        assessmentScore: assessment.score,
+        radarTechnical: assessment.radar.technical,
+        radarCollaboration: assessment.radar.collaboration,
+        mappedProjectScore: candidate.projectScore,
+        scoreEqualsProjectScore: assessment.score === candidate.projectScore,
       });
       await lockedWrite(() => writeHrState(state, userId, { persistCandidates: true }));
       // #region agent log
@@ -3503,7 +3888,7 @@ async function startServer() {
       });
       // #endregion
 
-      const vectorCapture = await captureTalentVector({ ...candidate, name: assessment.candidateName, skills: candidate?.skills || [], profileText: resumeText, projectScore: assessment.radar.technical, collaborationScore: assessment.radar.collaboration, updatedAt: assessment.createdAt },_extractToken(req));
+      const vectorCapture = await captureTalentVector({ ...candidate, name: assessment.candidateName, skills: candidate?.skills || [], profileText: resumeText, projectScore: assessment.score, collaborationScore: assessment.radar.collaboration, updatedAt: assessment.createdAt },_extractToken(req));
       debugUnifyLog("O4", "server.ts:POST /api/evaluate", "evaluate done", {
         runId: "post-fix",
         evalSource,
@@ -3515,7 +3900,12 @@ async function startServer() {
         jobRematched,
         requestedJobTitle: requestedJob.title,
       });
-      res.json({ ...assessment, vectorCapture });
+      res.json({
+        ...assessment,
+        vectorCapture,
+        jobFits: candidate.jobFits || [],
+        recommendedJobs: candidate.recommendedJobs || [],
+      });
     } catch (error) {
       debugUnifyLog("O4", "server.ts:POST /api/evaluate", "evaluate handler error", {
         runId: "eval-debug",

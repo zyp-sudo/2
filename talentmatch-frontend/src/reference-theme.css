@@ -3417,6 +3417,8 @@ textarea::placeholder {
 .ai-insight-group--tip { border-color: rgba(7,94,204,.16); background: rgba(7,94,204,.04); }
 .candidate-profile__recommended-jobs { margin-top: 12px; }
 .candidate-profile__recommended-jobs .ai-insight-group__title { margin-bottom: 8px; color: var(--ent-text-muted); }
+.candidate-profile__recommended-jobs p { margin: 0; font-size: 12px; line-height: 1.55; color: var(--ent-text-muted); }
+.candidate-profile__recommended-jobs em { font-style: normal; margin-left: 4px; color: var(--ent-text-muted); }
 
 .graph-canvas.live {
   min-height: 620px;
@@ -3830,6 +3832,22 @@ textarea::placeholder {
 .live-node span {
   color: var(--ent-text) !important;
 }
+.live-node .live-node-card {
+  display: flex !important;
+  flex-direction: column;
+  align-items: flex-start;
+  white-space: normal;
+  overflow: hidden;
+  color: #1f2937 !important;
+}
+.live-node .live-node-card span,
+.live-node .live-node-card b,
+.live-node .live-node-card em {
+  display: inline-flex;
+  overflow: visible;
+  white-space: normal;
+  text-overflow: unset;
+}
 .live-node .live-node-card__tag em { color: var(--node-accent) !important; }
 .live-node .live-node-card__title { color: #1f2937 !important; }
 .live-node .live-node-card__score { color: var(--node-accent) !important; }
@@ -4162,6 +4180,11 @@ textarea::placeholder {
   fill: var(--ent-text-muted) !important;
   font-size: 12px;
   font-weight: 500;
+}
+.radar-wrap text.radar-scale {
+  fill: var(--ent-text-muted) !important;
+  font-size: 9px !important;
+  font-weight: 500 !important;
 }
 
 /* ============================================================

@@ -12,7 +12,7 @@
     "lint": "tsc --noEmit",
     "test:resume-parser": "node --experimental-strip-types --test tests/resume-parser.test.ts tests/resume-evidence.test.ts",
     "test:resume-parser:benchmark": "node --experimental-strip-types scripts/verify-resume-parser.ts --manifest tests/fixtures/resume-parser/manifest.json --output ../outputs/resume_ocr_benchmark.json",
-    "test:match-engine": "node --experimental-strip-types --test tests/match-engine.test.ts",
+    "test:match-engine": "node --experimental-strip-types --test tests/match-engine.test.ts tests/graph-job-fit.test.ts",
     "test:match-engine:hard-cases": "node --experimental-strip-types scripts/verify-match-engine.ts --manifest tests/fixtures/match-engine/hard-cases.json --output ../outputs/match_engine_hard_cases.json",
     "test:learning-path": "node --experimental-strip-types --test tests/learning-path-engine.test.ts",
     "test:assessment-report": "node --experimental-strip-types --test tests/assessment-report.test.ts",

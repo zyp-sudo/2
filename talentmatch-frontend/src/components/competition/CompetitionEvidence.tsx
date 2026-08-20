@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import {
-  AlertTriangle, CheckCircle2, ChevronDown, ChevronUp,
-  Clock, Plus, Search, Trash2, FileSearch, RefreshCw, XCircle,
+  AlertTriangle, ArrowUpRight, BriefcaseBusiness, CalendarDays,
+  CheckCircle2, ChevronDown, ChevronUp, Clock, FileSearch, MapPin,
+  Plus, RefreshCw, Search, Trash2, X, XCircle,
 } from "lucide-react";
 import { authFetch } from "../../auth";
 import {
@@ -9,12 +10,14 @@ import {
   type ValidatedRagAuditResponse,
   type ValidatedRagGenerateResponse,
   type ValidatedEvidenceClaim,
+  type ValidatedEvidenceCitation,
 } from "../../utils/competitionValidators";
 import RolePicker from "../job/RolePicker";
 import {
   AVAILABLE_ROLES,
   getSupportLevel,
   groupSourcePlatforms,
+  getSourcePlatform,
   getRoleDisplayName,
   getReviewStatusLabel,
   getUserFriendlyError,
@@ -22,11 +25,82 @@ import {
 } from "../../utils/evidenceHelpers";
 
 const API_BASE = "/api/platform/storage/api/competition/rag";
+const JOB_SEARCH_API = "/api/platform/storage/api/search/jobs";
 
 // ─── Constants ───────────────────────────────────────────────────
 
 const MAX_CLAIMS = 50;
 const MAX_CLAIM_LENGTH = 2000;
+
+type SourceJob = {
+  id: string;
+  name: string;
+  company: string;
+  city: string;
+  type: string;
+  description: string;
+  requirement: string;
+  skills: string[];
+  salary: string;
+  sourceUrl: string;
+  source: string;
+  updatedAt: string;
+};
+
+function provenanceLabel(raw: string): string {
+  const value = (raw || "").trim();
+  if (!value) return "招聘数据";
+  if (/^https?:\/\//i.test(value)) return value;
+  if (value.includes("unified_job") || value.includes("etl")) return "市场招聘岗位数据";
+  if (value.includes("evidence_sources")) return "岗位能力证据库";
+  return "招聘数据";
+}
+
+function citationSearchQuery(claim: ValidatedEvidenceClaim): string {
+  const labeled = (claim.citations || []).map((c) => c.label.trim()).filter(Boolean);
+  if (labeled[0]) return labeled[0];
+  return claim.text.trim().slice(0, 80);
+}
+
+function normalizeSourceJobs(data: unknown): SourceJob[] {
+  const raw = data as Record<string, unknown> | unknown[] | null;
+  const rows = Array.isArray(raw)
+    ? raw
+    : Array.isArray((raw as Record<string, unknown> | null)?.jobs)
+      ? ((raw as Record<string, unknown>).jobs as unknown[])
+      : Array.isArray((raw as Record<string, unknown> | null)?.items)
+        ? ((raw as Record<string, unknown>).items as unknown[])
+        : Array.isArray((raw as Record<string, unknown> | null)?.data)
+          ? ((raw as Record<string, unknown>).data as unknown[])
+          : [];
+  return rows.map((item, i) => {
+    const x = (item || {}) as Record<string, unknown>;
+    const salaryMin = x.salary_min != null ? String(x.salary_min) : "";
+    const salaryMax = x.salary_max != null ? String(x.salary_max) : "";
+    const salary =
+      String(x.salary || x.salary_text || "") ||
+      [salaryMin, salaryMax].filter(Boolean).join("-") ||
+      "面议";
+    const skillsRaw = x.skills || x.requirements || [];
+    const skills = Array.isArray(skillsRaw)
+      ? skillsRaw.map(String)
+      : String(skillsRaw).split(/[,|，、]/).map((s) => s.trim()).filter(Boolean);
+    return {
+      id: String(x.id || x.postId || i),
+      name: String(x.name || x.title || x.job_title || `招聘岗位 ${i + 1}`),
+      company: String(x.company || x.company_name || "招聘团队"),
+      city: String(x.city || "不限"),
+      type: String(x.type || x.industry || x.source || "社会招聘"),
+      description: String(x.description || x.responsibility || x.summary || "暂无岗位说明"),
+      requirement: typeof x.requirement === "string" ? x.requirement : "",
+      skills,
+      salary,
+      sourceUrl: String(x.sourceUrl || x.source_url || ""),
+      source: String(x.source || x.source_name || ""),
+      updatedAt: String(x.updatedAt || x.published_at || x.collected_at || ""),
+    };
+  });
+}
 
 // ─── ClaimInputs ─────────────────────────────────────────────────
 
@@ -119,23 +193,269 @@ function ClaimInputs({
   );
 }
 
+// ─── Source viewer ───────────────────────────────────────────────
+
+function SourceViewer({
+  claim,
+  platformName,
+  onClose,
+}: {
+  claim: ValidatedEvidenceClaim;
+  platformName: string;
+  onClose: () => void;
+}) {
+  const [jobs, setJobs] = useState<SourceJob[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [selected, setSelected] = useState<SourceJob | null>(null);
+
+  const query = useMemo(() => citationSearchQuery(claim), [claim]);
+  const citations = useMemo(() => {
+    const ids = new Set(
+      claim.source_ids.filter((id) => getSourcePlatform(id) === platformName),
+    );
+    const matched = (claim.citations || []).filter(
+      (c) => ids.has(c.source_id) || getSourcePlatform(c.source_id) === platformName,
+    );
+    return matched.length > 0 ? matched : (claim.citations || []);
+  }, [claim, platformName]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const res = await authFetch(
+          `${JOB_SEARCH_API}?keyword=${encodeURIComponent(query)}&page=1&page_size=8`,
+        );
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (cancelled) return;
+        const rows = normalizeSourceJobs(data);
+        setJobs(rows);
+        setSelected(rows.length === 1 ? rows[0] : null);
+      } catch {
+        if (!cancelled) {
+          setJobs([]);
+          setError("暂时无法加载来源岗位，请稍后重试。");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [query]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (selected && jobs.length > 1) setSelected(null);
+        else onClose();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose, selected, jobs.length]);
+
+  const showBack = selected != null && jobs.length > 1;
+
+  return (
+    <div
+      className="modal-backdrop"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="dialog job-dialog" role="dialog" aria-modal="true" aria-label="参考来源">
+        <div className="dialog-head">
+          <div>
+            <span>SOURCE</span>
+            <h3>{selected ? selected.name : `参考来源 · ${platformName}`}</h3>
+          </div>
+          <button type="button" onClick={onClose} aria-label="关闭">
+            <X />
+          </button>
+        </div>
+
+        {showBack && (
+          <button
+            type="button"
+            className="ghost-action"
+            style={{ marginBottom: 16 }}
+            onClick={() => setSelected(null)}
+          >
+            返回来源列表
+          </button>
+        )}
+
+        {selected ? (
+          <SourceJobDetail job={selected} />
+        ) : loading ? (
+          <p className="comp-evidence__loading-text">正在加载来源岗位…</p>
+        ) : (
+          <SourceJobList
+            jobs={jobs}
+            citations={citations}
+            claimText={claim.text}
+            error={error}
+            onSelect={setSelected}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function SourceJobList({
+  jobs,
+  citations,
+  claimText,
+  error,
+  onSelect,
+}: {
+  jobs: SourceJob[];
+  citations: ValidatedEvidenceCitation[];
+  claimText: string;
+  error: string;
+  onSelect: (job: SourceJob) => void;
+}) {
+  return (
+    <>
+      <p style={{ margin: "0 0 16px", color: "#9a96a6", fontSize: 13, lineHeight: 1.6 }}>
+        与「{claimText}」相关的招聘数据
+      </p>
+      {error && jobs.length === 0 && citations.length === 0 && (
+        <p className="comp-evidence__loading-text">{error}</p>
+      )}
+      {jobs.length > 0 && (
+        <div className="comp-evidence__source-list">
+          {jobs.map((job) => (
+            <button
+              key={job.id}
+              type="button"
+              className="comp-evidence__source-list-item"
+              onClick={() => onSelect(job)}
+            >
+              <b>{job.name}</b>
+              <small>
+                {[job.company, job.city, job.source].filter(Boolean).join(" · ")}
+              </small>
+            </button>
+          ))}
+        </div>
+      )}
+      {jobs.length === 0 && citations.length > 0 && (
+        <div className="comp-evidence__source-citations">
+          {citations.map((c, i) => {
+            const href = (c.provenance || []).find((p) => /^https?:\/\//i.test(p));
+            const label = c.label || "招聘数据";
+            const source = provenanceLabel(c.provenance?.[0] || "");
+            return (
+              <div key={`${c.source_id}-${i}`} className="comp-evidence__source-cite">
+                <b>{label}</b>
+                <small>{source}</small>
+                {href && (
+                  <a href={href} target="_blank" rel="noreferrer" className="job-source-link">
+                    查看原始招聘页面 <ArrowUpRight />
+                  </a>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {jobs.length === 0 && citations.length === 0 && !error && (
+        <p className="comp-evidence__loading-text">暂未找到可展示的原始招聘页面。</p>
+      )}
+    </>
+  );
+}
+
+function SourceJobDetail({ job }: { job: SourceJob }) {
+  return (
+    <>
+      <div className="job-meta">
+        <span><BriefcaseBusiness />{job.company}</span>
+        <span><MapPin />{job.city}</span>
+        <span><CalendarDays />{job.type}</span>
+      </div>
+      <section>
+        <h4>岗位职责与说明</h4>
+        <p>{job.description || "暂无岗位说明"}</p>
+      </section>
+      {job.requirement && (
+        <section>
+          <h4>任职要求</h4>
+          <p>{job.requirement}</p>
+        </section>
+      )}
+      <section>
+        <h4>核心能力要求</h4>
+        <div className="skill-tags">
+          {(job.skills.length ? job.skills : ["沟通协作", "项目经验", "专业能力"]).map((x) => (
+            <i key={x}>{x}</i>
+          ))}
+        </div>
+      </section>
+      <div className="dialog-summary">
+        <span>薪资范围<b>{job.salary || "面议"}</b></span>
+        <span>
+          岗位更新时间
+          <b>
+            {job.updatedAt
+              ? (Number.isNaN(new Date(job.updatedAt).getTime())
+                ? job.updatedAt
+                : formatEvidenceTime(new Date(job.updatedAt)))
+              : "未标注"}
+          </b>
+        </span>
+      </div>
+      {job.sourceUrl && (
+        <a className="job-source-link" href={job.sourceUrl} target="_blank" rel="noreferrer">
+          查看原始招聘页面 <ArrowUpRight />
+        </a>
+      )}
+    </>
+  );
+}
+
 // ─── SourcePlatforms ──────────────────────────────────────────────
 
-function SourcePlatforms({ ids }: { ids: string[] }) {
-  const groups = useMemo(() => groupSourcePlatforms(ids), [ids]);
+function SourcePlatforms({ claim }: { claim: ValidatedEvidenceClaim }) {
+  const groups = useMemo(() => groupSourcePlatforms(claim.source_ids), [claim.source_ids]);
+  const [openPlatform, setOpenPlatform] = useState<string | null>(null);
   if (groups.length === 0)
     return <span className="comp-evidence__no-source">暂未找到可展示的来源</span>;
   return (
-    <span className="comp-evidence__sources">
-      参考来源：
-      {groups.map((g, i) => (
-        <span key={g.name}>
-          {i > 0 && "、"}
-          {g.name}
-          {g.count > 1 ? `（${g.count}条）` : ""}
-        </span>
-      ))}
-    </span>
+    <>
+      <span className="comp-evidence__sources">
+        参考来源：
+        {groups.map((g, i) => (
+          <span key={g.name}>
+            {i > 0 && "、"}
+            <button
+              type="button"
+              className="comp-evidence__sources-btn"
+              onClick={() => setOpenPlatform(g.name)}
+              aria-label={`查看${g.name}来源`}
+            >
+              {g.name}
+              {g.count > 1 ? `（${g.count}条）` : ""}
+            </button>
+          </span>
+        ))}
+      </span>
+      {openPlatform && (
+        <SourceViewer
+          claim={claim}
+          platformName={openPlatform}
+          onClose={() => setOpenPlatform(null)}
+        />
+      )}
+    </>
   );
 }
 
@@ -163,7 +483,7 @@ function SupportedClaimCard({ claim }: { claim: ValidatedEvidenceClaim }) {
             （{Math.round(claim.confidence * 100)}%）
           </span>
         </span>
-        <SourcePlatforms ids={claim.source_ids} />
+        <SourcePlatforms claim={claim} />
       </div>
       <p className="comp-evidence__claim-note">
         在现有招聘数据中找到了相关要求。

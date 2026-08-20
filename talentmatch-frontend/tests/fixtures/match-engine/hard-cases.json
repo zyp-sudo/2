@@ -8,7 +8,7 @@
   {"id":"substring-sql-sqlalchemy","jobId":"data-analyst","text":"项目经历：使用 SQLAlchemy 编写 ORM 模型","expectedMissing":["SQL"]},
   {"id":"negated-kubernetes-en","jobId":"backend","text":"Experience: no experience with Kubernetes","expectedMissing":["云原生"]},
   {"id":"positive-kubernetes","jobId":"backend","text":"项目经历：使用 Kubernetes 部署生产服务","expectedMatched":["云原生"]},
-  {"id":"full-required-no-preferred","jobId":"backend","text":"核心技能：Java、分布式、Kubernetes、系统设计、高并发","expectedScore":90,"expectedMissing":[]},
-  {"id":"preferred-bonus","jobId":"backend","text":"核心技能：Java、分布式、Kubernetes、系统设计、高并发、Prometheus","expectedScore":100,"expectedPreferredMatched":["可观测性"]},
+  {"id":"full-required-no-preferred","jobId":"backend","text":"核心技能：Java、分布式、Kubernetes、系统设计、高并发","expectedScore":80,"expectedMissing":[]},
+  {"id":"preferred-bonus","jobId":"backend","text":"核心技能：Java、分布式、Kubernetes、系统设计、高并发、Prometheus","expectedScore":88,"expectedPreferredMatched":["可观测性"]},
   {"id":"empty-evidence","jobId":"ai","text":"教育经历：市场营销本科","expectedScore":0}
 ]

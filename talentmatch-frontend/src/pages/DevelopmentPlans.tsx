@@ -126,6 +126,9 @@ export default function DevelopmentPlans() {
   const [reviewEvidence, setReviewEvidence] = useState("");
 
   const selected = plans.find((plan) => plan.id === selectedId) || plans[0] || null;
+  const currentScore = selected && typeof selected.latestScore === "number"
+    ? selected.latestScore
+    : selected?.baselineScore;
   const activeCount = plans.filter((plan) => plan.status === "active").length;
   const reviewSoon = plans.filter((plan) => {
     const days = (new Date(plan.reviewDate).getTime() - Date.now()) / 86400000;
@@ -184,7 +187,11 @@ export default function DevelopmentPlans() {
     }
     let cancelled = false;
     setResourceLoading(true);
-    Promise.all(selected.skillGaps.slice(0, 3).map((skill) =>
+    const queries = [...new Set([
+      ...selected.skillGaps.slice(0, 3),
+      selected.targetJob,
+    ].map((item) => String(item || "").trim()).filter((item) => item.length >= 2))];
+    Promise.all(queries.slice(0, 4).map((skill) =>
       requestJson(`/api/hr/learning-resources/search?q=${encodeURIComponent(skill)}&limit=4`),
     )).then((responses) => {
       if (cancelled) return;
@@ -376,8 +383,8 @@ export default function DevelopmentPlans() {
                   <span className="goal-icon"><Target /></span>
                   <div><small>目标岗位</small><h3>{selected.targetJob}</h3><p>{selected.summary}</p></div>
                 </div>
-                <div className="score-journey" aria-label={`匹配度从 ${selected.baselineScore} 提升到 ${selected.targetScore}`}>
-                  <span><small>当前</small><strong>{selected.baselineScore || "—"}</strong></span>
+                <div className="score-journey" aria-label={`匹配度从 ${typeof currentScore === "number" ? currentScore : "未评分"} 提升到 ${selected.targetScore}`}>
+                  <span><small>{typeof selected.latestScore === "number" ? "复评后" : "当前"}</small><strong>{typeof currentScore === "number" ? currentScore : "—"}</strong></span>
                   <ArrowRight />
                   <span className="target"><small>目标</small><strong>{selected.targetScore}</strong></span>
                 </div>

@@ -367,12 +367,22 @@ export async function validateRagAuditResponse(res: Response): Promise<Validated
 // RagGenerateResponse
 // ────────────────────────────────────────────────────────────────
 
+export interface ValidatedEvidenceCitation {
+  source_id: string;
+  label: string;
+  source_type: string;
+  retrieval_stages: string[];
+  score: number;
+  provenance: string[];
+}
+
 export interface ValidatedEvidenceClaim {
   text: string;
   source_ids: string[];
   supported: boolean;
   confidence: number;
   needs_review: boolean;
+  citations: ValidatedEvidenceCitation[];
 }
 
 export interface ValidatedRagGenerateResponse {
@@ -384,6 +394,21 @@ export interface ValidatedRagGenerateResponse {
   mode: string;
 }
 
+function validateCitation(raw: unknown): ValidatedEvidenceCitation {
+  const o = raw as Record<string, unknown> | null;
+  if (!o || typeof o !== "object") {
+    return { source_id: "", label: "", source_type: "structured", retrieval_stages: [], score: 0, provenance: [] };
+  }
+  return {
+    source_id: typeof o.source_id === "string" ? o.source_id : "",
+    label: typeof o.label === "string" ? o.label : "",
+    source_type: typeof o.source_type === "string" ? o.source_type : "structured",
+    retrieval_stages: Array.isArray(o.retrieval_stages) ? o.retrieval_stages.map(String) : [],
+    score: typeof o.score === "number" ? o.score : 0,
+    provenance: Array.isArray(o.provenance) ? o.provenance.map(String) : [],
+  };
+}
+
 function validateClaim(raw: unknown): ValidatedEvidenceClaim {
   const o = raw as Record<string, unknown> | null;
   if (!o || typeof o !== "object") throw new ValidationError("EvidenceClaim 结构异常");
@@ -393,6 +418,7 @@ function validateClaim(raw: unknown): ValidatedEvidenceClaim {
     supported: typeof o.supported === "boolean" ? o.supported : false,
     confidence: typeof o.confidence === "number" ? o.confidence : 0,
     needs_review: typeof o.needs_review === "boolean" ? o.needs_review : false,
+    citations: Array.isArray(o.citations) ? o.citations.map(validateCitation) : [],
   };
 }
 

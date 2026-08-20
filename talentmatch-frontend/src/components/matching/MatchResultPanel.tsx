@@ -3,38 +3,41 @@ import { ArrowUpRight, Check, GripHorizontal, Maximize2, Minimize2, UserRound, X
 import { MatchMetricBar } from "./TalentMatchCard";
 import CompanyAgentPanel from "./CompanyAgentPanel";
 import type { CardData, ResultPanelState } from "./CandidateCard";
+import { radarFieldsFromCoverage, evaluateRequiredSkillCoverage, roleRequirementsFor, UNIFIED_RADAR_LABELS, unifiedRadarValues } from "../../../match-engine";
 
 export const PANEL_MINI_W = 228;
 export const PANEL_MINI_H = 56;
 export const PANEL_DEFAULT_W = 300;
 export const PANEL_DEFAULT_H = 420;
 
-const radarLabels = ["技术能力", "项目经验", "团队协作", "教育背景", "软技能"];
-
 function Radar({ values }: { values: number[] }) {
+  const n = 5;
+  const radius = 104;
   const point = (i: number, scale: number) => {
-    const a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
-    return `${150 + Math.cos(a) * 112 * scale},${145 + Math.sin(a) * 112 * scale}`;
+    const a = -Math.PI / 2 + (i * Math.PI * 2) / n;
+    return [150 + Math.cos(a) * radius * scale, 145 + Math.sin(a) * radius * scale] as const;
   };
   return (
     <div className="radar-wrap">
-      <svg viewBox="0 0 300 290" role="img" aria-label="候选人能力雷达图">
+      <svg viewBox="0 0 300 290" role="img" aria-label="候选人能力雷达图，标度 0 到 100">
         {[1, 0.66, 0.33].map((s) => (
-          <polygon key={s} points={values.map((_, i) => point(i, s)).join(" ")} className="radar-grid" />
+          <polygon key={s} points={UNIFIED_RADAR_LABELS.map((_, i) => point(i, s).join(",")).join(" ")} className="radar-grid" />
         ))}
-        {values.map((_, i) => (
-          <line
-            key={i}
-            x1="150"
-            y1="145"
-            x2={point(i, 1).split(",")[0]}
-            y2={point(i, 1).split(",")[1]}
-            className="radar-line"
-          />
-        ))}
-        <polygon points={values.map((v, i) => point(i, v / 100)).join(" ")} className="radar-value" />
-        {radarLabels.map((label, i) => {
-          const [x, y] = point(i, 1.22).split(",").map(Number);
+        {UNIFIED_RADAR_LABELS.map((_, i) => {
+          const [x2, y2] = point(i, 1);
+          return <line key={i} x1="150" y1="145" x2={x2} y2={y2} className="radar-line" />;
+        })}
+        <polygon points={values.map((v, i) => point(i, Math.max(0, Math.min(100, Number(v) || 0)) / 100).join(",")).join(" ")} className="radar-value" />
+        {[0.33, 0.66, 1].map((s) => {
+          const [x, y] = point(0, s);
+          return (
+            <text key={s} x={x + 6} y={y + 3} className="radar-scale" fontSize="9">
+              {Math.round(s * 100)}
+            </text>
+          );
+        })}
+        {UNIFIED_RADAR_LABELS.map((label, i) => {
+          const [x, y] = point(i, 1.24);
           return (
             <text key={label} x={x} y={y} textAnchor="middle" dominantBaseline="middle">
               {label}
@@ -81,6 +84,14 @@ export default function MatchResultPanel({
 }: MatchResultPanelProps) {
   const result = card.result;
   if (!result) return null;
+
+  const resumeText = (card.resumeText || "").trim();
+  const liveCoverage = resumeText.length >= 20
+    ? evaluateRequiredSkillCoverage(roleRequirementsFor(card.targetJobId || jobId, card.targetJobTitle || jobTitle), resumeText)
+    : null;
+  const coverage = liveCoverage?.configurationValid ? liveCoverage : result.matching;
+  const radarValues = unifiedRadarValues(coverage, result.score);
+  const groupedRadar = coverage ? radarFieldsFromCoverage(coverage, result.score) : null;
 
   const minimized = panel.minimized;
   const width = minimized ? PANEL_MINI_W : panel.width;
@@ -257,7 +268,8 @@ export default function MatchResultPanel({
               </div>
               <div className="match-result-panel__radar">
                 <h3>能力项匹配度</h3>
-                <Radar values={result.radar} />
+                <p className="match-result-panel__score-meaning">五轴共用 0–100 标度，按岗位能力覆盖映射</p>
+                <Radar values={radarValues} />
               </div>
             </div>
             <div className="match-result-panel__details">
@@ -303,11 +315,11 @@ export default function MatchResultPanel({
               jobTitle={jobTitle}
               localScore={result.score}
               localDimensions={{
-                技术能力: result.radar[0],
-                项目经验: result.radar[1],
-                团队协作: result.radar[2],
-                教育背景: result.radar[3],
-                软技能: result.radar[4],
+                技术能力: groupedRadar?.technical ?? result.radar[0],
+                项目经验: groupedRadar?.experience ?? result.radar[1],
+                团队协作: groupedRadar?.collaboration ?? result.radar[2],
+                教育背景: groupedRadar?.education ?? result.radar[3],
+                软技能: groupedRadar?.softSkills ?? result.radar[4],
               }}
             />
             <button

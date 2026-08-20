@@ -9,6 +9,8 @@ import JobSectionHeader from "./components/job/JobSectionHeader";
 import CompetitionErrorBoundary from "./components/competition/CompetitionErrorBoundary";
 import AddJobButton from "./components/job/AddJobButton";
 import { CandidateAvatar } from "./components/common/CandidateAvatar";
+import { lockAssessmentToCoverage, UNIFIED_RADAR_LABELS, unifiedRadarValues } from "../match-engine";
+import { RECOMMEND_MIN_SCORE, assessmentToJobFit, coverageToJobFit, graphGapLabels, padGraphJobFits, type GraphJobFit } from "../graph-job-fit";
 
 const CompetitionDiscovery = lazy(() => import("./components/competition/CompetitionDiscovery"));
 const RoleCapabilityGraph = lazy(() => import("./components/job/RoleCapabilityGraph"));
@@ -17,8 +19,8 @@ const CompetitionRoleWorkspace = lazy(() => import("./components/competition/Com
 export type PageKey="overview"|"unified"|"graph"|"compare"|"evolution"|"jobs"|"favorites"|"about"|"capability"|"interviews"|"development";
 type Json=Record<string,any>;
 type JobRow={id:string;name:string;company?:string;city?:string;description?:string;summary?:string;requirement?:string;sourceUrl?:string;type?:string;skills?:string[];salary?:string;score?:number;updatedAt?:string;source?:string};
-type AssessmentRow={id:string;candidateId?:string;candidateName?:string;jobTitle?:string;score:number;matchLevel:string;createdAt:string;skillGaps?:string[];highlights?:string[];radar?:{technical?:number;experience?:number;collaboration?:number;education?:number;softSkills?:number};experienceMatch?:{relevance?:number;alignment?:number}};
-type CandidateRow={id:string;name:string;email?:string;phone?:string;stage:string;createdAt:string;skills?:string[];experienceYears?:number;education?:string;projectScore?:number;collaborationScore?:number;profileText?:string;avatar?:string};
+type AssessmentRow={id:string;candidateId?:string;candidateName?:string;jobId?:string;jobTitle?:string;score:number;matchLevel:string;createdAt:string;skillGaps?:string[];highlights?:string[];radar?:{technical?:number;experience?:number;collaboration?:number;education?:number;softSkills?:number};experienceMatch?:{relevance?:number;alignment?:number};matching?:{score?:number;scoreLocked?:boolean;matchedSkills?:Array<{skill:string;kind?:string;dimension?:string}>;dimensionCoverage?:Array<{dimension:string;score:number}>};scoreLocked?:boolean};
+type CandidateRow={id:string;name:string;email?:string;phone?:string;stage:string;createdAt:string;skills?:string[];experienceYears?:number;education?:string;projectScore?:number;collaborationScore?:number;profileText?:string;avatar?:string;latestAssessment?:AssessmentRow;jobFits?:GraphJobFit[];recommendedJobs?:Array<{jobId:string;jobTitle:string;score:number}>;assessments?:AssessmentRow[]};
 type InterviewRow={id:string;candidateId:string;candidateName:string;jobTitle:string;scheduledAt:string;interviewer:string;location?:string;tags?:string[];notes?:string;status:string};
 type HomeShowcase={
   overview:{jobs:number;sources:number;roles:number;locations:number;averageQuality:number;highQualityRate:number;graphNodes:number;graphEdges:number;updatedAt:string};
@@ -61,6 +63,19 @@ async function json(url:string,options?:RequestInit):Promise<any>{
   // (a 401 would clear the whole session and hide this page).
   if(url.startsWith("/api/trends")) return publicJson(url, options);
   return authJson(url, options);
+}
+function postDebugSession(hypothesisId:string,location:string,message:string,data:Record<string,unknown>){
+  const payload={sessionId:"21fbcb",runId:"post-fix",hypothesisId,location,message,data,timestamp:Date.now()};
+  fetch("/api/_debug-session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}).catch(()=>{});
+}
+function alignedAssessment(assessment?:AssessmentRow|null):AssessmentRow|undefined{
+  if(!assessment)return undefined;
+  const coverage=assessment.matching;
+  if(!coverage||typeof coverage.score!=="number")return assessment;
+  const radarOff=Number(assessment.radar?.technical)!==Number(coverage.score);
+  const matchOff=Number(assessment.experienceMatch?.relevance)!==Number(coverage.score);
+  if(!radarOff&&!matchOff)return assessment;
+  return lockAssessmentToCoverage(assessment, coverage as any) as AssessmentRow;
 }
 function normalizeJobs(data:any):JobRow[]{const rows=Array.isArray(data)?data:data?.jobs||data?.items||data?.data||[];return rows.map((x:any,i:number)=>{const salary=x.salary||x.salary_text||(x.salary_min||x.salary_max?[x.salary_min?`${x.salary_min}`:"",x.salary_max?`${x.salary_max}`:""].filter(Boolean).join("-"):"面议");return {id:String(x.id||x.postId||i),name:x.name||x.title||`招聘岗位 ${i+1}`,company:x.company||x.company_name||x.department||"招聘团队",city:x.city||"不限",type:x.type||x.industry||x.source||"社会招聘",salary,skills:x.skills||x.requirements||[],summary:x.summary||"",description:x.description||x.responsibility||x.summary||"暂无岗位说明",requirement:typeof x.requirement==="string"?x.requirement:"",sourceUrl:x.sourceUrl||x.source_url||"",updatedAt:x.updatedAt||x.published_at||x.collected_at,score:Number(x.score||x.matchRate||Math.max(70,92-i%8*3))}})}
 function HomeDataShowcaseSection({data}:{data:HomeShowcase|null}){
@@ -959,34 +974,66 @@ export default function PlatformPage({page,onNavigate,preferredCandidateName,onO
   return <main className={`platform-main ${page==="unified"?"assessment-page-shell":""}`} aria-label={m.title}><Fragment>{page==="graph"?<TalentGraphPage onCompare={()=>onNavigate?.("compare")} preferredCandidateName={preferredCandidateName}/>:page==="compare"?<CompareRoute onBack={()=>onNavigate?.("graph")}/>:page==="unified"?<AssessmentPage onOpenGraph={onOpenGraph} onNavigate={onNavigate}/>:page==="favorites"?<FavoritesPage onOpenGraph={onOpenGraph}/>:page==="about"?<AboutPage onBack={()=>onNavigate?.("overview")}/>:null}</Fragment></main>;
 }
 
-type GraphNode={id:string;label:string;type:"person"|"skill"|"gap"|"job";score:number;x:number;y:number;desc:string};
-type JobFit={score:number;summary:string;matched:string[];gaps:string[];path:string[]};
-const educationScore=(education?:string)=>({"高中及以下":35,"专科":52,"本科":72,"硕士":88,"博士":100}[education||""]||45);
+type GraphNode={id:string;label:string;type:"person"|"skill"|"gap"|"job";score:number;x:number;y:number;desc:string;jobId?:string};
+type JobFit=GraphJobFit;
+const educationScore=(education?:string)=>({"高中及以下":35,"专科":52,"本科":72,"硕士":88,"博士":88}[education||""]||45);
 const candidateDimensions=(candidate?:CandidateRow)=>{
-  const skills=Math.min(100,35+(candidate?.skills?.length||0)*12);
-  const experience=Math.min(100,Math.round((candidate?.experienceYears||0)/8*100));
+  const published=candidate?.latestAssessment;
+  const assessment=alignedAssessment(published);
+  if(published&&Number.isFinite(Number(published.score))){
+    const radar=assessment?.radar||published.radar||{};
+    const dims=assessment?.matching?.dimensionCoverage||published.matching?.dimensionCoverage||[];
+    const dimScore=(name:string,fallback:number)=>{
+      const hit=dims.find(item=>item.dimension===name);
+      return typeof hit?.score==="number"?Math.round(hit.score):fallback;
+    };
+    const score=Math.round(Number(published.score));
+    return {
+      skills:dimScore("编程语言",Math.round(Number(radar.technical??score))),
+      experience:score,
+      education:Math.round(Number(radar.education??score)),
+      project:dimScore("工程实践",Math.round(Number(radar.experience??score))),
+      collaboration:Math.round(Number(radar.collaboration??score)),
+      overall:score,
+    };
+  }
+  const skills=Math.min(88,35+(candidate?.skills?.length||0)*12);
+  const experience=Math.min(88,Math.round((candidate?.experienceYears||0)/8*100));
   const education=educationScore(candidate?.education);
   const project=candidate?.projectScore||0;
   const collaboration=candidate?.collaborationScore||0;
   return {skills,experience,education,project,collaboration,overall:Math.round((skills+experience+education+project+collaboration)/5)};
 };
-const jobProfiles=[
-  {id:"job1",label:"高级后端工程师",minYears:5,groups:[["Java","Go"],["微服务","分布式架构"],["Redis","MySQL"],["性能优化","高并发"]]},
-  {id:"job2",label:"云原生工程师",minYears:4,groups:[["Kubernetes","K8s"],["Docker","容器"],["Go"],["微服务","云原生"]]},
-  {id:"job3",label:"技术架构师",minYears:7,groups:[["分布式架构","系统设计"],["微服务"],["Java","Go"],["技术管理","架构"]]},
-];
-function buildJobFit(candidate:CandidateRow,profile:typeof jobProfiles[number]):JobFit{
-  const evidence=`${(candidate.skills||[]).join(" ")} ${candidate.profileText||""}`.toLowerCase();
-  const matched=profile.groups.filter(group=>group.some(skill=>evidence.includes(skill.toLowerCase()))).map(group=>group.join("/"));
-  const gaps=profile.groups.filter(group=>!group.some(skill=>evidence.includes(skill.toLowerCase()))).map(group=>group[0]);
-  const skillPart=matched.length/profile.groups.length*58;
-  const experiencePart=Math.min(1,(candidate.experienceYears||0)/profile.minYears)*22;
-  const score=Math.round(Math.min(98,skillPart+experiencePart+(candidate.projectScore||0)*.12+(candidate.collaborationScore||0)*.08));
-  const start=(candidate.skills||[])[0]||"现有专业能力";
-  const target=gaps[0]||"岗位核心能力";
-  const bridge=target.includes("Kubernetes")?"容器与 Docker":target.includes("分布式")?"微服务与系统设计":target.includes("技术管理")?"架构决策与项目推动":target.includes("性能")?"性能监控与压测":"岗位项目实践";
-  return {score,matched,gaps,path:gaps.length?[start,bridge,target]:[start,"复杂项目实践",profile.label],summary:score>=85?`核心技能和经验与${profile.label}高度契合，可优先进入后续招聘环节。`:score>=65?`具备部分可迁移能力，补充${gaps.slice(0,2).join("、")||"岗位实践"}后适配度会明显提升。`:`当前能力证据与${profile.label}要求存在较大距离，建议先核实项目深度和关键技能。`};
+function assessedFitOf(candidate:CandidateRow):JobFit|null{
+  const assessment=candidate.latestAssessment;
+  if(!assessment||!(assessment.jobId||assessment.jobTitle||Number.isFinite(Number(assessment.score))))return null;
+  return assessmentToJobFit({
+    jobId:assessment.jobId||"assessed-job",
+    jobTitle:assessment.jobTitle||"目标岗位",
+    score:assessment.score,
+    skillGaps:assessment.skillGaps,
+    matching:assessment.matching,
+  });
 }
+function displayGraphFits(candidate:CandidateRow,fits:JobFit[]):JobFit[]{
+  return padGraphJobFits(fits,{skills:candidate.skills,assessed:assessedFitOf(candidate)});
+}
+function layoutGraphNodes(candidate:CandidateRow,metrics:ReturnType<typeof candidateDimensions>,fits:JobFit[]):GraphNode[]{
+  const displayFits=displayGraphFits(candidate,fits);
+  const aligned=alignedAssessment(candidate.latestAssessment);
+  const matchedNames=(aligned?.matching?.matchedSkills||[]).map(item=>item.skill).filter(Boolean);
+  const skillNames=(matchedNames.length?matchedNames:candidate.skills||[]).slice(0,3);
+  const gapName=graphGapLabels(candidate.latestAssessment?.skillGaps,displayFits)[0]||"Kubernetes";
+  const person:GraphNode={id:"p",label:candidate.name||"匿名候选人",type:"person",score:metrics.overall,x:GRAPH_CX,y:GRAPH_CY,desc:`${candidate.education||"学历未填写"} · ${candidate.experienceYears||0} 年经验 · ${(candidate.skills||[]).join("、")||"技能待补充"}`};
+  const skillAngles=[306,18,162];
+  const skillNodes=skillNames.map((name,index)=>({id:`skill-${index}`,label:name,type:"skill" as const,score:metrics.skills,...ringPoint(skillAngles[index]??(306+index*72),SKILL_RING.radiusX,SKILL_RING.radiusY),desc:`候选人档案中的能力证据：${name}`}));
+  const gapNode:GraphNode={id:"gap",label:gapName,type:"gap",score:42,...ringPoint(90,SKILL_RING.radiusX,SKILL_RING.radiusY),desc:"目标岗位需要、当前档案尚缺少充分证据。"};
+  const teamNode:GraphNode={id:"team",label:"团队协作",type:"skill",score:metrics.collaboration,...ringPoint(234,SKILL_RING.radiusX,SKILL_RING.radiusY),desc:"来自项目协作、沟通推动和团队交付证据。"};
+  const jobAngles=[270,30,150];
+  const jobNodes=displayFits.slice(0,3).map((fit,index)=>({id:`job:${fit.jobId}`,jobId:fit.jobId,label:fit.jobTitle,type:"job" as const,score:fit.score,...ringPoint(jobAngles[index]??(270+index*120),JOB_RING.radiusX,JOB_RING.radiusY),desc:fit.summary}));
+  return [person,...skillNodes,gapNode,teamNode,...jobNodes];
+}
+
 /* ── 人才能力图谱：以候选人为圆心的放射状布局 ──
    中心：候选人节点。内环：能力/缺口证据节点。外环：直接与候选人相连的职位节点。
    viewBox 是非等比拉伸的 100x100 空间（preserveAspectRatio="none"），画布通常偏宽，
@@ -999,7 +1046,7 @@ const ringPoint=(angleDeg:number,radiusX:number,radiusY:number)=>{
   const cy=GRAPH_CY+Math.sin(rad)*radiusY;
   return {x:Math.round(cx*10)/10,y:Math.round(cy*10)/10};
 };
-const JOB_RING={radiusX:27,radiusY:30};
+const JOB_RING={radiusX:23,radiusY:25};
 const SKILL_RING={radiusX:15,radiusY:17};
 const initialGraphNodes:GraphNode[]=[
   {id:"p",label:"候选人画像",type:"person",score:86,x:GRAPH_CX,y:GRAPH_CY,desc:"综合候选人档案、项目经历和评估结果形成的核心画像。"},
@@ -1012,8 +1059,7 @@ const initialGraphNodes:GraphNode[]=[
   {id:"job2",label:"云原生工程师",type:"job",score:78,...ringPoint(30,JOB_RING.radiusX,JOB_RING.radiusY),desc:"需进一步补充容器平台经验。"},
   {id:"job3",label:"技术架构师",type:"job",score:82,...ringPoint(150,JOB_RING.radiusX,JOB_RING.radiusY),desc:"架构能力匹配，管理经验需复核。"},
 ];
-/* 候选人直接连接所有能力节点与全部职位节点——职位不再经由技能节点中转。 */
-const graphEdges=[["p","java"],["p","go"],["p","arch"],["p","k8s"],["p","team"],["p","job1"],["p","job2"],["p","job3"]];
+
 
 export function TalentGraphPage({onCompare,preferredCandidateName,embedded,onBackToMatching}:{onCompare:()=>void;preferredCandidateName?:string;embedded?:boolean;onBackToMatching?:()=>void}){
   const [nodes,setNodes]=useState(initialGraphNodes);const [selectedId,setSelectedId]=useState("p");const [candidates,setCandidates]=useState<CandidateRow[]>([]);const [candidateId,setCandidateId]=useState("");const [favorites,setFavorites]=useState<string[]>([]);const [remoteFits,setRemoteFits]=useState<Record<string,JobFit>>({});const dragging=useRef<string|null>(null);
@@ -1023,8 +1069,13 @@ export function TalentGraphPage({onCompare,preferredCandidateName,embedded,onBac
   const [introToken,setIntroToken]=useState(0);
   const nodeRefs=useRef<Record<string,HTMLButtonElement|null>>({});
   const [hoveredNode,setHoveredNode]=useState<string>("");
-  const activeCandidate=candidates.find(item=>item.id===candidateId);const dimensions=candidateDimensions(activeCandidate);const jobFits=activeCandidate?Object.fromEntries(jobProfiles.map(profile=>[profile.id,buildJobFit(activeCandidate,profile)])) as Record<string,JobFit>:{};
-  const matchLevel=dimensions.overall>=88?{label:"非常匹配",tone:"great"}:dimensions.overall>=72?{label:"良好匹配",tone:"good"}:dimensions.overall>=55?{label:"一般匹配",tone:"fair"}:{label:"待评估",tone:"low"};
+  const activeCandidate=candidates.find(item=>item.id===candidateId);const dimensions=candidateDimensions(activeCandidate);const jobFits=remoteFits;
+  const fitList=Object.values(jobFits);
+  const graphEdges=nodes.filter(node=>node.id!=="p").map(node=>["p",node.id]);
+  const latestScore=activeCandidate?.latestAssessment?.score;
+  const matchLevel=typeof latestScore==="number"
+    ? latestScore>=88?{label:activeCandidate?.latestAssessment?.matchLevel||"优秀匹配",tone:"great"}:latestScore>=72?{label:activeCandidate?.latestAssessment?.matchLevel||"良好匹配",tone:"good"}:latestScore>=55?{label:activeCandidate?.latestAssessment?.matchLevel||"一般匹配",tone:"fair"}:{label:activeCandidate?.latestAssessment?.matchLevel||"待评估",tone:"low"}
+    : dimensions.overall>=88?{label:"非常匹配",tone:"great"}:dimensions.overall>=72?{label:"良好匹配",tone:"good"}:dimensions.overall>=55?{label:"一般匹配",tone:"fair"}:{label:"待评估",tone:"low"};
   const dimensionMeta:Array<{key:keyof typeof dimensions;label:string;icon:typeof Code2}>=[
     {key:"skills",label:"技能能力",icon:Code2},
     {key:"project",label:"项目经验",icon:Layers},
@@ -1037,15 +1088,26 @@ export function TalentGraphPage({onCompare,preferredCandidateName,embedded,onBac
     const strengths=dimensionMeta.filter(item=>dimensions[item.key]>=85).map(item=>`${item.label}表现突出（${dimensions[item.key]}分），是竞争力核心。`);
     if(!strengths.length&&(activeCandidate.experienceYears||0)>0)strengths.push(`拥有 ${activeCandidate.experienceYears} 年相关经验，基础扎实。`);
     const weaknesses=dimensionMeta.filter(item=>dimensions[item.key]<65).map(item=>`${item.label}相对薄弱（${dimensions[item.key]}分），建议重点核实。`);
-    const bestFit=Object.entries(jobFits).sort((a,b)=>b[1].score-a[1].score)[0];
+    const recommended=fitList.slice().sort((a,b)=>b.score-a.score);
+    const bestFit=recommended[0];
     const suggestions=[
       weaknesses.length?`可优先补充${dimensionMeta.find(item=>dimensions[item.key]<65)?.label||"薄弱维度"}相关的项目证据。`:"各维度较为均衡，可继续拓展更高难度的项目经验。",
-      bestFit?`与「${jobProfiles.find(p=>p.id===bestFit[0])?.label}」契合度最高，建议优先推进。`:"补充更多岗位画像后可获得更精准的推荐。",
+      bestFit
+        ? (bestFit.recommended
+          ? `与「${bestFit.jobTitle}」契合度最高（${bestFit.score} 分），建议优先推进。`
+          : `当前更接近「${bestFit.jobTitle}」（${bestFit.score} 分），匹配仍偏弱，建议对照缺口后再推进。`)
+        : "补充简历证据后可获得更清晰的岗位推荐。",
     ];
-    const recommendedJobs=Object.entries(jobFits).sort((a,b)=>b[1].score-a[1].score).slice(0,3).map(([id])=>jobProfiles.find(p=>p.id===id)?.label).filter(Boolean) as string[];
-    return {strengths:strengths.slice(0,3),weaknesses:weaknesses.slice(0,2),suggestions,recommendedJobs};
+    return {strengths:strengths.slice(0,3),weaknesses:weaknesses.slice(0,2),suggestions,recommendedJobs:recommended.map(item=>({jobId:item.jobId,jobTitle:item.jobTitle,score:item.score}))};
   })();
-  const applyCandidate=(candidate?:CandidateRow)=>{if(!candidate)return;const metrics=candidateDimensions(candidate);const fits=Object.fromEntries(jobProfiles.map(profile=>[profile.id,buildJobFit(candidate,profile)])) as Record<string,JobFit>;setNodes(initialGraphNodes.map(node=>node.id==="p"?{...node,label:candidate.name||"匿名候选人",score:metrics.overall,desc:`${candidate.education||"学历未填写"} · ${candidate.experienceYears||0} 年经验 · ${(candidate.skills||[]).join("、")||"技能待补充"}`}:["java","go","arch"].includes(node.id)?{...node,label:candidate.skills?.[["java","go","arch"].indexOf(node.id)]||"待补充技能",score:Math.max(0,metrics.skills-["java","go","arch"].indexOf(node.id)*7),desc:`候选人档案中的能力证据：${candidate.skills?.[["java","go","arch"].indexOf(node.id)]||"尚待补充"}`} :node.id==="k8s"?{...node,label:fits.job2.gaps[0]||"云原生实践",score:fits.job2.gaps.length?45:82,desc:fits.job2.gaps.length?"目标岗位需要、当前档案尚缺少充分证据。":"该能力已有岗位实践证据。"}:node.id==="team"?{...node,score:metrics.collaboration,desc:"来自项目协作、沟通推动和团队交付证据。"}:node.type==="job"?{...node,score:fits[node.id].score,desc:fits[node.id].summary}:node));setSelectedId("p")};
+  const applyCandidate=(candidate?:CandidateRow,fits?:JobFit[])=>{
+    if(!candidate)return;
+    const metrics=candidateDimensions(candidate);
+    const nextFits=displayGraphFits(candidate,fits||candidate.jobFits||Object.values(remoteFits));
+    setRemoteFits(Object.fromEntries(nextFits.map(item=>[item.jobId,item])));
+    setNodes(layoutGraphNodes(candidate,metrics,nextFits));
+    setSelectedId("p");
+  };
   const [dataLoaded,setDataLoaded]=useState(false);
   useEffect(()=>{
     if(!dataLoaded||!candidateId)return;
@@ -1061,8 +1123,15 @@ export function TalentGraphPage({onCompare,preferredCandidateName,embedded,onBac
   },[dataLoaded,candidateId,introToken]);
   const refreshGraphCandidate=async (requestedName?:string)=>{
     const requested=(requestedName||preferredCandidateName||sessionStorage.getItem("talentmatch-graph-candidate")||localStorage.getItem("talentmatch-graph-candidate")||"").trim();
-    const data=await json("/api/hr/state");
-    const rows:CandidateRow[]=data.candidates||[];
+    const [data, assessmentData]=await Promise.all([json("/api/hr/state"), json("/api/assessments").catch(()=>({items:[]}))]);
+    const assessments:AssessmentRow[]=assessmentData.items||[];
+    const withAssessments=(data.candidates||[]).map((row:CandidateRow)=>{
+      const latest=alignedAssessment(row.latestAssessment)
+        || alignedAssessment(assessments.find(item=>item.candidateId===row.id))
+        || alignedAssessment(assessments.find(item=>(item.candidateName||"").trim()===(row.name||"").trim()));
+      return latest?{...row, latestAssessment:latest}:row;
+    });
+    const rows:CandidateRow[]=withAssessments;
     if(!rows.length){
       setCandidates([]);
       setCandidateId("");
@@ -1078,13 +1147,12 @@ export function TalentGraphPage({onCompare,preferredCandidateName,embedded,onBac
       setDataLoaded(true);
       return;
     }
-    // #region agent log
-    fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"post-fix",hypothesisId:"H9",location:"PlatformPages.tsx:TalentGraphPage.refreshGraphCandidate",message:"graph load candidate metrics",data:{candidateId:active.id,candidateName:active.name,projectScore:active.projectScore,collaborationScore:active.collaborationScore,skillsLen:(active.skills||[]).length,experienceYears:active.experienceYears},timestamp:Date.now()})}).catch(()=>{});
-    // #endregion
-    setCandidates(rows);
+    const rec=await json(`/api/graph/recommendations?candidateId=${encodeURIComponent(active.id)}`).catch(()=>null);
+    const fits:JobFit[]=Array.isArray(rec?.jobs)?rec.jobs:(active.jobFits||[]);
+    setCandidates(rows.map(row=>row.id===active.id?{...row,jobFits:fits,recommendedJobs:rec?.recommended||row.recommendedJobs}:row));
     setFavorites(data.favorites||[]);
     setCandidateId(active.id);
-    applyCandidate(active);
+    applyCandidate({...active,jobFits:fits},fits);
     setDataLoaded(true);
     sessionStorage.removeItem("talentmatch-graph-candidate");
     localStorage.removeItem("talentmatch-graph-candidate");
@@ -1122,17 +1190,34 @@ export function TalentGraphPage({onCompare,preferredCandidateName,embedded,onBac
 
       try{
         await refreshGraphCandidate(updatedName);
-        // #region agent log
-        fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"post-fix",hypothesisId:"G1",location:"PlatformPages.tsx:TalentGraphPage.graph-update listener",message:"graph refresh after evaluate",data:{candidateId:updatedId,candidateName:updatedName},timestamp:Date.now()})}).catch(()=>{});
-        // #endregion
       }catch{}
     };
     window.addEventListener("talentmatch:graph-update",handler as EventListener);
     return ()=>window.removeEventListener("talentmatch:graph-update",handler as EventListener);
   },[]);
 
-  const selected=nodes.find(node=>node.id===selectedId)||nodes[0];const selectedFit=selected.type==="job"?(remoteFits[selected.id]||jobFits[selected.id]):null;const isFavorite=Boolean(candidateId&&favorites.includes(candidateId));
-  const selectNode=(node:GraphNode)=>{setSelectedId(node.id);if(node.type==="job"&&candidateId)json("/api/graph/job-fit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({candidateId,jobId:node.id})}).then(result=>setRemoteFits(rows=>({...rows,[node.id]:result}))).catch(()=>undefined)};
+  const selected=nodes.find(node=>node.id===selectedId)||nodes[0];
+  const selectedJobId=selected.jobId||String(selected.id||"").replace(/^job:/,"");
+  const selectedFit=selected.type==="job"
+    ? (remoteFits[selectedJobId]||jobFits[selectedJobId]||coverageToJobFit({
+        jobId:selectedJobId||selected.id,
+        jobTitle:selected.label,
+        score:selected.score,
+        matched:(activeCandidate?.skills||[]).slice(0,2),
+        gaps:graphGapLabels(activeCandidate?.latestAssessment?.skillGaps,fitList),
+        source:"rules",
+      }))
+    : null;
+  const isFavorite=Boolean(candidateId&&favorites.includes(candidateId));
+  const selectNode=(node:GraphNode)=>{
+    setSelectedId(node.id);
+    const jobId=node.jobId||String(node.id||"").replace(/^job:/,"");
+    if(node.type==="job"&&candidateId&&!remoteFits[jobId]){
+      json("/api/graph/job-fit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({candidateId,jobId})})
+        .then(result=>setRemoteFits(rows=>({...rows,[jobId]:result})))
+        .catch(()=>undefined);
+    }
+  };
   const toggleFavorite=async()=>{if(!candidateId)return;await json(`/api/hr/favorites/${candidateId}`,{method:isFavorite?"DELETE":"PUT"});setFavorites(rows=>isFavorite?rows.filter(id=>id!==candidateId):[candidateId,...rows])};
   /* ── 候选人照片上传：压缩后存为 base64，PATCH 到候选人档案，全站头像随之更新 ── */
   const [avatarUploading,setAvatarUploading]=useState(false);
@@ -1277,7 +1362,7 @@ export function TalentGraphPage({onCompare,preferredCandidateName,embedded,onBac
       {onBackToMatching&&<button className="ghost-action spring-hover" onClick={onBackToMatching}><ArrowLeft/>返回匹配结果</button>}
       <div className="graph-workspace__actions-right">
         <label><span>查看候选人</span>
-          <select value={candidateId} onChange={event=>{setCandidateId(event.target.value);setRemoteFits({});setIntroToken(value=>value+1);applyCandidate(candidates.find(x=>x.id===event.target.value))}}>
+          <select value={candidateId} onChange={event=>{const next=candidates.find(x=>x.id===event.target.value);setCandidateId(event.target.value);setRemoteFits({});setIntroToken(value=>value+1);applyCandidate(next,next?.jobFits)}}>
             {candidates.map(c=><option key={c.id} value={c.id}>{c.name||"匿名候选人"}</option>)}
           </select>
         </label>
@@ -1306,13 +1391,14 @@ export function TalentGraphPage({onCompare,preferredCandidateName,embedded,onBac
           </div>
           <svg className="graph-lines" viewBox="0 0 100 100" preserveAspectRatio="none">
             {graphEdges.map(([from,to])=>{
-              const a=nodes.find(x=>x.id===from)!;const b=nodes.find(x=>x.id===to)!;
+              const a=nodes.find(x=>x.id===from);const b=nodes.find(x=>x.id===to);
+              if(!a||!b)return null;
               const connected=edgeConnected(from,to);const dimmed=edgeDimmed(from,to);
               const x1=a.x,y1=a.y,x2=b.x,y2=b.y;
               const jobNode=a.type==="job"?a:b.type==="job"?b:null;
               const tier=jobNode?(jobNode.score>=85?"high":jobNode.score>=65?"mid":"low"):null;
               const kindClass=jobNode?`graph-edge--job graph-edge--tier-${tier}`:"graph-edge--capability";
-              const visible=jobNode?introStage>=4:introStage>=3;
+              const visible=introStage>=3;
               return <g key={`${from}-${to}`} className={`${dimmed?"graph-edge--dim ":""}${visible?"is-visible":""}`}>
                 <line className={`graph-edge--cyan ${kindClass}${connected&&hoveredNode!==""?" graph-edge--active":""}`} x1={x1} y1={y1} x2={x2} y2={y2}/>
               </g>;
@@ -1320,7 +1406,7 @@ export function TalentGraphPage({onCompare,preferredCandidateName,embedded,onBac
           </svg>
           {nodes.map(node=>{
             const tier=node.type==="job"?(node.score>=85?"tier-high":node.score>=65?"tier-mid":"tier-low"):"";
-            const visible=node.type==="person"?introStage>=1:node.type==="job"?introStage>=4:introStage>=3;
+            const visible=node.type==="person"?introStage>=1:introStage>=3;
             return <button
               key={node.id} ref={el=>{nodeRefs.current[node.id]=el}}
               className={`live-node ${node.type} ${tier} ${visible?"is-visible":""} ${selectedId===node.id?"selected":""} ${hoveredNode===node.id?"node-hovered":""}`}
@@ -1410,7 +1496,7 @@ export function TalentGraphPage({onCompare,preferredCandidateName,embedded,onBac
             {aiInsights.recommendedJobs.length>0&&<div className="candidate-profile__recommended-jobs">
               <span className="ai-insight-group__title"><BriefcaseBusiness size={12}/>推荐岗位</span>
               <div className="candidate-profile__skill-tags">
-                {aiInsights.recommendedJobs.map(label=><i key={label}>{label}</i>)}
+                {aiInsights.recommendedJobs.map(job=><i key={job.jobId}>{job.jobTitle}<em> {job.score}分</em></i>)}
               </div>
             </div>}
           </div>}
@@ -1481,9 +1567,9 @@ export function TalentGraphPage({onCompare,preferredCandidateName,embedded,onBac
             </section>
             <section className="graph-detail__section">
               <h4><BriefcaseBusiness/>岗位门槛</h4>
-              <p className="graph-detail__fact">建议经验 <b>{jobProfiles.find(profile=>profile.id===selected.id)?.minYears||0} 年以上</b></p>
+              <p className="graph-detail__fact">{selectedFit.recommended?"匹配较好，可作为优先推荐":`匹配偏弱（${selectedFit.score} 分），仍列入对照推荐`} · 来源 <b>{selectedFit.source==="assessment"?"人岗评估":"岗位匹配引擎"}</b></p>
               <div className="graph-detail__tags">
-                {(jobProfiles.find(profile=>profile.id===selected.id)?.groups||[]).map(group=><i key={group.join("/")}>{group.join(" / ")}</i>)}
+                {(selectedFit.requirements||selectedFit.matched||[]).map(item=><i key={item}>{item}</i>)}
               </div>
             </section>
           </>}
@@ -1499,7 +1585,7 @@ export function TalentGraphPage({onCompare,preferredCandidateName,embedded,onBac
             <section className="graph-detail__section">
               <h4><Route/>成长建议</h4>
               <ol className="graph-detail__path">
-                {(jobFits.job2?.path||["补充基础知识","完成岗位项目","复核生产实践"]).map((item,index)=><li key={`${item}-${index}`}><span>{index+1}</span><b>{item}</b></li>)}
+                {(selectedFit?.path||fitList.find(item=>item.gaps.length)?.path||["补充基础知识","完成岗位项目","复核生产实践"]).map((item,index)=><li key={`${item}-${index}`}><span>{index+1}</span><b>{item}</b></li>)}
               </ol>
             </section>
           </>}
@@ -2474,7 +2560,7 @@ function AssessmentPage({onOpenGraph,onNavigate}:{onOpenGraph?:(name:string)=>vo
     setLoading(true);
     try{
       const [assessmentData,hrData]=await Promise.all([json("/api/assessments"),json("/api/hr/state")]);
-      const nextAssessments:AssessmentRow[]=assessmentData.items||[];
+      const nextAssessments:AssessmentRow[]=(assessmentData.items||[]).map((item:AssessmentRow)=>alignedAssessment(item)||item);
       const nextCandidates:CandidateRow[]=hrData.candidates||[];
       const covered=new Set<string>();
       nextAssessments.forEach(item=>{
@@ -2545,13 +2631,8 @@ function AssessmentPage({onOpenGraph,onNavigate}:{onOpenGraph?:(name:string)=>vo
   const recommendation=selected
     ?selected.score>=90?"建议优先进入技术面试":selected.score>=85?"建议尽快安排面试":selected.score>=75?"建议补充证据后推进":"建议复核岗位适配性"
     :"";
-  const dimensions=selected?[
-    ["技术能力",selected.radar?.technical??selected.score],
-    ["项目经验",selected.radar?.experience??Math.max(0,selected.score-3)],
-    ["解决问题能力",selected.experienceMatch?.relevance??Math.max(0,selected.score-2)],
-    ["学习能力",selected.radar?.softSkills??Math.max(0,selected.score-4)],
-    ["文化与价值观",selected.radar?.collaboration??Math.max(0,selected.score-5)],
-  ] as Array<[string,number]>:[];
+  const unified=selected?unifiedRadarValues(selected.matching,selected.score):[];
+  const dimensions=selected?UNIFIED_RADAR_LABELS.map((label,index)=>[label,unified[index]] as [string,number]):[];
   const evidence=selected?[
     ...(selected.highlights||[]),
     `岗位对齐度 ${selected.experienceMatch?.alignment??selected.score} 分，核心经历与目标岗位要求基本一致`,
@@ -2787,22 +2868,29 @@ function GraphPage(){
   const a=candidates.find(x=>x.id===aId);
   const b=candidates.find(x=>x.id===bId);
 
-  const edu=(x?:string)=>({"高中及以下":30,"专科":50,"本科":70,"硕士":88,"博士":100}[x||""]||0);
-  const metrics=(c?:CandidateRow)=>[
-    {label:"技能覆盖",value:c?.skills?.length?Math.min(100,35+c.skills.length*12):0,detail:c?.skills?.join("、")||"数据不足"},
-    {label:"相关经验",value:c?.experienceYears?Math.min(100,Math.round(c.experienceYears/8*100)):0,detail:c?.experienceYears?`${c.experienceYears} 年经验`:"数据不足"},
-    {label:"学历背景",value:edu(c?.education),detail:c?.education||"数据不足"},
-    {label:"项目经历",value:c?.projectScore||0,detail:c?.projectScore?"依据项目证据完整度":"数据不足"},
-    {label:"协作能力",value:c?.collaborationScore||0,detail:c?.collaborationScore?"依据团队与协作证据":"数据不足"},
-  ];
-  const am=metrics(a),bm=metrics(b);
-  const total=(m:ReturnType<typeof metrics>)=>Math.round(m.reduce((s,x)=>s+x.value,0)/m.length);
+  const compareView=(c?:CandidateRow)=>{
+    const d=candidateDimensions(c);
+    const assessed=Boolean(c?.latestAssessment&&Number.isFinite(Number(c.latestAssessment.score)));
+    const job=c?.latestAssessment?.jobTitle||"";
+    return {
+      overall:d.overall,
+      rows:[
+        {label:"技能覆盖",value:d.skills,detail:c?.skills?.length?(c.skills||[]).join("、"):assessed?"来自评估技能覆盖":"数据不足"},
+        {label:"相关经验",value:d.experience,detail:assessed?(job?`对该岗匹配 ${d.experience} 分 · ${job}`:`岗位匹配 ${d.experience} 分`):c?.experienceYears?`${c.experienceYears} 年经验`:"数据不足"},
+        {label:"学历背景",value:d.education,detail:c?.education||"数据不足"},
+        {label:"项目经历",value:d.project,detail:assessed?"依据评估工程实践维度":c?.projectScore?"依据项目证据完整度":"数据不足"},
+        {label:"协作能力",value:d.collaboration,detail:assessed?"依据评估协作维度":c?.collaborationScore?"依据团队与协作证据":"数据不足"},
+      ],
+    };
+  };
+  const av=compareView(a),bv=compareView(b);
+  const am=av.rows,bm=bv.rows;
 
   const runAiCompare=async()=>{
     if(!a||!b){setAiError("请先选择两位候选人");return}
     setAiLoading(true);setAiError("");setAiResult(null);setShowAiPanel(true);
     try{
-      const result=await json("/api/compare/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({candidateA:{name:a.name,skills:a.skills,experienceYears:a.experienceYears,education:a.education,projectScore:a.projectScore,collaborationScore:a.collaborationScore,profileText:a.profileText},candidateB:{name:b.name,skills:b.skills,experienceYears:b.experienceYears,education:b.education,projectScore:b.projectScore,collaborationScore:b.collaborationScore,profileText:b.profileText}})});
+      const result=await json("/api/compare/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({candidateA:{name:a.name,skills:a.skills,experienceYears:a.experienceYears,education:a.education,projectScore:a.projectScore,collaborationScore:a.collaborationScore,profileText:a.profileText,overallScore:av.overall,dimensions:{skills:av.rows[0].value,experience:av.rows[1].value,education:av.rows[2].value,project:av.rows[3].value,collaboration:av.rows[4].value},jobTitle:a.latestAssessment?.jobTitle},candidateB:{name:b.name,skills:b.skills,experienceYears:b.experienceYears,education:b.education,projectScore:b.projectScore,collaborationScore:b.collaborationScore,profileText:b.profileText,overallScore:bv.overall,dimensions:{skills:bv.rows[0].value,experience:bv.rows[1].value,education:bv.rows[2].value,project:bv.rows[3].value,collaboration:bv.rows[4].value},jobTitle:b.latestAssessment?.jobTitle}})});
       setAiResult(result);
     }catch(e:any){setAiError(e?.message||"AI 对比分析请求失败，请确认后端 AI 服务已启动")}
     finally{setAiLoading(false)}
@@ -2832,11 +2920,12 @@ function GraphPage(){
             {candidates.map(c=><option key={c.id} value={c.id} disabled={c.id===bId}>{c.name||"匿名候选人"}</option>)}
           </select>
           {a&&<div className="compare-candidate-card__info">
-            <span className="compare-candidate-card__score">{total(am)}<small>分</small></span>
+            <span className="compare-candidate-card__score">{av.overall}<small>分</small></span>
             <div className="compare-candidate-card__skills">{(a.skills||[]).slice(0,4).map(s=><i key={s}>{s}</i>)}</div>
             <div className="compare-candidate-card__meta">
               <span>{a.education||"学历未填"}</span>
               <span>{a.experienceYears||0} 年经验</span>
+              {a.latestAssessment?.jobTitle&&<span>{a.latestAssessment.jobTitle}</span>}
             </div>
           </div>}
         </div>
@@ -2873,11 +2962,12 @@ function GraphPage(){
             {candidates.map(c=><option key={c.id} value={c.id} disabled={c.id===aId}>{c.name||"匿名候选人"}</option>)}
           </select>
           {b&&<div className="compare-candidate-card__info">
-            <span className="compare-candidate-card__score">{total(bm)}<small>分</small></span>
+            <span className="compare-candidate-card__score">{bv.overall}<small>分</small></span>
             <div className="compare-candidate-card__skills">{(b.skills||[]).slice(0,4).map(s=><i key={s}>{s}</i>)}</div>
             <div className="compare-candidate-card__meta">
               <span>{b.education||"学历未填"}</span>
               <span>{b.experienceYears||0} 年经验</span>
+              {b.latestAssessment?.jobTitle&&<span>{b.latestAssessment.jobTitle}</span>}
             </div>
           </div>}
         </div>

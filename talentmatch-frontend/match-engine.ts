@@ -47,7 +47,7 @@ export type SkillGap = {
 
 export type MatchCoverageResult = {
   score: number;
-  scoreSource: "required_preferred_weighted_coverage_v2";
+  scoreSource: "required_preferred_weighted_coverage_v3";
   scoreLocked: true;
   scoreMeaning: string;
   configurationValid: boolean;
@@ -76,6 +76,14 @@ export type MatchCoverageResult = {
 };
 
 const DIMENSION_ORDER = ["基础能力", "编程语言", "工程实践", "数据能力", "算法能力", "云原生", "架构能力", "产品能力", "设计能力", "质量安全", "协作管理"];
+
+/** Keyword evidence is not a hiring decision; keep headroom below 100. */
+export const PUBLISHED_SCORE_CEILING = 88;
+const REQUIRED_SCORE_MAX_WITH_PREFERRED = 80;
+const REQUIRED_SCORE_MAX_WITHOUT_PREFERRED = PUBLISHED_SCORE_CEILING;
+const PREFERRED_BONUS_MAX = 8;
+const SCORE_SOURCE = "required_preferred_weighted_coverage_v3" as const;
+const SCORE_MEANING = `必备技能覆盖分最高 ${REQUIRED_SCORE_MAX_WITH_PREFERRED} 分（无加分项岗位最高 ${REQUIRED_SCORE_MAX_WITHOUT_PREFERRED} 分），加分技能最高 ${PREFERRED_BONUS_MAX} 分；词表命中不是录用结论，总分上限 ${PUBLISHED_SCORE_CEILING}。`;
 
 function requirement(
   skill: string,
@@ -315,8 +323,60 @@ function transitivelyDependsOn(item: SkillRequirement, target: string, index: Ma
   });
 }
 
+function compactJobKey(value: string): string {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/javascript/g, "js")
+    .replace(/^custom[-_]?/i, "")
+    .replace(/[\/·｜|_-]+/g, "")
+    .replace(/\s+/g, "");
+}
+
+const ROLE_TITLE_HINTS: Array<{ id: string; test: (title: string) => boolean }> = [
+  { id: "java", test: (title) => /java/.test(title) && /(后端|开发|工程)/.test(title) },
+  { id: "golang", test: (title) => /golang/.test(title) || /go后端/.test(title) || /go开发/.test(title) },
+  { id: "fe-junior", test: (title) => /前端开发工程师/.test(title) || (/前端/.test(title) && /(初级|junior)/.test(title)) },
+  { id: "frontend", test: (title) => /前端/.test(title) },
+  { id: "mobile", test: (title) => /移动端|ios|android|flutter/.test(title) },
+  { id: "data-engineer", test: (title) => /数据工程|数仓|etl/.test(title) },
+  { id: "data-analyst", test: (title) => /数据分析/.test(title) },
+  { id: "nlp", test: (title) => /nlp|自然语言/.test(title) },
+  { id: "cv", test: (title) => /计算机视觉|opencv|(?:^|[^a-z])cv工程师/.test(title) },
+  { id: "ai", test: (title) => /ai算法|算法工程师|机器学习|大模型/.test(title) },
+  { id: "devops", test: (title) => /devops|sre|运维/.test(title) },
+  { id: "qa", test: (title) => /测试工程师|质量保障|(?:^|[^a-z])qa(?:工程师)?$/.test(title) },
+  { id: "security", test: (title) => /安全工程师|信息安全|渗透/.test(title) },
+  { id: "pm-junior", test: (title) => /初级产品/.test(title) },
+  { id: "product", test: (title) => /产品经理|产品总监/.test(title) },
+  { id: "designer", test: (title) => /设计师|ui\/ux|ux设计/.test(title) },
+  { id: "tech-manager", test: (title) => /技术经理|技术总监|研发经理/.test(title) },
+  { id: "presales", test: (title) => /售前|解决方案架构/.test(title) },
+  { id: "intern", test: (title) => /实习/.test(title) },
+  { id: "backend", test: (title) => /后端|服务端/.test(title) },
+];
+
+export const JOB_INTENT_LABEL_PATTERN = /(?:求职意向|目标岗位|应聘岗位|期望职位|期望岗位|目标职位)/i;
+export const JOB_TITLE_CAPTURE_PATTERN = /((?:资深|高级|中级|初级)?(?:Java\s*后端|Go(?:lang)?\s*后端|Java\s*开发|前端|后端|全栈|Java|Go|Golang|Python|移动端|算法|数据|测试|运维|DevOps|产品|UI\/UX|设计|安全)(?:开发)?(?:工程师|经理|设计师|分析师|科学家|架构师))/i;
+
+export function resolveRoleTemplateId(jobId: string, jobTitle = ""): string | null {
+  if (ROLE_REQUIREMENTS[jobId]) return jobId;
+  const title = compactJobKey(`${String(jobId || "").replace(/^custom[-_]?/i, " ")} ${jobTitle}`);
+  if (!title) return null;
+  const hit = ROLE_TITLE_HINTS.find((item) => item.test(title));
+  return hit && ROLE_REQUIREMENTS[hit.id] ? hit.id : null;
+}
+
 export function roleRequirementsFor(jobId: string, jobTitle: string): RoleRequirementSet {
-  return { jobId, jobTitle, requirements: (ROLE_REQUIREMENTS[jobId] || []).map((item) => ({ ...item, aliases: [...item.aliases], prerequisites: [...item.prerequisites] })) };
+  const resolved = resolveRoleTemplateId(jobId, jobTitle) || jobId;
+  return {
+    jobId: resolved,
+    jobTitle,
+    requirements: (ROLE_REQUIREMENTS[resolved] || []).map((item) => ({
+      ...item,
+      aliases: [...item.aliases],
+      prerequisites: [...item.prerequisites],
+    })),
+  };
 }
 
 export function evaluateRequiredSkillCoverage(profile: RoleRequirementSet, resumeText: string): MatchCoverageResult {
@@ -330,9 +390,9 @@ export function evaluateRequiredSkillCoverage(profile: RoleRequirementSet, resum
   if (!requiredRequirements.length || denominator <= 0) {
     return {
       score: 0,
-      scoreSource: "required_preferred_weighted_coverage_v2",
+      scoreSource: SCORE_SOURCE,
       scoreLocked: true,
-      scoreMeaning: "当前词表和权重下的必备技能覆盖分与加分技能奖励，不是录用概率。",
+      scoreMeaning: SCORE_MEANING,
       configurationValid: false,
       configurationError: "岗位必备技能集合为空或权重无效",
       numerator: 0,
@@ -418,16 +478,14 @@ export function evaluateRequiredSkillCoverage(profile: RoleRequirementSet, resum
     const matchedWeight = matchedSkills.filter((item) => item.dimension === dimension).reduce((total, item) => total + item.weight, 0);
     return { dimension, score: Math.round(100 * matchedWeight / totalWeight), matchedWeight, totalWeight };
   });
-  const requiredMaximum = preferredDenominator > 0 ? 90 : 100;
+  const requiredMaximum = preferredDenominator > 0 ? REQUIRED_SCORE_MAX_WITH_PREFERRED : REQUIRED_SCORE_MAX_WITHOUT_PREFERRED;
   const requiredScore = Math.round(requiredMaximum * numerator / denominator);
-  const preferredBonus = preferredDenominator > 0 ? Math.round(10 * preferredNumerator / preferredDenominator) : 0;
+  const preferredBonus = preferredDenominator > 0 ? Math.round(PREFERRED_BONUS_MAX * preferredNumerator / preferredDenominator) : 0;
   return {
-    score: Math.min(100, requiredScore + preferredBonus),
-    scoreSource: "required_preferred_weighted_coverage_v2",
+    score: Math.min(PUBLISHED_SCORE_CEILING, requiredScore + preferredBonus),
+    scoreSource: SCORE_SOURCE,
     scoreLocked: true,
-    scoreMeaning: preferredDenominator > 0
-      ? "必备技能覆盖分最高 90 分，加分技能最高 10 分；结果是证据覆盖分，不是录用概率。"
-      : "当前词表和权重下的必备技能覆盖分，不是录用概率。",
+    scoreMeaning: SCORE_MEANING,
     configurationValid: true,
     configurationError: null,
     numerator,
@@ -452,6 +510,80 @@ export function matchLevelForScore(score: number, configurationValid = true): st
   return "差距较大";
 }
 
+const RADAR_FIELD_DIMENSIONS = {
+  technical: ["编程语言", "算法能力", "云原生", "架构能力", "数据能力"],
+  experience: ["工程实践"],
+  collaboration: ["协作管理"],
+  education: ["基础能力"],
+  softSkills: ["产品能力", "设计能力", "质量安全"],
+} as const;
+
+export type RadarAxis = { label: string; score: number };
+
+type CoverageRadarInput = {
+  configurationValid?: boolean;
+  score?: number;
+  dimensionCoverage?: Array<{ dimension: string; score: number; matchedWeight?: number; totalWeight?: number }>;
+  matchedSkills?: Array<{ skill: string; kind?: string }>;
+  missingSkills?: Array<{ skill: string }>;
+  missingPreferredSkills?: Array<{ skill: string }>;
+};
+
+function clampRadarScore(value: number): number {
+  return Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+}
+
+export function groupedDimensionScore(coverage: CoverageRadarInput | null | undefined, dimensionNames: string[]): number | null {
+  const hits = (coverage?.dimensionCoverage || []).filter((item) => dimensionNames.includes(item.dimension) && (item.totalWeight ?? 1) > 0);
+  if (!hits.length) return null;
+  const totalWeight = hits.reduce((sum, item) => sum + (item.totalWeight ?? 1), 0);
+  const matchedWeight = hits.reduce((sum, item) => sum + (item.matchedWeight ?? (item.score / 100) * (item.totalWeight ?? 1)), 0);
+  return totalWeight ? clampRadarScore(100 * matchedWeight / totalWeight) : null;
+}
+
+export function radarFieldsFromCoverage(
+  coverage: CoverageRadarInput,
+  lockedScore: number,
+) {
+  const pick = (key: keyof typeof RADAR_FIELD_DIMENSIONS) => groupedDimensionScore(coverage, [...RADAR_FIELD_DIMENSIONS[key]]);
+  const fallback = clampRadarScore(lockedScore);
+  return {
+    technical: pick("technical") ?? fallback,
+    experience: pick("experience") ?? fallback,
+    collaboration: pick("collaboration") ?? fallback,
+    education: pick("education") ?? fallback,
+    softSkills: pick("softSkills") ?? fallback,
+  };
+}
+
+export const UNIFIED_RADAR_LABELS = ["技术能力", "项目经验", "团队协作", "教育背景", "软技能"] as const;
+
+/** Same 0–100 pentagon for every candidate: job coverage mapped onto five fixed axes. */
+export function unifiedRadarValues(
+  coverage: CoverageRadarInput | null | undefined,
+  score: number,
+): number[] {
+  const fallback = clampRadarScore(score);
+  if (!coverage || coverage.configurationValid === false) {
+    return [fallback, fallback, fallback, fallback, fallback];
+  }
+  const fields = radarFieldsFromCoverage(coverage, fallback);
+  return [fields.technical, fields.experience, fields.collaboration, fields.education, fields.softSkills];
+}
+
+/** Plot job capability coverage. Binary skill 100/0 inflates a mid score into a full pentagon. */
+export function radarAxesFromCoverage(
+  coverage: CoverageRadarInput | null | undefined,
+  fallback: RadarAxis[] = [],
+): RadarAxis[] {
+  if (!coverage || coverage.configurationValid === false) return fallback;
+  const dims = (coverage.dimensionCoverage || []).filter((item) => (item.totalWeight ?? 1) > 0);
+  if (dims.length) {
+    return dims.map((item) => ({ label: item.dimension, score: clampRadarScore(item.score) }));
+  }
+  return fallback;
+}
+
 export function lockAssessmentToCoverage(modelValue: Record<string, any> | null | undefined, coverage: MatchCoverageResult) {
   const matchedNames = coverage.matchedSkills.filter((item) => item.kind === "required").map((item) => item.skill);
   const preferredNames = coverage.matchedSkills.filter((item) => item.kind === "preferred").map((item) => item.skill);
@@ -461,16 +593,22 @@ export function lockAssessmentToCoverage(modelValue: Record<string, any> | null 
     ? `目标岗位配置异常：${coverage.configurationError}，需先补充必备技能和权重后再评估。`
     : missingNames.length
       ? `当前命中 ${matchedNames.length}/${coverage.requiredSkillCount} 项必备技能；建议优先补充 ${missingNames.slice(0, 3).join("、")} 的可定位经历证据。${preferredNames.length ? ` 已命中加分项：${preferredNames.join("、")}。` : ""}`
-      : `当前必备技能均存在可定位简历证据${preferredNames.length ? `，并命中加分项：${preferredNames.join("、")}` : ""}；仍需由招聘人员结合经历深度和面试结果复核。`;
+      : `当前必备技能均存在可定位简历证据${preferredNames.length ? `，并命中加分项：${preferredNames.join("、")}` : ""}；词表覆盖上限 ${PUBLISHED_SCORE_CEILING} 分，仍需结合项目深度和面试复核，不能视为录用结论。`;
+  const lockedScore = coverage.score;
   return {
     ...(modelValue || {}),
-    score: coverage.score,
-    matchLevel: matchLevelForScore(coverage.score, coverage.configurationValid),
+    score: lockedScore,
+    matchLevel: matchLevelForScore(lockedScore, coverage.configurationValid),
     skillGaps: missingNames.slice(0, 5),
     highlights: highlights.length ? highlights : [coverage.configurationError || "未定位到必备技能证据"],
     recommendation,
     matching: coverage,
     scoreSource: coverage.scoreSource,
     scoreLocked: true,
+    radar: radarFieldsFromCoverage(coverage, lockedScore),
+    experienceMatch: {
+      relevance: lockedScore,
+      alignment: lockedScore,
+    },
   };
 }

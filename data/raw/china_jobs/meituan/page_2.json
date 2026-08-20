@@ -2,1460 +2,6 @@
   "data": {
     "list": [
       {
-        "jobUnionId": "4698476095",
-        "name": "闪购-歪马-督导经理（内蒙古/河南/河北）",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "销售、客服与支持类",
-        "jobFamilyGroup": "销售",
-        "cityList": [
-          {
-            "code": null,
-            "name": "石家庄市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          },
-          {
-            "code": null,
-            "name": "呼和浩特市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          },
-          {
-            "code": null,
-            "name": "郑州市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "核心本地商业-闪购事业部",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "1.协助合作商组建和管理团队，辅导和监督合作商做好团队管理工作；\n2.对合作商各级人员形成有效赋能，在履约配送、推广获客、商品运营、门店经营等模块实现标准化管理、业绩达成和盈利管理；\n3.稽核门店在仓内管理履约体验地推获客标准化落地，提升各个环节效率；\n4.结合商管政策做上传下达，做好门店全生命周期管控，达成总部目标；\n5.收集行业和竞争信息，做好战场动态传达。\n6.负责管理省内各城市商及门店",
-        "jobRequirement": "1.本科及以上学历，市场营销、商务管理或相关专业优先考虑。\n2.具备丰富的渠道管理经验，熟悉渠道销售流程和渠道拓展方法。\n3.具备较强的市场分析能力和数据分析能力，能够准确判断市场需求和销售趋势。\n4.具备良好的沟通能力和团队合作精神，能够与不同部门和合作伙伴进行有效沟通和协调。\n5.具备较强的计划和执行能力，能够制定并执行有效的渠道销售策略。\n6.具备较强问题解决能力，保持良好的工作状态。",
-        "precedence": null,
-        "highLight": "1.能够接触到全面的渠道管理工作，为个人职业发展提供广阔的空间。\n2.可以与各类合作伙伴进行广泛的合作，提升沟通和协调能力。\n3.可以参与制定并执行渠道营销方案，提升销售业绩和市场份额。\n4.可以通过分析市场动态和销售数据，提供有针对性的销售策略和决策支持。\n5.可以在团队协作中提升自己的团队合作和领导能力。",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787019174000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4697962154",
-        "name": "美团闪购-知识库运营专家",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "运营类",
-        "jobFamilyGroup": "产品运营",
-        "cityList": [
-          {
-            "code": null,
-            "name": "北京市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "核心本地商业-闪购事业部",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "对Agent的问题解决率负责——知识库质量与丰富度直接决定Agent回答靠不靠谱，该岗位的工作是让这条链路越转越好。\n1、搭建并运营知识库质量监控体系，覆盖机器评测、负样本归因、专家抽检，跟踪问答可用率、知识完备率、错误率等核心指标，输出质量报告并驱动改进。\n2、对线上问题做结构化归因分析（知识缺失/知识错误/检索召回/能力缺失），推动知识补充、内容修正、检索优化。\n3、管理静态知识生产线，推动各协同方按时按质交付知识内容，持续提升生产流程自动化程度。\n4、负责知识loop整体运转，构建”发现→归因→修复→验证“闭环，沉淀标准与SOP，推动从人工驱动向机制驱动演进。",
-        "jobRequirement": "1、本科及以上学历，1年及以上互联网产品运营或内容运营经验，有知识库、智能客服或AI产品相关经验优先。\n2、有toB场景经验，理解商家服务的非标性与流程复杂性。\n3、逻辑清晰，能对复杂问题做结构化拆解和归因分析，能区分知识问题、检索问题和模型问题。\n4、跨团队协同能力强，能推动业务方和研发交付。\n5、日常深度使用AI工具，对大模型能力边界有体感，有用AI提效的习惯。\n6、最重要：能容忍不确定性，愿意做基础工作，在模糊中找确定性。",
-        "precedence": null,
-        "highLight": "知识库是Agent能力的地基，你的工作直接决定产品上限。这里不设技术壁垒：借助AI，运营能用自然语言自主写工具、搭流程、做Skill——想到就能自己动手做出来。大模型的专业知识可以边干边学，你会成为最懂“AI知识怎么管”的人。",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787019166000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4695183994",
-        "name": "拼好饭 - 卖场治理体系运营",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "运营类",
-        "jobFamilyGroup": "产品运营",
-        "cityList": [
-          {
-            "code": null,
-            "name": "北京市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "核心本地商业-外卖事业部",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "负责拼好饭商品评估体系的运营落地，建立商家信息采集、抽检、奖惩的执行机制，推动评分结果在治理动作中的实际应用。\n1、搭建商家信息采集流程，推动商品前验信息的采集与管理\n2、设计并执行抽检机制，建立抽检样本策略、执行标准和反馈闭环\n3、落地商品评分体系对应的治理动作：准入控制、活动资源分配、降权/清退等\n4、与品类运营、业务一线团队协同推进，结合反馈推动评分模型迭代",
-        "jobRequirement": "1、4年+运营经验，有供给治理/商家管理/品质管控经验优先\n2、具备流程设计与SOP搭建能力，能推动跨团队执行落地\n3、数据敏感，能通过数据发现问题并推动改进\n4、有餐饮/零售/外卖供给管理经验优先",
-        "precedence": null,
-        "highLight": "从0到1参与商品评估体系搭建，积累从供给刻画、到流量策略再到用户呈现的多维度能力。",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787019163000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4692240123",
-        "name": "商业分析师（小团/AI助手方向）",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "商业分析类",
-        "jobFamilyGroup": "商业分析",
-        "cityList": [
-          {
-            "code": null,
-            "name": "北京市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "核心本地商业-美团平台",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "小团是美团App内的AI助手，依托美团丰富的本地生活场景和独占数据，为用户提供意图理解、任务代办、决策辅助等服务。小团的目标是成为用户在本地生活领域办事入口——不只是回答问题，而是帮用户把事情办成。\n\n\n岗位职责\n1.负责小团的经营指标体系搭建与日常诊断，定义北极星指标，基于业务链路理解。对核心指标异动进行归因分析，牵引产、算做功；\n2.负责小团产品/策略迭代、模型升级等的效果评估。设计AB实验方案，处理AI产品特有的实验挑战。与评测团队协同，建立Badcase分类与规模评估机制，拆解问题，提供判断和行动建议。\n3.跟踪AI助手的产品迭代和行业趋势，分析对小团的竞争影响。在行业内产品重大更新时，快速给出\"对我们意味着什么、是否要响应、怎么响应\"的判断。\n4.产出经营分析报告，向上支撑管理层经营判断，向横向支撑产、算团队的迭代优先级。",
-        "jobRequirement": "1.本科及以上学历，3年以上互联网商业分析、数据分析或经营分析经验，精通SQL，熟悉Python或R。有AI产品分析经验者优先。\n2.具备经营分析思维。能用指标体系拆解经营问题，用归因框架定位瓶颈，用优先级排序驱动行动。\n3.具备AI产品理解能力，不需要训练模型，但理解LLM基本原理和能力边界。对行业内AI助手有持续关注，了解市场上各产品的价值定位。有Agent/Tool/Skill/评测体系相关的产品分析经验优先。\n4.具备较强的跨团队推动力。能把分析结论转化为不同受众能接住的语言，推动产品、算法、工程、业务等多个团队达成共识并落地执行。\n5.理解AB实验、显著性检验，能完成实验方案设计和效果评估。\n\n加分项：了解RAG、Agent决策链路、Tool/Skill调用机制、上下文窗口限制、Prompt对效果的影响、幻觉和推理成本等概念，能够与算法和工程团队进行有效沟通。",
-        "precedence": null,
-        "highLight": "1.参与美团AI助手0-1、1-100的建设过程，直接影响产品方向和经营决策；\n2.接触增长、Agent、评测、场景全链路分析\n3.与产品、算法、工程、业务团队深度协作，分析结论直接驱动业务动作",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787019162000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4691945993",
-        "name": "闪购商分BP",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "商业分析类",
-        "jobFamilyGroup": "商业分析",
-        "cityList": [
-          {
-            "code": null,
-            "name": "北京市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "核心本地商业-闪购事业部",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "【岗位职责】\n带领团队负责所BP部门的业务目标制定、经营指标体系建设、业务进展监控和风险提示、业务专题研究分析、业务策略制定和战略规划支持等。\n1. 在深度理解业务的基础上，制定业务年度/月度目标，并协同业务制定关键策略，跟进策略进展，推动业务目标达成；同时协同业务进行收益管理和提效，包括补贴预算分配、运营效率提升等。\n2. 搭建业务数据指标和经营分析监控体系，及时发现业务机会和问题，提出改善洞察建议，帮助业务持续优化策略，提升业务经营效率，并管控和降低业务风险。\n3. 围绕业务核心策略方向和阶段性目标，通过业务专题分析等方式，为业务策略改善提供关键决策支持和判断依据，以及策略落地跟进及结果复盘等，支持关键策略达成预期结果。\n4. 通过内外部的信息了解和研究，识别业务发展的方向和经营中的优劣势，为战略选择和规划提供支撑。",
-        "jobRequirement": "【岗位要求】\n1. 本科及以上学历，6年及以上相关工作经验，并具有管理经验。\n2. 同理心强，沟通能力强，有复杂项目成功落地，跨团队协作经验。\n3.具备数据敏感度和求知欲，能够迅速洞察本质抓重点，具备结构化的沟通表达能力，熟悉主流的数据库及数据分析工具，熟练使用分析工具SQL/Python等。\n4.踏实勤奋，责任感强，有较强的工作投入度和自我驱动力，以及团队合作精神。\n具备以下者优先\n1. 经营规划和商业分析相关工作经验； 2. 熟悉商家运营； 3. 数学、统计学专业。",
-        "precedence": null,
-        "highLight": "【岗位亮点】\n作为团队管理者深度参与业务全链条决策，和业务有高频次和高密度的互动，支撑业务策略制定、业务结果的达成等。",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787019155000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4691862605",
-        "name": "品牌官旗场域增长运营",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "运营类",
-        "jobFamilyGroup": "产品运营",
-        "cityList": [
-          {
-            "code": null,
-            "name": "北京市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "核心本地商业-闪购事业部",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "1. 负责官旗品牌场域搭建及运营策略制定与落地执行，明确场域目标用户并通过运营策略提升场域用户活跃度和转化率。  \n2. 有较好的C端视角，分析场域用户行为数据，挖掘用户需求，推动运营策略迭代与体验优化。根据目标用户制定商品招商标准，并协同商家运营推动招商。 \n3. 有一定的玩法和裂变经历，能够基于场域/店铺属性，设计用户增长玩法及策略。完善促销工具的使用规则，对钱效和用户体验指标负责，确保资源合理配置与用户满意度提升。\n4. 监控关键运营指标，定期输出分析复盘，持续迭代场域经营策略。",
-        "jobRequirement": "1. 大学本科及以上学历，3年以上产品运营、场域运营、用户增长相关工作经验。  \n2. 熟悉电商或本地生活场域运营模式，具备供给运营或场域运营经验者优先。  \n3. 具备较强的数据分析能力，熟练使用SQL等工具，能通过数据驱动业务增长。  \n4. 学习能力强，能面对复杂问题的做拆解并不断迭代，能够深入理解与思考行业逻辑并找到突破点；\n4. 自驱力强、有较强的沟通表达能力，具有主人翁意识和团队协作精神，能够协调各方资源推动完成工作，确保推进落地。\n5. 逻辑清晰，具备较强的自驱力能力，对用户体验和商家生态有深刻理解。",
-        "precedence": null,
-        "highLight": "1.核心岗位，具备高成长性； \n2.团队氛围好、凝聚力强、目标感强、互动融洽、积极有活力，欢迎加入一起共同成长。\n3. 工作地点位于北京核心区域，交通便利，办公环境优越。",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787019147000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4691390691",
-        "name": "下沉消费医疗合作商经营策略",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "运营类",
-        "jobFamilyGroup": "业务运营",
-        "cityList": [
-          {
-            "code": null,
-            "name": "北京市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "核心本地商业-下沉市场发展部",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "1、负责制定与优化平台合作商管理全链路策略，包括但不限于合作商招募、准入、考核、汰换、评级规则及机制；\n2、设计多元合作商分润政策与经营单元体系，统筹分润模型、激励机制与经营边界划分，平衡平台收益与合作商动力，确保资源配置高效、权责清晰；\n3、搭建合作商赋能体系，联动品类运营提升合作商作业能力，并推进合作商产品能力建设；\n4、联动法务、质控等团队，进一步完善资质、医疗、广告等合规风险及管理制度，跟踪行业政策及时调整策略。",
-        "jobRequirement": "1、本科及以上学历，5 年以上互联网平台渠道管理相关工作经验；\n2、出色的数据分析和算账能力，有一定的财务知识储备；\n3、出色的逻辑分析与策略规划能力，能独立完成策略的制定、推行与效果评估；\n4、良好的沟通协调能力、责任心及团队合作精神；\n5、有0到1搭建合作商管理体系者优先。",
-        "precedence": null,
-        "highLight": "参与下沉市场新业务（消费医疗）从0到1的建设，主R合作商经营策略",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787019144000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4690898854",
-        "name": "闪购—神价业务部—品类运营",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "运营类",
-        "jobFamilyGroup": "产品运营",
-        "cityList": [
-          {
-            "code": null,
-            "name": "北京市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "核心本地商业-闪购事业部",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "负责每日神价品类运营工作，探索品类增长路径，为品类交易结果负责。\n1）从用户需求和行业趋势出发，明确品类定位及品类策略，输出可落地的品类增长方案；\n2）持续优化商品供给丰富度，构建品类货盘分层体系，通过选品定价、补贴等手段驱动货盘良性发展；\n3）洞察用户购买偏好与习惯路径，整合营销资源，提升货盘引流与转化效率；\n4）探索AI在商品运营场景中的落地应用，持续提升运营效率与质量；\n5）定期开展行业调研，敏锐发掘商品运营的升级方向，帮助团队共同成长。",
-        "jobRequirement": "1）本科及以上学历，有5年以上零售相关行业经验，操盘过具体的品类运营工作；\n2）具备良好的项目管理能力，独立负责过重要策略的制定及落地；\n3）深刻理解零售、商品逻辑或产业链情况，熟悉互联网常见的分析工具和数据分析方法论；\n4）业务敏感度高，自驱力强，学习能力强，以结果为导向；\n5）掌握基础AI工具（如大模型对话、AI数据分析、AI Agent（智能体）/Skill（技能）搭建等），能通过AI辅助业务决策和执行落地。",
-        "precedence": null,
-        "highLight": "1）公司核心业务，与行业大牛共同在新零售行业探索；\n2）团队年轻充满热情，氛围轻松，个人成长空间大；\n3）能在快速发展的平台级业务中，参与业务规模化的全过程，并在其中担任核心角色；\n4）团队已在AI+商品运营方向深度实践，加入即可参与前沿AI业务场景的落地。",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787019137000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4689474211",
-        "name": "大众点评品牌营销",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "市场营销类",
-        "jobFamilyGroup": "营销",
-        "cityList": [
-          {
-            "code": null,
-            "name": "上海市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "核心本地商业-美团平台",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "1）参与大众点评全年品牌营销策略制定，负责具体节点及产品的市场活动规划，为全年品牌心智结果负责。\n2）针对目标人群场景及重大营销节点，独立撰写“有策略”、“有洞察”、“有效果”的营销方案，并有一定的广告文案撰写能力，同时能高效的推进项目落地，对项目效果进行专业评估和复盘。\n3）管理和带领广告创意/制作公司产出品牌物料，包括但不限于品牌TVC、事件营销、热点营销等。\n4）能够探索并实践品效合一的创新营销方式，助力业务增长，手段包括但不限于整合营销、事件营销、KA品牌的深度联合营销等。",
-        "jobRequirement": "1）本科及以上学历，3年以上市场品牌工作经验。\n2）熟悉品牌传播工作，对品牌建设有独到的见解，有大型互联网公司、快消、IP内容行业的市场部/品牌部工作经验者优先。\n3）较强洞察能力，品牌意识强，具有出色的品牌创意能力及整合传播技巧。\n4）需要既理解商业逻辑，又懂品牌传播逻辑。\n5）有好奇心、聪明、长期有耐心。",
-        "precedence": null,
-        "highLight": "1）薪资待遇优厚，福利完善，横纵向发展空间大，能够获得专业的培训和成长机会，可接触到产品-用户-营销-传播完整的项目全流程。\n2）工作环境好，团队氛围融洽，有机会参与各类有趣的市场推广活动，拓展人脉和经验，积累本地生活行业标杆平台经验。\n3）自主负责业务的空间，在负责板块下，可相对完整的闭环部分业务。\n4）团队致力于AI全链路赋能，打造高效品牌营销体系。",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787019133000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4688770910",
-        "name": "Java研发工程师-算法工程方向",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "技术类",
-        "jobFamilyGroup": "软件",
-        "cityList": [
-          {
-            "code": null,
-            "name": "北京市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "软硬件服务-软件研发部",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "1、负责骑行智能策略平台的设计与开发，覆盖车辆调度、用户增长等核心业务场景；\n2、负责AI Agent探索和实践，推动AI Agent在业务场景中落地并取得真实业务价值；\n3、与算法和数据团队深度合作，挖掘增量机会，提升智能化策略迭代效率，并通过Agent能力对回测、回放、仿真等基础能力进行升级。",
-        "jobRequirement": "1、大学本科以上学历，具备扎实的编程基础和数据结构算法基础，优秀的编程能力和问题解决能力； \n2、3年以上分布式系统开发经验，具备复杂业务场景下核心系统或高并发系统项目开发经验； \n3、精通Java及面向对象设计开发，深入理解面向服务的架构，精通微服务开发，掌握Linux/MySQL/NoSQL核心原理等； \n4、喜欢钻研，对业务、产品和技术都有浓厚的兴趣；AI First，对AI驱动业务有强烈的激情；勤于思考总结，结果导向。",
-        "precedence": null,
-        "highLight": "1、参与前沿算法工程实践，推动AI技术在真实业务场景中的规模化应用；\n2、千万级订单规模业务场景，深度参与大体量、高复杂度业务场景的技术方案设计和开发落地。",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787019132000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4688614087",
-        "name": "智能电销产品运营",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "运营类",
-        "jobFamilyGroup": "用户运营",
-        "cityList": [
-          {
-            "code": null,
-            "name": "北京市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          },
-          {
-            "code": null,
-            "name": "上海市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "金融服务平台",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "1. 协调产研、算法等各方，持续对生意保智能电销的销售策略和模型能力进行迭代\n\n2. 深刻洞察用户需求，提炼并输出外呼销售策略，并结合AI和人工外呼case分析，找出当前优化点进行迭代，不断提升AI外呼转化能力。\n\n3. 协同大模型算法，优化微调模型（SFT + rubric RL）下外呼的对话能力\n\n4. 分析总结拨打漏斗数据，精细化运营，对外呼的销售策略、名单策略、ASR能力等方面进行优化\n\n5. 编写Prompt并优化，适配新业务场景",
-        "jobRequirement": "1. 本科及以上学历，5年以上工作经验，必须具备生产环境的AI项目经验，担任过运营、产品或核心开发者角色，营销外呼场景及保险金融行业经验优先。\n\n2. 对大模型有较好的理解，有效协同产研侧进行模型能力迭代，可使用Prompt Engineering、LLM完成简单业务场景的实施。\n\n3. 具备极强的动手能力和数据分析能力，能通过数据分析定位问题，并推动优化\n\n4. 出色的跨团队协作与资源整合能力，能推动业务目标迭代。\n\n5. 具备极强的自驱动力和极客精神，对AI认可并喜爱，逻辑思维严密。",
-        "precedence": null,
-        "highLight": "打造有商业化价值的金融AI应用能力，高潜业务，优秀的团队氛围。",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787019127000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4688589584",
-        "name": "合作商履约及风险管控",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "零售类",
-        "jobFamilyGroup": "物流",
-        "cityList": [
-          {
-            "code": null,
-            "name": "北京市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "核心本地商业-到家履约平台",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "1.通过约谈等策略对合作商进行履约及风险管控，主导管理制度的建设与持续迭代，有效驱动合作商履约表现改善\n\n2.负责制度的日常运营，包括触发标准设计、约谈场景分级、处罚梯度规则制定、场景需求收集与审核\n\n3.参与合作商风险预警分析，基于指标体系输出月度风险预警报告，为管控决策提供数据支撑并跟进异常解决\n\n4.利用AI工具提升风险预警和管控效率，推动约谈及风险管控工作的流程自动化",
-        "jobRequirement": "1.本科及以上学历，3年以上商管运营、履约管控相关经验（加分项）\n\n2.有制度建设经验，能将业务实践沉淀为可落地的管理规范和操作流程\n\n3.具备数据分析能力，能完成多维度指标体系的数据处理、分析和报告输出\n\n4.能熟练使用AI工具赋能核心工作（如数据分析、报告生成、流程自动化）",
-        "precedence": null,
-        "highLight": "1.深度参与美团配送合作商履约管控体系建设，直接影响百亿级业务的安全运营\n\n2.岗位贯穿履约管控全链路，从识别到处置完整闭环，能快速积累履约管控全景视野\n\n3.可在真实业务场景中实践AI赋能履约及风险管控",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787019122000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4688183892",
-        "name": "商业分析师",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "商业分析类",
-        "jobFamilyGroup": "商业分析",
-        "cityList": [
-          {
-            "code": null,
-            "name": "北京市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "核心本地商业-闪购事业部",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "1.在深度理解闪购各品类及下沉业务特征的基础上，搭建符合业务发展阶段的经营指标体系并实施监控和运营改善洞察，建立适配且有效的目标管理体系，协助推动业务持续增长；\n\n2.针对下沉市场的用户需求特征，品类供给覆盖等重点问题持续组织专题分析，辅助业务找到下沉市场增长的关键举措；\n\n3.协同产品，履约，收益等横向职能解决下沉市场即时零售业务的核心卡点。",
-        "jobRequirement": "1.本科及以上学历，3年以上相关工作经验；\n\n2.互联网电商、零售、渠道业务的商业分析相关工作经验者优先：\n\n3.有很强的沟通与推动能力，有大型跨部门项目成功落地经验者优先；\n\n4.精通数据库软件及数据分析相关软件，具备较强的文档撰写能力；\n\n5.具备数据敏感性和探知欲、分析、解决问题的能力，逻辑清晰，沟通表达和协调能力强；\n\n6.积极拥抱AI，借助AI工具辅助数据分析和监测机制完善，拓展AI在业务分析中的应用边界；\n\n7.踏实勤奋，有较强的工作投入度和自我驱动力，富有团队合作精神。",
-        "precedence": null,
-        "highLight": "1. 美团本地商业核心业务，下沉市场还处在快速增长阶段，业务复杂度高，个人发展空间大；\n\n2. 作为高级商业分析师，专项研究成果直接汇报给公司管理层，参与公司核心方向的战略决策和规划；\n\n3. 团队氛围和谐，专业能力强，协同意识佳，共同成长。",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787019115000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4687780701",
-        "name": "闪购-歪马-前置仓区域主管（北京）",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "零售类",
-        "jobFamilyGroup": "门店",
-        "cityList": [
-          {
-            "code": null,
-            "name": "北京市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "核心本地商业-闪购事业部",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "1.管辖9-13个酒水前置仓的业务开拓和日常管理;\n2.团队搭建，完成前置仓团队搭建，人员选用育励汰;\n3.具备一定的销售管理能力，有进行目标拆解和过程管理能力，承担区域增长目标，完成地推获客，留存等增长指标;\n4.对前置仓的商品进行管理，并不断提高前置仓操作规范性;\n5.保障前置仓的日常营运，确保配送时效，前置仓内商品准确，保障用户体验;\n6.有较好的数据意识，能过通过数据发现前置仓运行中的问题;\n7.有较好的成本意识，能合理的管控仓内日常消耗品，地推赠品等耗材的管理。",
-        "jobRequirement": "1.有1-3年的前置仓履约或直销管理经验，熟悉零售业务，对前置仓管理，商品管理等有一定经验;\n2.熟悉即时配业务特性，关注用户体验;\n3.有较好的团队管理，人员培养的经验和方法沉淀;\n4.有价值观正，能够横向协同多部门，达成公司业务指标;\n5.有较好的数据敏感度，能够透过数据发现问题。",
-        "precedence": null,
-        "highLight": "1.[歪马业务]是【到家事业群/闪购业务部]下新成立的，由前线业务+运营/采购+产品全闭环的组织\n2.歪马业务聚焦于酒类万亿市场，通过中心仓+前置仓、平台自营模式，为用户提供15分钟送达的买酒业务\n3.全方位深入业务，在全闭环的组织里感受不同职能彼此的输入/输出，同时可以参与业务模式的定义\n4.足够宽的Scope，深入参与自营零售业务的经营",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787019110000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4686264809",
-        "name": "车辆运营主管",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "销售、客服与支持类",
-        "jobFamilyGroup": "业务支持",
-        "cityList": [
-          {
-            "code": null,
-            "name": "南宁市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "软硬件服务-骑行事业部",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "负责管理区域内车辆的日常运营调度与管理工作，确保车辆高效运转\n通过实地观察、数据分析、行业分析，制定提升市占营收的经营策略，例如车辆投放、调度策略，故障干预策略等，提升市占营收等指标\n对接区域内政府主管部门，配合政府部门对城市运营问题进行管理\n收集并分析运营数据，提出优化建议，提升车辆使用效率与用户体验。",
-        "jobRequirement": "大学本科及以上学历，专业不限，交通运输、物流管理相关专业优先。\n具备3年以上运营支持或车辆运维相关工作经验。\n熟悉南宁市交通环境，具备良好的沟通协调能力与应变能力。\n熟练使用办公软件，具备基础数据分析能力，有政务沟通经验优先",
-        "precedence": null,
-        "highLight": "1. 参与城市绿色出行项目，助力可持续交通发展。  \n2. 扁平化管理，快速成长通道，积累一线运营实战经验。  \n3.大平台，发展潜力大，晋升路径畅通。",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787019103000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4685609051",
-        "name": "美团骑行-城市经理（重庆）",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "销售、客服与支持类",
-        "jobFamilyGroup": "业务支持",
-        "cityList": [
-          {
-            "code": null,
-            "name": "重庆市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "软硬件服务-骑行事业部",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "1. 负责美团骑行在重庆地区的日常运营支持与车辆运维管理工作，确保车辆调度、维修、投放等环节高效运转。  \n2. 带领5人团队，制定并执行城市运营策略，提升车辆使用率与用户满意度。  \n3. 协同城市政府、物业等外部单位，推动合规运营与资源协调，保障业务稳定开展。  \n4. 监控运营数据，分析问题并提出优化方案，持续改善城市骑行体验与运营效率。  \n5. 建立并完善团队培训与考核机制，提升团队专业能力与执行力。",
-        "jobRequirement": "1. 大学本科及以上学历，具备5年以上运营或运维相关工作经验。  \n2. 有团队管理经验，具备较强的组织协调能力与问题解决能力。  \n3. 熟悉城市交通或共享出行行业，具备较强的数据分析与策略制定能力。  \n4. 具备良好的沟通能力和跨部门协作经验，能应对复杂外部环境。  \n5. 工作责任心强，能适应高强度工作节奏。",
-        "precedence": null,
-        "highLight": "1. 加入美团核心出行业务，参与城市绿色出行生态建设。  \n2. 拥有明确的职业发展路径与丰富的跨部门协作机会。  \n3. 团队氛围积极，注重员工成长与能力提升。  \n4. 工作地点位于重庆核心区域，交通便利，办公环境优良。  \n5. 提供具有竞争力的薪酬福利与完善的培训体系。",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787019096000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4685382804",
-        "name": "生鲜商品运营专家",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "零售类",
-        "jobFamilyGroup": "商品运营",
-        "cityList": [
-          {
-            "code": null,
-            "name": "北京市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "食杂零售-快驴事业部",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "1.基于生鲜品类特征，通过数据洞察定位增长的核心机会点，制定可落地的增长策略方案，建立全链路运营指标体系，为策略的规模增长目标负责。\n2.深度理解商品属性与客户需求，联动跨部门资源，搭建生鲜货盘，制定生鲜品质标准，迭代商家管理规则，推动商品供给变化。\n3.根据市场动态和业务需求，设计价格策略，确保价格竞争力，对价格执行效果进行跟踪分析，并通过数据分析挖掘问题，实现经营效率的提升。\n4.针对负责的策略和项目，能够建立数据监控模型，输出分析诊断报告，通过数据归因提出可行性改进方案，推动业务决策快速迭代。",
-        "jobRequirement": "1.5年以上电商/零售/快销品类运营背景，具备从策略拆解、设计目标指标体系，搭建运营机制，到推动落地的闭环管理实操经验。\n2.数据敏感度高，擅长从数据中洞察，归因分析等挖掘业务机会，形成解决方案并落地运营起来。\n3.较强的沟通资源撬动能力，主导过跨多个部门的复杂项目落地，擅长在资源受限情况下借力打力达成目标。\n4.主人翁意识，适应高强度工作节奏，抗挫能力强，持续不断的学习和创新能力。\n5.掌握基本的AI工具，使用工具提升工作流程效率。",
-        "precedence": null,
-        "highLight": "1.可以参与公司商品运营策略的制定和实施，对公司整体业务发展有重要影响；\n2.端到端完成参与品类规划到品类运营工作；（包括不限于商家运营、价格制定策略、货盘质量运营等）",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787019089000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4684681872",
-        "name": "广东安全经理",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "职能类",
-        "jobFamilyGroup": "公司事务",
-        "cityList": [
-          {
-            "code": null,
-            "name": "广州市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          },
-          {
-            "code": null,
-            "name": "东莞市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          },
-          {
-            "code": null,
-            "name": "汕头市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          },
-          {
-            "code": null,
-            "name": "惠州市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          },
-          {
-            "code": null,
-            "name": "海口市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          },
-          {
-            "code": null,
-            "name": "三亚市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "核心本地商业-到家履约平台",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "1.负责配送业务安全事件的预防与降发生治理，围绕站点、骑手及合作商管理场景，持续完善安全预防体系，推动安全管理要求标准化、机制化落地。\n2.负责群体性事件、冲突事件、交通事故、消防事件等各类安全事件的应急处置与协同，快速研判风险、控制影响范围，推动事件高效闭环。\n3.负责重点安全事件的复盘分析，沉淀典型案例、处置标准和治理策略，持续优化事件响应流程、预警机制和日常管理动作。\n4.联动业务、合作商及相关管理部门开展安全专项治理，推动警企合作、安全宣导、安全培训及重点项目落地，提升整体安全治理水平。\n5.负责内外部安全资源的整合与维护，建立跨部门协同机制，推动复杂问题解决，支撑业务在规模化发展中的安全稳定运营。\n6.能够结合数据分析和 AI 工具应用，提升风险识别、事件研判、复盘总结、培训内容生成和流程优化效率，推动安全治理方式持续升级。",
-        "jobRequirement": "1.本科及以上学历,5年及以上安全管理、物流运营、配送管理或相关领域工作经验。\n2.有互联网平台、物流配送、站点运营或业务安全治理相关经验者优先,熟悉一线业务管理场景和复杂问题处置逻辑。\n3.具备较强的风险识别、事件研判、应急处置和冲突管理能力,有突发事件或群体性事件、交通/消防事故等处理经验者优先。\n4.具备优秀的沟通协调、资源整合和跨团队协同能力,能够推动内外部多方在复杂场景下快速达成一致并解决问题。\n5.具备较强的复盘总结、机制设计和专项推动能力，能够从个案处理中沉淀方法论,并推动制度、流程和治理动作持续优化。\n6.具备良好的数据敏感度和结构化思考能力，能够基于业务现象发现风险问题、提炼关键原因并形成解决方案。\n7.能熟练使用AI工具辅助安全事件研判、复盘报告生成、风险数据分析等核心工作,有实际产出案例优先。",
-        "precedence": null,
-        "highLight": "1.深度参与配送核心业务场景下的安全治理工作,岗位价值感强,影响范围广,能够直接参与复杂业务问题的解决与治理升级。\n2.岗位兼具一线事件处置、专项治理、机制建设和跨部门协同等多重挑战,能够系统提升安全治理、项目推动和综合管理能力。\n3.有机会参与警企合作、重点专项和治理机制建设,沉淀兼具业务理解与安全专业能力的复合型经验,职业成长空间大。4.团队协同氛围好,管理机制清晰,提供管理与专业双通道发展路径,优秀者可获得更大的业务舞台和成长机会。\n5.鼓励以数据化、智能化方式推动工作升级,支持将 AI 工具应用到安全治理场景中,持续提升工作质量与效率。",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787019086000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4683999796",
-        "name": "闪购-超市便利KA-商家运营（便利店KA）",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "运营类",
-        "jobFamilyGroup": "产品运营",
-        "cityList": [
-          {
-            "code": null,
-            "name": "北京市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "核心本地商业-闪购事业部",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "1、在美团闪购的即时零售业务做运营开展和日常管理，对包括业务规模、盈亏、流量、营销、商品、服务等各项经营指标负责，负责连锁便利KA品牌的运营工作；\n2、能够基于便利店KA业务特性和不同商家及用户特征，形成运营策略并协同商家执行落地；\n3、通过指导商家进行门店上线、优化商品、营销活动、流量获取、履约改善等作业流程持续提升商家线上经营能力，并探索形成可复制的标准化流程；\n4、理解商家的业务模式、成本结构，能根据业务发展和行业理解，挖掘商家及日常团队的运营痛点，对外改善商家合作深度，对内面向产品体验升级方向提出优化建议；\n5、定期如月度、季度等进行合作伙伴拜访和业务复盘总结，形成商家成长路径和业务达成探索的沉淀输出。",
-        "jobRequirement": "1、本科以上学历，3年以上商家运营或者商品运营相关从业经验，有电商、O2O、零售行业经验优先；\n2、具备成熟的商户运营经验和方法，可以从零售行业和商家区域差异视角洞悉用户消费习惯，负责过零售运营项目或者餐饮外卖商户运营者优先；\n3、具备良好商务洽谈能力，能够全面看问题，逻辑清晰，具备成熟的数据分析能力，发现问题及提供解决方案能力；\n4、具备优秀的跨部门沟通协调能力。",
-        "precedence": null,
-        "highLight": "1、公司核心业务，与行业专家共同在新零售行业探索；\n2、团队年轻充满热情，氛围轻松富有激情，个人成长空间大；\n3、能在快速发展的平台级业务中，参与规模化的过程，并在其中担任核心角色。",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787019078000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4683942537",
-        "name": "产品经理-创新业务产品",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "产品类",
-        "jobFamilyGroup": "产品",
-        "cityList": [
-          {
-            "code": null,
-            "name": "北京市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "软硬件服务-骑行事业部",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "1. 负责独立业务的产品规划、需求分析及产品设计，推动产品从0到1落地、以及1到100的规模化。\n2. 深入理解行业趋势和BC端客户需求，制定产品方案持续优化各端产品能力，助力业务发展。\n3. 统筹跨团队协作，协同内外部技术、设计、业务等团队，高效推进项目进展，确保功能高质量上线。\n4. 能通过数据复盘驱动效率与体验持续提升，对规模化后的骑行用户体验、商家履约质量、业务收益负责。",
-        "jobRequirement": "1. 大学本科及以上学历，3年以上产品相关工作经验，具备独立负责业务线产品经验优先。\n2. 业务意识好，有较好的视野广度，善于解构业务问题，能够独立负责某个业务方向整体产品规划及落地。\n3. 具备良好的逻辑思维、跨团队协作能力，有owner 意识，适应创新业务的节奏和开放性。\n4. 具备AI产品实践经验，能判断不同AI方案适用场景和可行性，结合业务痛点设计AI解决方案，提升业务效率。\n5. 有共享出行、分时租赁行业经验，或有 LBS / IoT 产品经验者优先。",
-        "precedence": null,
-        "highLight": "1. 方向重点：参与重点创新业务，业务已跑通，能完整经历从1到100的高速增长期。\n2. 成长更快：团队氛围扁平，持续完善的学习分享机制，鼓励创新思维与快速试错，成长更快。\n3. 充分自主：作为产品方向owner，你有充分权利，定义产品形态与演进路线，独立推动全流程落地。",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787019076000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4682655868",
-        "name": "电单车渠道经理-山东",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "销售、客服与支持类",
-        "jobFamilyGroup": "销售",
-        "cityList": [
-          {
-            "code": null,
-            "name": "济南市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          },
-          {
-            "code": null,
-            "name": "青岛市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          },
-          {
-            "code": null,
-            "name": "淄博市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          },
-          {
-            "code": null,
-            "name": "潍坊市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          },
-          {
-            "code": null,
-            "name": "济宁市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          },
-          {
-            "code": null,
-            "name": "泰安市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          },
-          {
-            "code": null,
-            "name": "临沂市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          },
-          {
-            "code": null,
-            "name": "德州市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          },
-          {
-            "code": null,
-            "name": "聊城市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "软硬件服务-骑行事业部",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "岗位职责：\n1、对所辖城市群的电单车渠道合作商管理工作负责，承担经营过程和结果指标的任务达成；\n2、充分了解用户、市场等行业信息，制定有针对性的城市打法，并能够指导渠道运营落地，拿到结果；\n3、保持对政府的良好合作关系，进行必要的陪访，配合政策要求及时响应；\n4、与渠道合作商负责人建立良好客情，帮其分析车辆点位、调度规律，制定合理运营计划，以及给出收益管理和人员管理建议，不断推动合作伙伴投入资源达成运营任务并更加盈利；对商的选、育、励、汰负责；\n5、落地执行公司对商政策的上传下达，以及商的赋能工作。",
-        "jobRequirement": "岗位要求：\n1、具备渠道开发、渠道管理经验，有共享出行、物流管理、快消行业经验者优先；\n2、学习能力强，对渠道管理模式有比较深刻的认知，能够激发合作商积极性，对管理合作商有一定方法论沉淀；\n3、商务沟通能力强，逻辑能力强，有良好的文字功底；\n4、热爱工作，接受挑战，有团队协作精神和较强的服务意识；价值观正，诚实，责任心强；\n5、大学本科以上学历，可接受出差；",
-        "precedence": null,
-        "highLight": "1.综合用户运营-车辆重资产运营-治理者g端运营多方面，培养各方面综合能力\n2.进步空间大，有机会接触高线资源；",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787019064000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4680777278",
-        "name": "西南安全经理",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "职能类",
-        "jobFamilyGroup": "公司事务",
-        "cityList": [
-          {
-            "code": null,
-            "name": "昆明市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          },
-          {
-            "code": null,
-            "name": "贵阳市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          },
-          {
-            "code": null,
-            "name": "南宁市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "核心本地商业-到家履约平台",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "1.负责配送业务安全事件的预防与降发生治理，围绕站点、骑手及合作商管理场景，持续完善安全预防体系，推动安全管理要求标准化、机制化落地。\n2.负责群体性事件、冲突事件、交通事故、消防事件等各类安全事件的应急处置与协同，快速研判风险、控制影响范围，推动事件高效闭环。\n3.负责重点安全事件的复盘分析，沉淀典型案例、处置标准和治理策略，持续优化事件响应流程、预警机制和日常管理动作。\n4.联动业务、合作商及相关管理部门开展安全专项治理，推动警企合作、安全宣导、安全培训及重点项目落地，提升整体安全治理水平。\n5.负责内外部安全资源的整合与维护，建立跨部门协同机制，推动复杂问题解决，支撑业务在规模化发展中的安全稳定运营。\n6.能够结合数据分析和 AI 工具应用，提升风险识别、事件研判、复盘总结、培训内容生成和流程优化效率，推动安全治理方式持续升级。",
-        "jobRequirement": "1.本科及以上学历,5年及以上安全管理、物流运营、配送管理或相关领域工作经验。\n2.有互联网平台、物流配送、站点运营或业务安全治理相关经验者优先,熟悉一线业务管理场景和复杂问题处置逻辑。\n3.具备较强的风险识别、事件研判、应急处置和冲突管理能力,有突发事件或群体性事件、交通/消防事故等处理经验者优先。\n4.具备优秀的沟通协调、资源整合和跨团队协同能力,能够推动内外部多方在复杂场景下快速达成一致并解决问题。\n5.具备较强的复盘总结、机制设计和专项推动能力，能够从个案处理中沉淀方法论,并推动制度、流程和治理动作持续优化。\n6.具备良好的数据敏感度和结构化思考能力，能够基于业务现象发现风险问题、提炼关键原因并形成解决方案。\n7.能熟练使用AI工具辅助安全事件研判、复盘报告生成、风险数据分析等核心工作,有实际产出案例优先。",
-        "precedence": null,
-        "highLight": "1.深度参与配送核心业务场景下的安全治理工作,岗位价值感强,影响范围广,能够直接参与复杂业务问题的解决与治理升级。\n2.岗位兼具一线事件处置、专项治理、机制建设和跨部门协同等多重挑战,能够系统提升安全治理、项目推动和综合管理能力。\n3.有机会参与警企合作、重点专项和治理机制建设,沉淀兼具业务理解与安全专业能力的复合型经验,职业成长空间大。4.团队协同氛围好,管理机制清晰,提供管理与专业双通道发展路径,优秀者可获得更大的业务舞台和成长机会。\n5.鼓励以数据化、智能化方式推动工作升级,支持将 AI 工具应用到安全治理场景中,持续提升工作质量与效率。",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787019052000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4679293698",
-        "name": "北京区域安全专家",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "职能类",
-        "jobFamilyGroup": "公司事务",
-        "cityList": [
-          {
-            "code": null,
-            "name": "北京市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "公司事务平台",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "1.安全事件处理：北京区域各业务线安全危机、异常事故事件处置及打击，协助公安调证等与安全相关事项的配合。\n2.安全隐患排查治理：负责联动北京区域内业务线做安全事故事件的预防，包括排查业务风险点、总部安全项目落地、属地案事件成因分析、预防方案制定、安全宣导培训、安全考核与检查等。\n3.政企合作构建与维护：与辖区内公安、检察院、消防应急管理等政府部门建立联系，保持良好关系，协同治理安全隐患，营造良好营商环境。\n4.协助做好总部职场安全：协助行政、高投等部门做好总部职场安全事件处置、员工安全培训宣导及消防安全等工作。",
-        "jobRequirement": "1.本科及以上学历，具有5年以上互联网线下安全管理或公安工作经历。\n2.具备良好的沟通协调能力，善于沟通协同内外相关方，推动项目/策略快速落地，并通过建立流程机制提升运营工作的效率及质量。\n3.具备较好的风险识别、冲突管理、谈判及安全培训能力。\n4.具备较强的学习能力、逻辑分析能力、语言和书面表达能力。\n5.具备一定的朋友圈基础和较强的朋友圈构建维护能力。\n6. 工作自驱力强、责任心强，具备较强的韧性和问题解决能力。",
-        "precedence": null,
-        "highLight": "1.平台大，资源多，可以触达各层级公共安全体系朋友圈。\n2.成长空间大，有助于提升个人能力素养。既可以做管理者储备，也可以做资深专家。\n3.团队氛围好，不内卷，内部协同顺畅高效。",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787019039000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4677613395",
-        "name": "效果营销专家",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "运营类",
-        "jobFamilyGroup": "用户运营",
-        "cityList": [
-          {
-            "code": null,
-            "name": "北京市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "Keeta",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "岗位职责:\n1、全面负责某个国家的效果投放运营工作，针对该国家的文化特征，制定相应的渠道投放运营策略并落地执行，交付整体投放运营结果\n2、深耕大媒体运营，通过与媒体，素材设计，产品等团队配合，不断挖掘和提升大媒体的运营效率（Google，meta，Tiktok，Snapchat等）\n3、和商务团队合作，不断拓展新的媒体合作方式和方向，丰富获客渠道\n4、关注AI的发展和应用，能主动思考和运用 AI 工具辅助日常工作，提升产出效率与质量，主动探索 AI 在本岗位的应用最佳实践。",
-        "jobRequirement": "1、丰富的广告投放经验：具备3年以上国际化大型平台的广告投放经验，拥有O2O、电商或零售行业背景者优先，具有中东地区投放经验优先。\n2、数据分析能力强：对数据敏感，能通过数据发现问题并提供解决方案。\n3、行业敏锐度：关注行业动态，勇于尝试新玩法，熟悉Google/Facebook/TikTok/Snapchat等广告渠道者优先。\n4、优秀的自驱力与执行力：具有主动思考与自我复盘能力，认真负责，能高效实现跨团队协作。\n5、目标导向与责任心：保持高度的工作热情和主人翁意识，以目标为导向推动工作。\n6、熟练使用 AI 工具辅助日常工作；具备强烈的AI 学习意愿，能主动探索 AI 在业务场景中的应用。",
-        "precedence": null,
-        "highLight": "1、不局限在某一个渠道，涉及全媒体的操盘经验沉淀\n2、业务视角宽，全面参与keeta的国际化发展，成长路径多样化\n3、身处 AI 赋能的工作环境，配备前沿 AI 工具与资源，帮助你在 AI 时代持续提升竞争力、加速职业成长。",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787019032000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4677492442",
-        "name": "效果营销BP",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "运营类",
-        "jobFamilyGroup": "用户运营",
-        "cityList": [
-          {
-            "code": null,
-            "name": "北京市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "Keeta",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "深入洞察中东市场（如沙特、阿联酋）的用户行为、文化禁忌，媒介环境等，结合当地市场特性制定年度/季度增长策略和规划。\n统筹投放，红人营销，联盟分销等多种获客通路和渠道，实现不同国家营收目标和用户增长目标。\n实时跟踪行业和媒体发展趋势，结合业务不同发展阶段的挑战寻找增长突破口，并协同不同部门（用户运营，产品，技术等）推进中东市场增长的优化与提升。\n关注AI的发展和应用，能主动思考和运用国内外主流 AI 工具辅助日常工作，提升产出效率与质量，主动探索 AI 在本岗位的应用最佳实践。",
-        "jobRequirement": "大学本科及以上学历，营销、管理或数学相关专业背景优先。\n5年以上增长经验，有中东市场经验者优先，有0-1增长经验优先。\n拥有管理“投放+红人+联盟”三合一增长团队的直接经验，或者二种经验，而非仅擅长其中某一单点技能。\n具备出色的沟通能力，能够有效协调跨部门合作\n具备英语沟通能力\n熟练使用 AI 工具辅助日常工作；具备强烈的 AI 学习意愿，过往有过AI在工作场景中的应用优秀经验优先。",
-        "precedence": null,
-        "highLight": "参与国际化战略布局：视野宽广，参与美团国际化战略，探索业务发展新方向。\n跨国精英合作：与全球精英共同设计项目落地蓝图，合作共创未来。\n身处 AI 赋能的工作环境，配备前沿 AI 工具与资源，帮助你在 AI 时代持续提升竞争力、加速职业成长。",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787019027000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4677290831",
-        "name": "到餐-策略运营专家（业务推进方向）",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "运营类",
-        "jobFamilyGroup": "业务运营",
-        "cityList": [
-          {
-            "code": null,
-            "name": "北京市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "核心本地商业-到餐事业部",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "1、主导部门复杂业务问题的系统性解决，通过项目管理、流程优化与跨部门协同制定可落地的推进方案；\n2、目标管理，负责指导公司重点业务线的业务、产品和研发部门进行目标设定与跟踪管控，支撑公司重点业务线的目标达成；\n3、持续优化业务流程，沉淀标准化方法论并推动组织级复用，通过对于AI的应用提升运营效率与业务结果。\n4、能够通过数据驱动业务决策，发现业务异常与增长机会，为业务改进和结果验证提供可靠的数据支撑；\n5、具备扎实的数据分析能力，熟练运用SQL等工具独立完成数据提取、分析与洞察，对业务数据保持高度敏感；",
-        "jobRequirement": "1、大学本科及以上学历，至少5年以上业务运营/销售运营管理相关工作经验，有外卖、餐饮行业经验者优先；\n2、具备较强的知识迁移能力、抽象思考能力、发现问题和解决问题的能力；\n3、具备优秀的沟通、业务推动和资源协调的能力，擅长推进大型复杂项目落地；\n4、有团队意识和服务心态，有大局观，看重个人成长，乐于成就他人；",
-        "precedence": null,
-        "highLight": "能快速全面了解业务全貌，推进端到端的业务类项目；增强的不仅是复杂项目推进能力，更能拓宽职业界面。",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787019024000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
         "jobUnionId": "4677254665",
         "name": "商业分析师（目标管理方向）",
         "projectId": null,
@@ -1499,7 +45,7 @@
         "highLight": "1. 参与公司核心业务决策，直接影响业务发展方向。\n2. 与高层及业务负责人紧密合作，快速积累战略视野与业务洞察力。\n3. 提供广阔的职业发展空间与持续学习成长机会。\n4. 工作地点位于北京核心区域，办公环境优越，团队氛围开放高效。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787019017000,
+        "refreshTime": 1787105390000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -1558,7 +104,7 @@
         "highLight": "1、自动驾驶分布式系统平台和智能网联域控制器是无人车配送系统的核心支撑，跨越多个软硬件平台，对技术的广度和深度都有很大的挑战和锻炼。\n\n2、密切参与到最前沿的自动驾驶技术和无人车配送技术的研发迭代，为无人车配送系统的规模化落地运营贡献力量，开阔视野、扩宽个人职业道路。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787019009000,
+        "refreshTime": 1787105382000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -1607,7 +153,7 @@
         "highLight": "1 与业务一起成长，增加行业经验和新业务模式；\n2 能够学习美团经典方法论，拓宽眼界，改变思维模式；\n3 有公平开放的晋升体系，真正实现能者多劳，劳者多得；\n4 求真务实，融洽的的团队氛围。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787019001000,
+        "refreshTime": 1787105374000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -1696,7 +242,7 @@
         "highLight": "有很好的个人发展空间，业务模式灵活，且有具备规模效应。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018998000,
+        "refreshTime": 1787105371000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -1745,7 +291,7 @@
         "highLight": "互联网大平台、有很好个人成长空间、团队氛围佳\n1. 深耕本地市场，拥有广阔的行业资源拓展空间；  \n2. 参与核心供应链建设，对业务有直接影响力； \n3. 公司提供完善的培训体系与职业发展通道；",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018992000,
+        "refreshTime": 1787105365000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -1794,7 +340,7 @@
         "highLight": "成长空间大，扁平化管理，AI氛围好且落地性极高",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018991000,
+        "refreshTime": 1787105363000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -1843,7 +389,7 @@
         "highLight": "1、参与平台级用户增长及运营领域的分析及策略落地工作，复杂度高，成长快；\n2、工作内容具有全局性视角及一定的创新性；\n3、团队成员具有优秀的教育背景及职业履历，关系融洽，学习氛围浓郁。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018989000,
+        "refreshTime": 1787105361000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -1892,7 +438,7 @@
         "highLight": "1、能够深入参与业务关键环节，直接为业务结果负责。\n2、面临复杂问题各类特殊场景，快速沉淀个人能力",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018982000,
+        "refreshTime": 1787105354000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -1941,7 +487,7 @@
         "highLight": "1. 有机会参与新供给区域的开拓和发展，为公司业务增长做出重要贡献。\n2. 能够在一个快节奏、充满挑战的工作环境中发展自己的商品管理能力和专业素养。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018979000,
+        "refreshTime": 1787105350000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -1990,7 +536,7 @@
         "highLight": "1、负责面向银行及企业客户的金融科技 ToB 产品规划与设计，以AI 大模型为核心驱动力，推动智能运营、知识服务、数据分析、客户服务及业务协同等能力在金融场景中的产品化落地。\n2、该岗位不仅需要完成产品规划与复杂项目交付，更需要能够将大模型、知识库、智能体等 AI 技术能力转化为客户可感知、可度量、可复制的业务价值，推动金融行业智能化解决方案从 0 到 1 落地及规模化迭代。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018973000,
+        "refreshTime": 1787105344000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -2039,7 +585,7 @@
         "highLight": "1）参与骑手生态体验指标体系从零到一的建设，在蓝领群体研究中探索用研方法论创新。\n\n2）用AI重塑用研工作流，让定性洞察以前所未有的效率覆盖更大范围的骑手声音。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018968000,
+        "refreshTime": 1787105340000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -2088,7 +634,7 @@
         "highLight": "1. 超市到家行业线上化加速，成长空间大；\n2. 与行业优秀商家深度合作，积累丰富的B端运营经验。  \n3. 扁平化管理，成长空间大，有机会主导重要运营项目。  \n4. 团队氛围开放，重视专业能力与结果导向。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018962000,
+        "refreshTime": 1787105334000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -2137,7 +683,7 @@
         "highLight": "1. 输出线下增长策略，直接影响业绩增长。  \n2. 与一线销售团队紧密合作，快速积累实战经验。    \n3. 团队氛围开放，鼓励创新，注重员工成长与能力提升。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018960000,
+        "refreshTime": 1787105331000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -2186,7 +732,7 @@
         "highLight": "1）参与骑手生态指标体系从零到一的建设，在AI转型实践中探索商分工作方式的根本性变革。\n\n2）工作直接触达数百万骑手的真实体验，用数据驱动平台决策。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018952000,
+        "refreshTime": 1787105324000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -2245,7 +791,7 @@
         "highLight": "1. 参与全球化财务科技产品建设，深入理解国际财务体系与合规挑战。  \n2. 与行业财务专家协作，快速提升专业视野与产品能力。  \n3. 扁平化管理，开放的技术氛围，提供广阔的职业发展空间。  \n4. 前沿AI技术与财务场景深度融合，打造下一代智能费控产品。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018947000,
+        "refreshTime": 1787105318000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -2294,7 +840,7 @@
         "highLight": "无人车处在商业化快速扩城关键时间，有机会挑战海量的 L4 级低延迟高可靠性无线车控应用场景。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018944000,
+        "refreshTime": 1787105315000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -2343,7 +889,7 @@
         "highLight": "①无人配送行业最快落地场景，有机会直接引领全国政策导向；\n②AI 深度赋能岗位：AI 在本岗位的应用空间极大，是 AI 辅助政务工作的前沿探索者；\n③团队氛围好、发展空间大、个人能力提升快。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018938000,
+        "refreshTime": 1787105310000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -2402,7 +948,7 @@
         "highLight": "发展前景好，业务多元，团队有活力，组织积极向上。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018933000,
+        "refreshTime": 1787105304000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -2461,7 +1007,7 @@
         "highLight": "1、该岗位为产品和供应链链接的核心枢纽岗位，能深入参与产品相关决策和成长；\n2、了解500强企业里学习和成长，支持在不同领域的相互学习和轮岗",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018924000,
+        "refreshTime": 1787105296000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -2510,56 +1056,7 @@
         "highLight": "1.业务有确定性增量：即时零售是零售行业确定性最强的增长场景，品牌营销预算正在加速向即时零售迁移。品牌业务商业化规模已达十亿级，但品牌客户在即时零售的经营仍处于早期渗透阶段，大量核心诉求尚未被产品化满足，业务天花板和个人发挥空间都足够高。\n\n2.AI 真落地，不做 demo：团队的 AI 产品直接面对数千家品牌商与服务商客户，背真实的收入指标和效率验证，每一次落地都能在业务数据上看到回响。作为独立建制的 AI 产品组织，你参与的是从 0 到 1 定义品牌业务 AI 形态的过程——团队崇尚 Builder 文化，鼓励每个人用 AI 工具直接把想法做出来，而不是在成熟产品上做边角优化。\n\n3.成长面比单一方向产品宽：对内重构销售及运营工作流，对外建设客户侧产品，覆盖售前-售中-售后完整业务链路；同时参与探索 AI 时代的产研协作范式。你沉淀的不只是某个垂直域的经验，而是「业务理解 + AI 产品 + 工作方式」三重可迁移的方法论。\n\n4.链路短、客户质量高：业务、产品、研发直接闭环，没有层层转述，好想法能以最短路径变成产品；可以直接服务头部 KA 品牌客户，能近距离建立对品牌经营逻辑和平台商业化的双重认知。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018920000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4699931277",
-        "name": "财务运营方案",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "职能类",
-        "jobFamilyGroup": "财务",
-        "cityList": [
-          {
-            "code": null,
-            "name": "圣保罗",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "财务平台",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": null,
-        "departmentIntro": null,
-        "jobDuty": "1. 业务支持：负责对接Keeta巴西业务需求，结合会计准则，结算规则，合规要求等，识别和判断业务活动对财务的影响，出具相应的财务方案，为业务部门的发展及商业决策提供积极的财务支持；\n2. 提升财务信息化能力：结合对业务场景及业财系统的深入理解，与各方产研配合推进财务信息化建设，包括业务场景的线上计费结算、线上化传账及业财数据校验、财务系统优化升级等；\n3. 业财流程优化：通过专项梳理推进财务运营流程、信息化进程等优化，发现并解决各类财务问题，提高财务结果的效率和准确性，能识别日常工作中的流程问题，如流程断点、冗余，并通过优化流程和工具，同时积极探索并应用AI工具（大模型辅助方案撰写、自动化对账、异常检测等）提升财务运营效能；\n4. 跨部门协调：与财务其他团队积极协调，完成业务支持及其他指定任务。",
-        "jobRequirement": "1. 本科及以上学历，会计、经济、管理类等相关专业，5 年及以上财会相关工作经验；具备账务核算及财务系统对接实操经验者优先；\n2. 具备较强的沟通能力、协调能力，能和业务线对接，具备优秀的逻辑思维和分析能力；\n3. 工作认真细心、责任心强、具有良好的团队协作精神和服务意识，有好奇心；\n4. 能够以英文作为日常工作沟通语言；\n5. 热爱并拥抱 AI，对 AI 如何重塑财务工作方式保持热情与好奇心。",
-        "precedence": null,
-        "highLight": "- 见证 Keeta 境外业务从 0 到 1 的发展全过程，深度参与业务日常运营及业财系统建设（含 AI 实践），全面提升财务专业能力与国际视野。\n- 接触全球化互联网财务体系，是极具含金量的职业发展机会，个人成长空间广阔。",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787018920000,
+        "refreshTime": 1787105292000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -2608,7 +1105,7 @@
         "highLight": "1、高影响力：你制定的规则直接决定全国数十万商家的资源分配和数亿用户的消费体验，是业务的底层竞争机制\n2、体系从0到1：爆品3.0刚完成全国上线，规则体系正处于快速进化期，有充分的创新和搭建空间\n3、反馈链路短：规则上线后数天即可看到数据反馈，策略验证与迭代的闭环非常高效\n4、复合能力成长：同时锻炼策略设计、数据分析和跨团队协同能力，是运营向策略或业务管理方向发展的优质路径",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018913000,
+        "refreshTime": 1787105286000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -2667,7 +1164,7 @@
         "highLight": "行业和部门高速发展、完善的成长机制、完善的福利保障等。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018912000,
+        "refreshTime": 1787105284000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -2716,7 +1213,7 @@
         "highLight": "新部门发展空间大，该岗位将为你提供平台、行业等多重视角，在操盘品类生意的同时也能锻炼自己的经营思维。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018908000,
+        "refreshTime": 1787105282000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -2775,7 +1272,7 @@
         "highLight": "1. 团队当前处于AI应用落地加速期，已有AI客服、审核、手工账、报销等成熟场景，新方向空间广阔。\n2. 探索AI技术在财务业务场景化落地的全面解决方案，不止于理论及算法研究。\n3. 工作空间大，不再局限于某一职责范畴，**产研一体**，可全流程把握方向开展。\n4. 鼓励一人课题、一人成军，在AI时代积累\"产品+技术\"双重稀缺能力，结果为王。\n5. 保持前沿AI技术学习，紧跟技术与业界的变化，保持对技术的新鲜敏感。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018907000,
+        "refreshTime": 1787105280000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -2824,7 +1321,7 @@
         "highLight": "1. 参与业务核心业务决策，发挥数据驱动价值，影响力广泛。  \n2. 与年轻优秀的团队共事，获得快速成长与能力提升机会。  \n3. AI工具全面提效：美团 AI at Work 全面推进，AI工具帮你从机械性工作中解放出来，聚焦真正高价值的商业判断",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018904000,
+        "refreshTime": 1787105278000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -2873,7 +1370,7 @@
         "highLight": "1. 参与核心商品策略制定，直接影响公司新品方向。  \n2. 扁平化管理，高效协作的团队氛围。  \n3. 提供完善的培训体系与职业发展通道。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018899000,
+        "refreshTime": 1787105273000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -2932,7 +1429,7 @@
         "highLight": "1、加入快速发展的新零售业务，成长空间广阔；\n2、提供完善的培训体系与清晰的晋升通道；\n3、团队氛围积极，享有有竞争力的薪酬激励；\n4、工作地点位于核心区域，交通便利。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018897000,
+        "refreshTime": 1787105271000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -2981,7 +1478,7 @@
         "highLight": "1. 加入快速发展的新零售品牌，参与区域物流网络建设。\n2. 提供完善的培训体系与职业发展通道。\n3. 扁平化管理，工作氛围开放高效。\n4. 享有具有竞争力的薪酬与绩效激励机制。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018890000,
+        "refreshTime": 1787105264000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -3030,7 +1527,7 @@
         "highLight": "1. 参与核心业务从0-1，直接参与推动线下店渠道增长，发展空间大；\n2.团队氛围开放，鼓励创新和快速迭代；\n3.有机会接触多城市业务，积累丰富的线上和线下运营经验；\n4.提供完善的培训体系和职业发展路径。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018883000,
+        "refreshTime": 1787105258000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -3099,7 +1596,7 @@
         "highLight": "1.有机会从0-1跟随项目成长，更广阔的的视角，更多的机会与发展空间；\n2.工作氛围简单、直接、开放、高效。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018879000,
+        "refreshTime": 1787105255000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -3148,7 +1645,7 @@
         "highLight": "-前沿场景：在美团 B 端业务千亿级别业务场景中直接探索 AI Agent 的生产力边界，不是做 Demo 而是做真实业务闭环\n-端到端 Ownership：从产品定义到用户增长到商业化，完整的产品主人感\n-技术深度：与算法和工程团队紧密协作，深度参与 Agent 技术演进",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018878000,
+        "refreshTime": 1787105253000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -3207,7 +1704,7 @@
         "highLight": "1、财务 × 数据 × AI 三栖成长通道，稀缺复合型岗位；\n2、做真正落地的财务 AI，不是讲故事的项目；",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018872000,
+        "refreshTime": 1787105247000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -3256,7 +1753,7 @@
         "highLight": "1. 深度参与迅猛发展的即时零售业务，直接影响百亿级自营业务策略决策与资源分配。  \n2. 与行业优秀团队共事，获得丰富的跨领域协作经验。  \n3. 提供广阔的职业发展空间与持续学习成长机会。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018868000,
+        "refreshTime": 1787105245000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -3305,7 +1802,7 @@
         "highLight": "1、深度参与美团平台用户增长与运营核心业务，贴近一线经营场景，能够系统提升业务理解和经营分析能力。\n2、岗位覆盖预算管理、经营分析、营销评估、专项复盘等核心环节，能够获得完整的业财融合视角和成长空间。\n3、团队重视数据驱动和数智化建设，鼓励借助 AI 工具、自动化分析能力和管理看板提升工作效率与决策质量。\n4、可参与财务管理升级及智能化工作方式探索，在复杂业务环境中沉淀财务专业能力，同时拓展数据分析和数智化实践经验。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018864000,
+        "refreshTime": 1787105242000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -3404,7 +1901,7 @@
         "highLight": "1. 参与公司安防管理政策制定，输出管理标准，专业成长空间大。\n2. 薪资福利优厚，团队氛围融洽，跨部门协作顺畅。\n3. 覆盖多业态、多门店的实战场景，快速积累综合管理能力。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018856000,
+        "refreshTime": 1787105234000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -3453,7 +1950,7 @@
         "highLight": "能够深入参与到零售/外卖行业的供给策略制定中。业务发展迅速，个人成长空间大，团队氛围好。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018855000,
+        "refreshTime": 1787105233000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -3522,7 +2019,7 @@
         "highLight": "跨部门沟通协同，鲜猪肉品类专家，供应链资源丰富，有电商经验优先",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018849000,
+        "refreshTime": 1787105228000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -3571,7 +2068,7 @@
         "highLight": "有AI工具使用经验（如ChatGPT、Copilot、数据分析AI助手），愿意探索AI在工作中的应用；\n有过大区/城市级运营经验，成功推动过业务指标提升；\n对即时零售行业有深度理解，熟悉主流外卖平台运营逻辑。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018848000,
+        "refreshTime": 1787105226000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -3620,7 +2117,7 @@
         "highLight": "不是做通用Agent框架，是在真实的连锁品牌场景里解决\"总部和几千家门店怎么通过AI协同运营\"的工程问题\n\n已有明确的架构方向和种子客户，有实际使用品牌，更贴近业务\n\n技术决策权高，直接影响产品形态和商业化路径",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018846000,
+        "refreshTime": 1787105225000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -3669,7 +2166,7 @@
         "highLight": "1、挑战性大：新项目的首次推广，实现从无到有的不断探索，全方位方案设计，流程制定，给敢于创新的人；\n\n2、涉猎面广：业务管理与行业协会相结合，了解公司的同时也能了解行业动态，提升行业视角；",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018845000,
+        "refreshTime": 1787105223000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -3738,66 +2235,7 @@
         "highLight": "1、亿万级餐饮供应链商业“蓝海”;\n2、参与餐饮供应链“线上+线下”新商业模式;\n3、深入餐饮产业链上游，助力餐饮商户采购。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018838000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4629038053",
-        "name": "大模型业务运营",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "运营类",
-        "jobFamilyGroup": "业务运营",
-        "cityList": [
-          {
-            "code": null,
-            "name": "北京市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          },
-          {
-            "code": null,
-            "name": "上海市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "人力资源平台",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "1.  0-1大模型智能客服新范式构建：\n•  利用大模型技术，设计和实现智能客服系统，确保用户体验的连贯性和有效性，以提供更自然、更懂客户的交互体验。\n2. 业务理解与需求分析：\n• 深入研究和理解业务，识别和分析客户的关键痛点和需求，确保对业务规则和服务逻辑有深刻的理解并有效落地。\n3.  适用于大模型的运营体系建立：\n•  构建可迭代的知识体系和数据体系，包括知识管理、数据管理等。\n•  开发和部署运营工具，产出标准的运营方法，并不断提高运营效率和效果。\n4.  业务需求承接与反馈：\n•  与产品、算法、研发等团队紧密合作，确保产品方案的业务效果和高质量实施。\n•  作为业务和技术之间的桥梁，能够向业务反向输入，同时确保产品解决方案能够满足业务需求。\n•  协调资源，推动项目进度，确保按时交付高质量的产品。",
-        "jobRequirement": "1. 本科以上学历，有大模型实操经验，对大模型应用方向有深度思考，对大模型领域较高的热情和好奇心，熟悉相关产品的实现机制，对智能客服领域解决方案有较深理解；\n2.  能够乐于深耕业务场景，在准确理解现有服务原则的情况下，能够站在客户视角思考更优解决方案；\n3.  目标忠诚，能够在模糊状态下去影响和推动关联团队；\n4.   具备良好的数据分析能力，对产品分析、数据分析、对标分析等有独到见解；",
-        "precedence": null,
-        "highLight": "深度参与AI革新，成为科技先锋：近距离接触先进的大模型技术，深度参与客服大模型应用，与优秀团队共同成长。\n引领客服未来，成就非凡事业：参与具有战略意义的项目，携手构建开创性的大模型智能客服应用。\n释放专业价值，实现自我跃升：开放的氛围，给你充分发挥的机会，让你的专业能力在智能领域绽放新的光彩。",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787018831000,
+        "refreshTime": 1787105215000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -3846,7 +2284,7 @@
         "highLight": "零售行业是重点发展领域，用户体验又是重点关注范畴，具有长期可发展和成长性。\n美团2025年提出AI三大策略，\"AI at Work\"已渗透到工作的每个角落——从CatPaw AI编程到NoCode零代码平台，从美境MeiGen图像生成到LongCat视频生成。你不仅会用AI工具辅助日常工作，更有机会探索AI在服务运营场景的落地应用，成为AI+零售服务的先行者。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018825000,
+        "refreshTime": 1787105208000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -3895,7 +2333,7 @@
         "highLight": "业务成长空间大：直播业务处于高速发展期，有机会参与从0到1的业务搭建和规模化过程，积累全链路直播运营经验。\n多平台实践提升机会：同时接触视频号、小红书等多个平台，拓宽运营视野，建立跨平台运营方法论。在业务运营、销售管理、直播运营、渠道运营等方面得到全面锻炼和提升。\n数据驱动文化：团队以数据为核心驱动运营决策，能快速提升数据分析能力和业务判断力。\n团队氛围好：扁平化管理，沟通高效，成长路径清晰。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018824000,
+        "refreshTime": 1787105206000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -3944,7 +2382,7 @@
         "highLight": "1.参与项目产品运营的全流程，快速提升个人能力和职业发展。\n2.业务涉及合作多个酒旅专项团队，有机会以更多的视角去理解行业。\n3.酒旅重点项目，历史已取得较好基础与成绩，团队氛围非常好。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018816000,
+        "refreshTime": 1787105199000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -4013,7 +2451,7 @@
         "highLight": "1. 加入高速发展的医美行业，参与行业头部客户战略合作项目。  \n2. 扁平化管理机制，拥有充分的资源支持与决策参与空间。  \n3. 团队氛围积极开放，注重专业成长与跨部门协作能力提升。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018814000,
+        "refreshTime": 1787105197000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -4062,7 +2500,7 @@
         "highLight": "深度参与快乐猴美团自营超市快速发展阶段，更多项目机会，更好的发展空间",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018808000,
+        "refreshTime": 1787105191000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -4111,7 +2549,7 @@
         "highLight": "1. 加入高速发展的松鼠便利，参与区域核心仓储运营相关工作；\n2. 扁平化管理，提供清晰的职业成长路径；\n3. 团队氛围年轻活跃，注重员工能力提升。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018803000,
+        "refreshTime": 1787105185000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -4160,7 +2598,7 @@
         "highLight": "1、参与核心业务从10-100的发展过程，深入自营零售业务，业务增速快\n2、全局视角，与多个部门及角色密切合作，参与核心体验运营体系建设，成长空间大",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018796000,
+        "refreshTime": 1787105179000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -4209,7 +2647,7 @@
         "highLight": "1、不仅是\"用 AI\"，而是深度参与 Agent 演进。鼓励试错，提供充足的模型算力与真实的业务土壤支持。\n2、团队推崇简单直接的沟通，拒绝无效内耗。一切以解决问题为导向。在这里，你将与懂技术、重落地的战友并肩作战。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018793000,
+        "refreshTime": 1787105175000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -4278,7 +2716,7 @@
         "highLight": "1. Join a rapidly growing regional business team and participate in building the core operational system.\n2. Work locations cover Riyadh, Kuwait City, and Doha, providing cross-regional development opportunities.\n3. Assume key management responsibilities, with ample room for growth and a clear promotion path.\n4. Collaborate with a multicultural team to enhance international perspectives and comprehensive management capabilities.",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018790000,
+        "refreshTime": 1787105172000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -4347,7 +2785,7 @@
         "highLight": "无人物流车作为新兴行业，是规模化落地的高价值核心场景，是美团战略业务部署，行业处于高速增长期，加入美团无人配送将有机会引领行业政策导向，推动行业发展。 \n带薪年假、定期体检、五险一金，发展空间大、个人能力提升快。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018789000,
+        "refreshTime": 1787105170000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -4416,7 +2854,7 @@
         "highLight": "商超零售是无人车商业化落地核心板块，业务发展空间大。\n沉淀自动驾驶+快消供应链复合经验。\n激励政策优厚，发展空间大、个人能力提升快。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018781000,
+        "refreshTime": 1787105161000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -4465,7 +2903,7 @@
         "highLight": "1. 参与核心业务增长项目，直接影响产品关键指标。  \n2. 扁平化管理，高效协作的团队氛围。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018775000,
+        "refreshTime": 1787105156000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -4534,7 +2972,86 @@
         "highLight": "快消零售是无人车商业化落地核心板块，业务发展空间大。\n沉淀自动驾驶+快消供应链复合经验。\n激励政策优厚，发展空间大、个人能力提升快。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018773000,
+        "refreshTime": 1787105154000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4611846725",
+        "name": "闪购-歪马-前置仓区域主管（青岛、济南、天津、石家庄）",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "销售、客服与支持类",
+        "jobFamilyGroup": "销售",
+        "cityList": [
+          {
+            "code": null,
+            "name": "天津市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          },
+          {
+            "code": null,
+            "name": "石家庄市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          },
+          {
+            "code": null,
+            "name": "济南市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          },
+          {
+            "code": null,
+            "name": "青岛市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "核心本地商业-闪购事业部",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "1.管辖13-17个酒水前置仓的业务开拓和日常管理；\n2.团队搭建，完成前置仓团队搭建，人员选用育励汰；\n3.具备一定的销售管理能力，有进行目标拆解和过程管理能力，承担区域增长目标，完成地推获客，留存等增长指标；\n4.对前置仓的商品进行管理，并不断提高前置仓操作规范性和门店的规范性；\n5.保障前置仓的日常营运，确保配送时效，前置仓内商品准确，保障用户体验；\n6.有较好的数据意识，能过通过数据发现前置仓运行中的问题；\n7.有较好的成本意识，能合理的管控仓内日常消耗品，地推赠品等耗材的管理。",
+        "jobRequirement": "1.有1-3年的前置仓履约或直销管理经验，熟悉零售业务，对前置仓管理，商品管理等有一定经验；\n2.熟悉即时配业务特性，关注用户体验；\n3.有较好的团队管理，人员培养的经验和方法沉淀；\n4.有价值观正，能够横向协同多部门，达成公司业务指标；\n5.有较好的数据敏感度，能够透过数据发现问题。",
+        "precedence": null,
+        "highLight": "1.【歪马业务】是【本地核心商业/闪购事业部】下新成立的，由前线业务+运营/采购+产品全闭环的组织;\n2.歪马业务聚焦于酒类万亿市场，通过中心仓+前置仓、平台自营模式，为用户提供15分钟送达的买酒业务;\n3.业务当前正处于快速发展期，26年将覆盖全国，目前歪马送酒已是即时零售行业中的头部品牌！\n4.全方位深入业务，在全闭环的组织里感受不同职能彼此的输入/输出，同时可以参与业务模式的定义；\n5.足够宽的Scope，深入参与自营零售业务的经营。",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787105148000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -4583,7 +3100,7 @@
         "highLight": "参与建设并见证国际化业务的告诉发展，直接影响业务走向，技术驱动业务进步的成就感",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018767000,
+        "refreshTime": 1787105140000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -4632,56 +3149,7 @@
         "highLight": "1、加入成长期的零售业务，参与核心策略能力的建设，深度理解零售行业特性；\n2、与团队众多优秀同事共事，在解决高复杂课题的过程中共同成长。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018763000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4604098647",
-        "name": "小象超市-用户运营专家（投放方向）",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "运营类",
-        "jobFamilyGroup": "用户运营",
-        "cityList": [
-          {
-            "code": null,
-            "name": "北京市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "食杂零售-小象事业部",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "1、投放策略与用户增长：负责小象超市App在抖音、快手、广告等主流媒体平台的效果广告投放策略制定与执行，对年度获客规模、获客成本（CAC）及投放ROI负责；\n2、数据驱动优化：建立广告投放的完整数据监控与分析体系，实时监控各渠道投放表现，通过数据分析发现优化机会，产出投放复盘报告与策略迭代方案；\n3、渠道管理与算法应用：深入理解各广告平台的流量拍卖机制与算法逻辑，结合业务场景制定差异化投放策略，运用智能出价、程序化投放等工具提升投放效率；\n4、AI赋能投放全流程：运用AI工具辅助广告策略优化，包括AI辅助素材生成与审核、智能人群定向策略、自动化投放调优、投放效果归因分析等，推动AI在投放工作流中的落地应用；\n5、创意与素材协同：基于投放数据洞察，提出广告创意优化方向，协同设计团队打磨高转化素材，持续提升点击率、转化率和ROI；\n6、新渠道探索与测试：持续关注新兴媒体渠道和投放玩法（如AI广告、本地推、搜索意图广告等），评估并测试新渠道的投放效果，沉淀可复用的投放方法论；\n7、跨部门协作与项目推动：与产品、数据、市场等团队紧密协作，推动投放策略与产品功能联动优化，以项目制方式推进重点投放项目落地。",
-        "jobRequirement": "1、本科及以上学历，市场营销、广告学、统计学、经济学、计算机等相关专业优先；\n2、5年以上互联网效果广告投放经验，有电商/即时零售/本地生活行业经验优先；\n3、熟悉抖音、快手、广告等平台投放逻辑与工具，具备信息流广告和搜索广告实操经验；\n4、数据驱动意识强，具备较强的数据分析与建模能力，能通过数据发现问题、制定策略、验证效果。熟练使用SQL、Python或类似数据工具者优先；\n5、对AI在广告领域的应用有认知或实践经验，包括但不限于AI辅助创意生成、智能投放策略、自动化数据报告等，能主动探索AI工具在工作中的落地场景；\n6、逻辑清晰，结构化思维能力强，能够独立完成复杂业务问题的拆解与策略设计；\n7、具备优秀的沟通协调能力和跨部门项目推动能力，自驱力强，能在快速变化的业务环境中独立推进工作；\n8、对广告行业趋势敏感，关注AI技术对广告投放的影响，有持续学习和探索的习惯。",
-        "precedence": null,
-        "highLight": "1、加入快速发展的新零售业务，参与千万级用户规模的产品运营；\n2、获得丰富的业务实战与成长机会；\n3、扁平化管理，拥有充分的自主权与创新空间； \n4、AI+投放前沿：美团正在推进AI技术在广告投放领域的深度应用，加入后有机会参与AI辅助投放策略、智能素材生成等前沿项目，成为AI时代广告运营的先驱者。",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787018761000,
+        "refreshTime": 1787105136000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -4730,7 +3198,7 @@
         "highLight": "1. 加入快速发展的餐饮品牌，拥有广阔的职业发展空间。  \n2. 直接参与门店战略制定，发挥个人影响力推动业务增长。  \n3. 提供完善的培训体系与晋升通道，助力个人能力提升。  \n4. 团队氛围积极，注重员工成长与工作生活平衡。  \n5. 工作地点位于北京市核心区域，交通便利，配套完善。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018758000,
+        "refreshTime": 1787105133000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -4779,7 +3247,7 @@
         "highLight": "1. 参与公司核心业务运营，发挥关键战略作用。  \n2. 提供广阔的职业发展平台与晋升空间。  \n3. 团队氛围积极，注重员工成长与能力提升。  \n4. 具备竞争力的薪酬福利与完善的培训体系。  \n5. 工作地点位于北京核心区域，交通便利。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018757000,
+        "refreshTime": 1787105131000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -4828,7 +3296,7 @@
         "highLight": "业务快速扩展期，跟随业务见证操盘工作的孵化和壮大；\n\n平台影响大，未来覆盖全国城市，操盘工作直接影响数量众多合作商的行为模式；\n\n体系建设空间充分：渠道商体系仍处于快速建设阶段，有大量机会主导从零设计标准体系；\n\nAI-Native 工作氛围：美团 AI at Work 全面推进，CatPaw AI编程助手、NoCode零代码平台已渗透日常工作，支持你快速构建各类工具。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018755000,
+        "refreshTime": 1787105129000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -4877,7 +3345,7 @@
         "highLight": "1. 有机会参与、推动重大项目的用户运营工作，为公司的业务发展和市场份额提升做出重要贡献；\n2. 新业务，频繁参与业务模式讨论，快速培养商业思维；\n3. 与跨部门管理层和团队密切合作，个人成长及影响力空间大；\n我们是一个纯粹、可依赖的团队，加入我们，你将成为便利店行业增长的重要成员！",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018748000,
+        "refreshTime": 1787105123000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -4926,7 +3394,7 @@
         "highLight": "业务增速快，餐饮行业*零售交叉经验，具备挑战",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018745000,
+        "refreshTime": 1787105120000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -4975,56 +3443,7 @@
         "highLight": "1. 加入快速发展的国际化团队，拥有广阔的职业发展空间。  \n2. 直接参与高价值客户项目，积累丰富的行业资源与实战经验。  \n3. 提供具有市场竞争力的薪酬激励与完善的福利体系。  \n4. 工作地点位于香港核心商务区，办公环境优越，交通便利。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018743000,
-        "tag": null,
-        "expiredTime": null,
-        "socialRecommendJob": null
-      },
-      {
-        "jobUnionId": "4589176281",
-        "name": "公共事务-政策研究与拓展",
-        "projectId": null,
-        "projectName": null,
-        "jobType": "3",
-        "jobSpecialCode": "5",
-        "jobSource": "1",
-        "jobStatus": "000",
-        "jobFamily": "职能类",
-        "jobFamilyGroup": "公司事务",
-        "cityList": [
-          {
-            "code": null,
-            "name": "北京市",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "workYear": null,
-        "department": [
-          {
-            "code": null,
-            "name": "软硬件服务-骑行事业部",
-            "children": null,
-            "sort": null,
-            "subCode": null,
-            "mapping": null,
-            "outerCode": null,
-            "bgNode": false
-          }
-        ],
-        "desc": "",
-        "departmentIntro": null,
-        "jobDuty": "1. 负责跟踪分析国家及地方政策法规动态，识别对公司业务发展的影响并提出应对建议。  \n2. 组织开展政策研究项目，撰写高质量的政策分析报告，支持公司战略决策。  \n3. 拓展并维护与政府相关部门、行业协会及研究机构的沟通合作渠道。  \n4. 协调内外部资源，推动政策倡导项目落地，提升公司在公共事务领域的影响力。",
-        "jobRequirement": "1. 大学本科及以上学历，公共政策、政治学、经济学、法学等相关专业优先。  \n2. 具备5年以上公共事务、政策研究或战略规划相关工作经验。  \n3. 熟悉国家宏观政策及发展环境要求，具备较强的政策敏感性和分析能力。  \n4. 优秀的沟通协调能力与跨部门协作能力，具备独立承担项目经验。",
-        "precedence": null,
-        "highLight": "1. 深度参与公司战略制定，发挥政策研究对业务的前瞻性支持作用。  \n2. 与高层管理者及外部权威机构直接对接，拓展职业视野与人脉资源。  \n3. 工作地点位于北京核心区域，享有具有竞争力的薪酬与完善的福利体系。",
-        "otherInfo": null,
-        "firstPostTime": null,
-        "refreshTime": 1787018739000,
+        "refreshTime": 1787105118000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -5073,7 +3492,7 @@
         "highLight": "即时零售行业前景广阔，零售已成为美团战略核心。酒品类为美团闪购重点发展品类之一，有机会参与酒水行业新型供给发展及迭代升级，对个人行业视野和能力提升有重大积极意义。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018737000,
+        "refreshTime": 1787105114000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -5142,7 +3561,7 @@
         "highLight": "无人车规模化落地的高价值核心场景，行业处于高速增长期，可积累医药+无人配送稀缺复合经验。\n带薪年假、定期体检、五险一金，发展空间大、个人能力提升快。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018733000,
+        "refreshTime": 1787105109000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -5201,7 +3620,7 @@
         "highLight": "1、核心事业部，覆盖到家模式与到店模式，多元商业模式视角。\n2、伴随业务第二和第三曲线的扩张，成长空间大，成长机会多。\n3、所处行业潜力好，业务经营佳。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018728000,
+        "refreshTime": 1787105104000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -5290,7 +3709,7 @@
         "highLight": "有沙特及中东国家工作经验者优先；\n\n熟练掌握英语、阿拉伯语、汉语者优先。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018725000,
+        "refreshTime": 1787105101000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -5349,7 +3768,56 @@
         "highLight": "1、我们是美团AI native builder 招聘团队，和我们一起在AI大时代下，探索全新的AI人才build方式，为美团引入最优秀的AI人才，一起将科技融入烟火，共建AI美好生活。\n2、能跟最优秀的AI团队共事前行，这里具备AI原生土壤，AI工具丰富，Token无限，用最前沿的AI方式探索招聘能力上限。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018723000,
+        "refreshTime": 1787105099000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4571103705",
+        "name": "小象超市-南宁BDM",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "销售、客服与支持类",
+        "jobFamilyGroup": "销售",
+        "cityList": [
+          {
+            "code": null,
+            "name": "南宁市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "食杂零售-小象事业部",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "1、快速搭建BD团队：负责招聘、培养和管理销售团队，建立高绩效团队，并制定并执行相关策略、资源分配等，以实现团队的快速成长；\n2、执行公司的销售策略及政策：负责执行公司的销售策略和政策，通过日常闭环管理跟踪业务进展，带领团队达成业绩目标；\n3、与内外部部门协作：与横向协同部门紧密配合，及时解决销售工作中的各类问题，并持续改进和优化销售流程。",
+        "jobRequirement": "1、学历要求：大专及以上学历；\n2、销售管理经验：至少有3年以上销售管理经验，有C端销售管理经验者优先考虑；\n3、学习能力和执行力：具备强烈的学习能力，能承受压力，精力充沛，具备在压力下出色完成任务的能力；\n4、良好的沟通协调能力：具备出色的沟通与协调能力，能够与团队成员和其他部门有效合作，达成共同目标。",
+        "precedence": null,
+        "highLight": "1、美团销售管理成熟方法论学习与能力提升；\n2、美团小象新业务，快速发展阶段，晋升空间大。",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787105097000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -5398,7 +3866,7 @@
         "highLight": "1. 加入快速发展的企业平台，参与重要公共事务项目。  \n2. 与政府机构高频互动，积累优质人脉资源。  \n3. 提供完善的培训体系和清晰的职业发展路径。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018720000,
+        "refreshTime": 1787105096000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -5447,7 +3915,7 @@
         "highLight": "业务成长快，岗位复杂度高，负责核心业务渠道运营，操盘及成长空间大。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018714000,
+        "refreshTime": 1787105091000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -5496,7 +3964,1599 @@
         "highLight": "1.参与品牌官旗闪电仓的运营管理，能够接触到即时零售行业中的前沿技术和发展趋势，能快速积累全链路视角。\n2.有机会与商家及供给运营团队紧密合作，拓展人际关系和行业资源。\n3.发展和上升空间广阔，是一个能够快速成长和提升的职业发展平台。",
         "otherInfo": null,
         "firstPostTime": null,
-        "refreshTime": 1787018712000,
+        "refreshTime": 1787105089000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4559356022",
+        "name": "闪购-歪马-库存管理专家",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "零售类",
+        "jobFamilyGroup": "供应链",
+        "cityList": [
+          {
+            "code": null,
+            "name": "北京市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "核心本地商业-闪购事业部",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "1.围绕核心指标，制定库存相关业务策略，优化客户体验和库存成本； 2.搭建库存指标体系，围绕结果指标和过程指标，形成闭环运营管理； 3.承接中心仓订货、前置仓调拨日常运营工作，管理供应商订单满足率和晚点到货率指标，优化履约行为； 4.建立并完善内部作业流程、跨部门协同流程，形成标准化； 5.订货系统产品功能的需求输出，推动上线和后续迭代，完成提效。",
+        "jobRequirement": "1.供应链库存计划经验3年以上； 2.具备运营管理思维，有闭环管理意识； 3.具备项目推动经验，能基于项目目标制定方合理方案，推动项目落地且做好风险管理； 4.具备良好的数据分析能力，能从客户体验和成本优化方向输出对应策略； 5.能熟练使用办公软件工具，会SQL技能者优先；",
+        "precedence": null,
+        "highLight": "1.有良好的成长空间及晋升机会； 2.有良好的培训氛围和培训拓展机会。",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787105086000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4555830261",
+        "name": "小象超市-大客户经理",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "销售、客服与支持类",
+        "jobFamilyGroup": "销售",
+        "cityList": [
+          {
+            "code": null,
+            "name": "北京市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          },
+          {
+            "code": null,
+            "name": "深圳市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          },
+          {
+            "code": null,
+            "name": "广州市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          },
+          {
+            "code": null,
+            "name": "上海市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "食杂零售-小象事业部",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "1、负责开拓小象超市toB、toG大客户市场，制定并执行销售计划，达成销售目标；\n2、负责与大客户建立并维护良好的合作关系，了解客户需求并提供专业的卡券和团购解决方案；\n3、具备优秀的项目投标能力，可以跟进项目进展，协调内外部资源，确保项目按时交付，并提供售后服务支持；\n4、分析市场动态，制定相应的市场策略和销售方案，提高市场占有率和品牌影响力；\n5、参与制定部门的销售目标和战略规划。",
+        "jobRequirement": "1、具有5年以上toB大客户开发和销售经验，熟悉卡券市场或工会福利市场；\n2、具备较强的市场洞察力和商业谈判能力，能够快速洞察客户需求并提供解决方案；\n3、具备良好的沟通能力和团队合作精神，能够与内外部团队协作，共同完成销售目标；\n4、具备较强的自我驱动力，能够适应快节奏的工作环境并保持积极的工作态度。",
+        "precedence": null,
+        "highLight": "小象超市业务处于快速扩张期，上升发展空间大。",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787105080000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4549225245",
+        "name": "核心本地商业-境内酒店财务BP",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "职能类",
+        "jobFamilyGroup": "财务",
+        "cityList": [
+          {
+            "code": null,
+            "name": "北京市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "财务平台",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "1、支持境内酒店的财务BP工作，包含财务流程优化、预算及预测管理、多维度差异分析、风险识别及管理方案落地；\n2、与业务部门建立良好合作关系，对业务策略有独立的理解和判断，输出有价值的关键发现和策略建议；\n3、深入了解行业动态，不断更新迭代认知，输出行业解读；\n4、拥抱AI，主动探索并推动AI在财务BP场景中的落地应用，并持续识别可通过AI实现提效的工作环节，并形成可复用的内部实践方案，推动团队整体智能化转型。",
+        "jobRequirement": "1，教育经历：大学本科及以上毕业，财务、经济学、统计类专业优先。\n2，工作经历：5年以上工作经验，有财务分析、财务BP、审计咨询等背景，有互联网从业经验优先。\n3，具备良好的业务理解力，良好的数据分析能力及风险把控意识，具备较强的文字综合表达能力。\n4，头脑清晰，心态开放，有良好的逻辑分析和主动思考能力，良好的跨团队沟通能力。\n5，快速学习和适应能力，富有进取创新意识和团队合作意识。",
+        "precedence": null,
+        "highLight": "1. 深入参与业务决策、与业务团队紧密协作；\n2. 团队氛围开放，鼓励创新与专业成长。",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787105078000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4530075449",
+        "name": "Keemart- 营销产品经理",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "产品类",
+        "jobFamilyGroup": "产品",
+        "cityList": [
+          {
+            "code": null,
+            "name": "北京市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "食杂零售-Keemart",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "1、负责营销产品能力建设，保证平台、商家营销投入动作效果最大化；\n2、深入理解业务团队工作流程，为营销工具的易用性、效果负责；\n3、深入理解海外用户行为习惯，为用户侧营销透传的易懂、易用负责；\n4、通过行业调研和数据分析等手段，可以为业务主动赋能；",
+        "jobRequirement": "1、3年以上互联网公司营销产品经验，对工具效率和用户交互有深入理解；\n2、具备数据分析能力，能够根据营销数据进行深入分析并提出合理的优化方案；\n3、具备优秀的跨组织、跨职能沟通协调、谈判推进能力，强目标导向，高度主人翁意识；\n4、能够坚持不懈的努力解决问题，执着于追求更优；\n5、加分项：\n-有海外营销产品工作经验优先；\n-对AI/大模型技术有深入理解和浓厚兴趣，能够推动AI技术与实际业务场景的深度融合；",
+        "precedence": null,
+        "highLight": "1、团队氛围好 ；\n2、业务发展前景大，个人成长空间高；",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787105069000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4527520235",
+        "name": "便利店闪电仓商家运营专家",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "运营类",
+        "jobFamilyGroup": "产品运营",
+        "cityList": [
+          {
+            "code": null,
+            "name": "北京市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "核心本地商业-闪购事业部",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "1. 负责便利店闪电仓商家的日常运营，制定并执行运营策略，提升商家供给质量和销售转化。  \n2. 分析商家数据表现，识别问题并提出优化方案，推动商家GMV、订单量及用户满意度等核心指标增长。  \n3. 搭建并优化商家运营流程，协同产品、技术团队推动运营工具及系统功能迭代。  \n4. 定期组织商家培训与赋能活动，提升商家运营能力与平台使用效率。",
+        "jobRequirement": "1. 大学本科及以上学历，3年以上电商、零售或本地生活行业运营经验，有商家运营或供给运营背景优先。  \n2. 具备较强的数据分析能力，熟练使用数据分析工具，能通过数据驱动业务决策。  \n3. 具备良好的沟通协调能力，能够高效推动跨部门协作与商家沟通。  \n4. 对便利店、即时零售行业有深入理解，具备敏锐的市场洞察力和问题解决能力。",
+        "precedence": null,
+        "highLight": "1. 参与高速发展的即时零售业务，深入影响千万级用户消费体验。  \n2. 与行业头部商家深度合作，积累丰富的商家资源与运营实战经验。  \n3. 扁平化管理，拥有充分的自主决策空间与快速成长机会。  \n4. 工作地点位于北京核心区域，团队氛围开放，注重创新与结果导向。",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787105068000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4522044770",
+        "name": "Keeta技术-调度算法负责人",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "技术类",
+        "jobFamilyGroup": "算法",
+        "cityList": [
+          {
+            "code": null,
+            "name": "北京市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "核心本地商业-业务研发平台",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "1、负责 Keeta 履约算法调度方向，建设可多国适配的调度策略体系和核心算法能力，包括订单骑手匹配、拼单、压单、改派、追单、打分、求解和仿真评估。\n2、围绕体验、效率、成本、骑手履约体验等目标，设计调度多目标优化方案，并推动与 ETA、供需、骑手定价补贴、LBS、产品运营等方向的联动。\n3、作为调度方向负责人参与全球多地区履约策略讨论，能从业务目标出发拆解算法目标、定义关键指标、制定短中长期技术规划。\n4、管理和培养调度方向团队，建立方案评审、实验复盘、线上风险治理和跨团队协作机制，推动团队从执行项目升级为独立输出判断。",
+        "jobRequirement": "1、具备复杂系统 owner 心智，能主动定义问题、拆解目标、推动资源协同，并对方向核心指标负责。\n2、具备实时决策、匹配优化、运筹优化、策略系统、网约车派单、同城物流、广告排序或 marketplace matching 等相关经验之一；有外卖配送调度经验优先。\n3、具备扎实的数据分析和实验设计能力，能识别指标波动的真实原因，判断收益、风险和长期建设价值。\n4、在机器学习、运筹优化、因果推断、仿真评估、系统架构等方向至少有一个深度能力，并能理解其他方向的基本边界。\n5、具备良好的跨团队沟通能力，能主导多国并行策略优化。",
+        "precedence": null,
+        "highLight": "参与建设并见证国际化业务的告诉发展，直接影响业务走向，技术驱动业务进步的成就感",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787105065000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4517231858",
+        "name": "安全事务经理",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "职能类",
+        "jobFamilyGroup": "公司事务",
+        "cityList": [
+          {
+            "code": null,
+            "name": "北京市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          },
+          {
+            "code": null,
+            "name": "石家庄市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          },
+          {
+            "code": null,
+            "name": "武汉市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          },
+          {
+            "code": null,
+            "name": "广州市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          },
+          {
+            "code": null,
+            "name": "深圳市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          },
+          {
+            "code": null,
+            "name": "成都市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          },
+          {
+            "code": null,
+            "name": "西安市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "软硬件服务-无人车业务部",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "1.建立并维护与公安交管等安全相关政府部门的良好沟通关系，协助各运营城市的自动驾驶道路测试通知书、示范应用许可等安全相关审批的申报与维护工作；\n\n2.协同内部技术、运营和法务等团队妥善处置危机事件，配合政府安全检查、约谈、自查整改等工作，善于利用AI工具整理并形成书面报告，保障公司在政府单位互动中的专业形象；\n\n3.持续跟踪国家及地方自动驾驶安全相关政策法规动态，包括但不限于：智能网联汽车准入试点、道路测试管理规范（GA/T 2388-2026）、自动驾驶系统安全强制性国标、SOTIF/功能安全标准等，利用AI工具做系统性分析解读，并结合业务实际情况形成政策研究报告并提出业务应对建议；\n\n4.积极参与中国汽车工程学会、中国智能交通协会、自动驾驶联盟等行业组织的安全专委会活动，拓展行业安全生态合作；",
+        "jobRequirement": "1.本科及以上学历，5年以上工作经验。\n\n2.具备开城经验、有智能网联/新能源汽车领域路权成功案例者优先；在目标区域具备成熟警企合作经验优先。\n\n3.善于沟通和协同合作伙伴推动业务落地，有较强的执行能力，能够适配业务节奏，接受高频次异地出差。\n\n4.有主动使用 AI 工具提升政策研究、文案撰写、信息整合效率的习惯；能识别日常工作中可 AI 化的重复性事务并付诸实践；对 AI 辅助政务工作持开放态度。",
+        "precedence": null,
+        "highLight": "无人配送是行业最快落地的场景，是美团战略部署，加入美团无人配送将有机会引领整个行业的政策导向、推动整个行业的发展。\n\nAI 深度赋能岗位：政策文本分析、申报材料生成、知识库管理\n\n带薪年假、定期体检、五险一金、发展空间大、个人能力提升快。",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787105059000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4514435793",
+        "name": "美团骑行-政企大客户专家",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "销售、客服与支持类",
+        "jobFamilyGroup": "销售",
+        "cityList": [
+          {
+            "code": null,
+            "name": "武汉市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "软硬件服务-骑行事业部",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "1. 负责美团骑行在湖北省政企大客户的业务拓展与维护，挖掘并转化高潜力客户。  \n2. 深入了解客户需求，制定定制化解决方案，推动骑行产品在政府、园区、企业等场景的落地应用。  \n3. 协调内部资源，联动产品、运营、市场等团队，确保项目高效推进与交付。  \n4. 定期分析客户数据与市场动态，输出行业洞察报告，优化客户策略与业务模式。",
+        "jobRequirement": "1. 大学本科及以上学历，具备3年以上大客户销售或政企合作相关经验。  \n2. 熟悉政府及企业采购流程，具备良好的商务谈判与客户关系管理能力。  \n3. 具备较强的逻辑思维与数据分析能力，能够独立推动项目闭环。  \n4. 有出行、本地生活或B端服务行业背景者优先。",
+        "precedence": null,
+        "highLight": "1. 参与城市绿色出行生态建设，推动可持续交通发展。  \n2. 与政府机构及大型企业深度合作，拓展职业资源网络。  \n3. 在快速发展的业务体系中承担关键角色，具备广阔成长空间。",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787105047000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4508530425",
+        "name": "体验巡检运营（神秘访客）",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "运营类",
+        "jobFamilyGroup": "用户运营",
+        "cityList": [
+          {
+            "code": null,
+            "name": "北京市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "食杂零售-小象事业部",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "1、与门店运营团队共同制定神秘访客的巡检、考核标准，定期完成门店的巡检任务；\n2、从用户视角出发，主动发现并记录影响用户体验的环节与问题，形成问题清单，并结合业务场景与行业对标输出有；\n3、效改善建议，协助提升门店服务标准化水平，与门店运营共背巡店结果改善的目标；\n4、管理好线下巡店的外包团队，包含：绩效方案设计、明确考核方式，最终带领外包保质保量的完成巡店任务。",
+        "jobRequirement": "1、本科及以上学历，3年以上门店运营或用户体验相关工作经验；\n2、具备较强的现场观察与问题发现能力，细心严谨，执行力强；\n3、具备良好的沟通能力和横向拉通能力，能有效协调资源，推动跨部门协作事项成功落地；\n4、结果导向、自驱力强，能深入一线、对用户体验敏感",
+        "precedence": null,
+        "highLight": "公司核心业务且高速发展中，团队氛围好，能深入接触零售业。",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787105046000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4495017440",
+        "name": "AIOT硬件产品专家",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "产品类",
+        "jobFamilyGroup": "硬件产品",
+        "cityList": [
+          {
+            "code": null,
+            "name": "北京市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "软硬件服务-硬件管理部",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "1. 主导餐饮 SaaS 硬件产品全生命周期管理。负责收银机、自助点餐设备、IPC、AI算力中枢、餐饮机器人等终端的产品规划、需求定义及落地，推动创新产品按期交付及规模化增长，达成商业目标。\n2. 深度挖掘餐饮场景痛点，打造数智化解决方案。深入洞察餐饮业务场景与客户需求，精准识别硬件侧核心痛点，善于利用AI打造具有市场竞争力的软硬一体解决方案，有效量化场景价值。\n3. 硬件成本管控与持续优化。主导硬件产品成本管控，通过模块化设计、供应商深度协同等手段优化 BOM 成本结构，持续提升产品盈利能力。\n4. 跨部门协同推动产品落地。统筹协调研发、供应链、测试质量等多方团队，确保产品质量达标、项目按期交付，构建端到端产品交付闭环。\n5. 行业洞察与产品持续迭代。持续跟踪行业动态，输出分析报告，为迭代方向与技术选型提供有力的决策支撑。",
+        "jobRequirement": "1. 本科及以上学历 硬件工程、电子工程、计算机科学与技术等相关专业优先。\n2. 5年以上硬件产品经验 ，具备完整产品从0到1量产上线的成功经历。\n3. 熟悉硬件全流程管理 有AIoT/智能终端/商用屏设备相关硬件知识储备。\n4. 优秀的数据分析与文档能力 能独立撰写高质量PRD、产品规划等文档。\n5. 餐饮行业硬件背景优先，有收银/POS硬件、门店智能化、智慧零售或餐饮数字化解决方案落地经验者加分。",
+        "precedence": null,
+        "highLight": "主导餐饮AI硬件产品线全生命周期，深度参与行业数智AI变革。背靠美团生态资源，聚焦收银机、AI IPC、边缘算力等前沿方向，技术与商业双轮驱动。适合有硬件经验、希望在AI落地方向快速成长的产品人。",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787105044000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4490402191",
+        "name": "无人车业务部-公共事务发展经理-西南",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "职能类",
+        "jobFamilyGroup": "公司事务",
+        "cityList": [
+          {
+            "code": null,
+            "name": "成都市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          },
+          {
+            "code": null,
+            "name": "北京市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          },
+          {
+            "code": null,
+            "name": "上海市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          },
+          {
+            "code": null,
+            "name": "深圳市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "软硬件服务-无人车业务部",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "1、负责目标城市政府关系从0到1搭建，协调地方政府及交通部门，推动自动驾驶运营权、路权及商业化运营资质的获取；借助 AI 工具快速梳理西南各城市政策法规差异，生成定制化政策沟通材料，提升开城节奏；\n2、协调跨部门资源，完成数据上报、平台对接等合规要求；探索 AI 辅助合规文档整理和报送流程标准化，减少重复性行政事务投入；\n3、联动科研院所、车企等合作伙伴，推动常态化运营项目落地；利用 AI 工具进行合作伙伴图谱梳理和优先级分析，提高资源整合效率；\n4、处理属地舆情与问题，平衡政府数据安全要求与企业技术诉求；利用 AI 辅助舆情监测与快速响应材料撰写，提升危机处置速度与质量。",
+        "jobRequirement": "1、本科及以上学历，5年以上工作经验。\n2、具备开城经验、有智能网联/新能源汽车领域路权成功案例者优先；在目标区域（西南区）具备成熟政企合作经验优先。\n3、善于沟通和协同合作伙伴推动业务落地，有较强的销售能力，掌握自动驾驶技术基础（如传感器配置、算法合规要求），实现技术与政策语言转化。\n4、有主动使用 AI 工具提升政策研究、文案撰写、信息整合效率的习惯；能识别日常工作中可 AI 化的重复性事务并付诸实践；对 AI 辅助政务工作持开放态度。",
+        "precedence": null,
+        "highLight": "无人配送是行业最快落地的场景，是美团战略部署，加入美团无人配送将有机会引领整个行业的政策导向、推动整个行业的发展。\nAI 深度赋能岗位：政策文本分析、申报材料生成、知识库管理\n带薪年假、定期体检、五险一金、发展空间大、个人能力提升快。",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787105038000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4481300138",
+        "name": "无人车业务部-公共事务发展经理—华北",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "职能类",
+        "jobFamilyGroup": "公司事务",
+        "cityList": [
+          {
+            "code": null,
+            "name": "北京市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          },
+          {
+            "code": null,
+            "name": "上海市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          },
+          {
+            "code": null,
+            "name": "深圳市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "软硬件服务-无人车业务部",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "1、负责目标城市政府关系从0到1搭建，协调地方政府及交通部门，推动自动驾驶运营权、路权及商业化运营资质的获取；借助 AI 工具快速梳理各城市政策法规差异，生成定制化的政策沟通材料，提升开城效率；\n2、协调跨部门资源，完成数据上报、平台对接等合规要求；探索 AI 辅助合规文档整理和报送流程自动化，减少重复性行政事务投入；\n3、联动科研院所、车企等合作伙伴，推动常态化运营项目落地；利用 AI 工具进行合作伙伴图谱梳理和优先级分析，提高合作推进效率；\n4、处理属地舆情与问题，平衡政府数据安全要求与企业技术诉求；利用 AI 辅助舆情监测与快速响应材料撰写，提升危机处置速度与质量。",
+        "jobRequirement": "1、本科及以上学历，5年以上工作经验。\n2、具备开城经验、有智能网联/新能源汽车领域路权成功案例者优先；在目标区域具备成熟政企合作经验优先。\n3、善于沟通和协同合作伙伴推动业务落地，有较强的销售能力，掌握自动驾驶技术基础（如传感器配置、算法合规要求），实现技术与政策语言转化。\n4、有主动使用 AI 工具提升政策研究、文案撰写、信息整合效率的习惯；能识别日常工作中可 AI 化的重复性事务并付诸实践；对 AI 辅助政务工作持开放态度。",
+        "precedence": null,
+        "highLight": "无人配送是行业最快落地的场景，是美团战略部署，加入美团无人配送将有机会引领整个行业的政策导向、推动整个行业的发展。\nAI 深度赋能岗位：政策文本分析、申报材料生成、知识库管理\n带薪年假、定期体检、五险一金、发展空间大、个人能力提升快。",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787105032000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4476108218",
+        "name": "LongCat - 大模型数据工程师（AI Coding方向）-欢迎工程同学转型",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "运营类",
+        "jobFamilyGroup": "产品运营",
+        "cityList": [
+          {
+            "code": null,
+            "name": "北京市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          },
+          {
+            "code": null,
+            "name": "上海市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          },
+          {
+            "code": null,
+            "name": "成都市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "核心本地商业-基础研发平台",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "1.针对大模型Coding场景，拆解代码生成、代码补全等核心能力，建立科学的代码标注和评测体系。\n2. 主导代码标注资源管理与数据构建，确保数据质量和一致性，支持coding智能体训练、评测。\n3. 设计自动化数据合成及清洗方案，实现规模化高质量数据生产。\n4. 监测模型效果，输出系统化分析报告，持续优化数据方案。",
+        "jobRequirement": "1.本科及以上学历，计算机、软件工程、人工智能或相关专业背景。\n2.具备扎实的编程基础，熟练掌握Python，并至少熟悉Java、C++、JavaScript等主流语言中的一种\n3.1年以上大模型数据运营经验，有代码数据构建、前后端开发经验者优先。\n4. 拥抱AI发展，实时追踪行业动态，具备良好的沟通能力和团队协作精神。\n5. 强调细节并注重到端效果，对代码数据质量有较高标准，能够适应快节奏工作。",
+        "precedence": null,
+        "highLight": "紧跟业界前沿的AI发展和应用，深度参与代码大模型真实场景的应用落地。",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787105022000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4470208578",
+        "name": "用户推广—分区城市经理",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "销售、客服与支持类",
+        "jobFamilyGroup": "销售",
+        "cityList": [
+          {
+            "code": null,
+            "name": "深圳市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          },
+          {
+            "code": null,
+            "name": "广州市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          },
+          {
+            "code": null,
+            "name": "杭州市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "食杂零售-小象事业部",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "1、根据团队销售任务制定本部门的销售策略及计划，贯彻执行公司的销售策略及流程；  \n2、制定城市策略，具备计划能力，通过数据分析敏锐发现市场变化，并制定有效的应对策略；\n3、与公司各部门高效沟通，处理例外情况，合理分配和协调资源；\n4、建立人员培养和员工辅导机制，储备人才，推动团队梯队化建设；\n5、高度认同公司文化和价值观，以身作则传递企业文化。",
+        "jobRequirement": "1、3年以上互联网公司销售团队管理经验优先；  \n2、个性开朗，学习能力强，适应互联网行业快速发展，精力充沛，具备出色执行力； \n3、热爱销售，积极乐观，有强烈成功欲望和企图心；  \n4、具备优秀的人际沟通和逻辑思维能力，思维敏捷，擅长打造高效执行团队；  \n5、为人正直，以公司利益为重，掌握基本AI工具以提升工作效率。",
+        "precedence": null,
+        "highLight": "1、拥有城市管理自主权，可自主制定策略和达成路径；\n2、发展空间广阔，可晋升至更大团队或城市，也可横向调至不同业务部门。",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787105019000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4469990714",
+        "name": "供应链合规监控与宣导专员",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "零售类",
+        "jobFamilyGroup": "门店",
+        "cityList": [
+          {
+            "code": null,
+            "name": "北京市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "核心本地商业-酒店旅行",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "1.监控预警与存量风险管理：搭建和运营供应商行为监控预警模型，跟踪模型准确率与覆盖率，推动模型迭代；对存量供应商开展周期性多维风险筛查，\n\n2.多维绩效数据整合：整合供应商履约、质量、行为等多维绩效数据，为励优、淘汰决策提供数据支撑；\n\n3.违规发现与全流程闭环：负责日常违规信息发掘与跟踪，跟进相关部门对违规问题进行全流程闭环管理，闭环率100%为核心硬指标；\n\n4.供应商引入风险审查：对拟新引入供应商开展资质、关联关系、历史违规等合规风险审查，确保无风险达标率100%。\n\n5.判责准确率复核与规则提炼：对违规场景的判责结论进行独立复核，持续提升定性准确率；从实际问题中提炼规律，推动新增合规规则覆盖场景，年度新增覆盖场景数量作为核心考核指标之一。\n\n6.合规培训与宣导：协同宣导组面向供应商及内部人员的合规培训宣导计划，确保覆盖率达标，将合规规则转化为业务人员易理解的语言。",
+        "jobRequirement": "1.本科及以上学历，法律、审计、风险管理、工商管理等相关专业优先；\n2.具备较强的数据分析能力，能独立使用SQL等工具进行数据整合与分析；\n3.3年以上合规运营、内控审计、风控或采购管理相关经验，有互联网平台或酒店管理公司行业背景优先；\n4.细致有韧劲，对闭环管理有强烈执行意愿；有举报线索处理或跨部门协同经验者优先；\n5.具备良好的培训宣导表达能力，能将合规规则转化为业务人员易理解的语言；\n6.具备AI工具应用意识与实践能力，能借助大模型辅助违规场景分析、监控规则提炼及培训内容生成；有使用AI工具提升运营或宣导效率实际经验者优先。",
+        "precedence": null,
+        "highLight": "深度参与酒店供应链合规\"三不\"治理体系建设，主导制度流程系统化落地，覆盖供应商引入到履约全链路，核心岗位。",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787105017000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4469665768",
+        "name": "Litigation Legal Counsel, Saudi Arabia",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "职能类",
+        "jobFamilyGroup": "公司事务",
+        "cityList": [
+          {
+            "code": null,
+            "name": "利雅得",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "公司事务平台",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "Job Description:\n\nWe are seeking a qualified and experienced Litigation Counsel to join our legal team in Saudi Arabia. This role will primarily support various business lines on a wide range of contentious dispute matters, including civil, commercial, administrative litigation, labor arbitration & litigation, and other ADR proceedings.\n\nThe ideal candidate shall be capable of handling dispute resolution cases independently, and play a key role in designing and managing litigation strategy, providing practical legal advice to management and headquarters, and coordinating with multiple internal stakeholders as well as external counsel.\n\nKey Responsibilities:\n\n1.Manage and oversee various litigation matters, including commercial disputes, labor cases, and other contentious proceedings across Saudi Arabia\n\n2.Develop litigation strategies\nReview and analyze claims, evidence, and legal documents to support case preparation and decision-making\n\n3.Represent the company in interactions with courts, arbitration centers, and relevant authorities where applicable\n\n4.Maintain an adequate and high-quality resource pool of external law firms, and work closely with external counsel to ensure effective case handling\n\n5.Provide proactive legal advice to business teams on dispute risks and mitigation strategies\n\n6.Coordinate internally with cross-functional teams on dispute-related matters\n\n7.Monitor legal developments and provide updates on litigation trends and regulatory changes",
+        "jobRequirement": "Qualifications:\n\nQualified lawyer in Saudi Arabia\n\n1.Minimum 7 years of relevant experience in litigation or relevant areas\n\n2.Native Arabic speaker, with fluent English proficiency (both written and spoken) as a working language\n\n3.Solid experience in handling all types of legal disputes\n\n4.Strong understanding of Saudi legal and judicial system\n\n5.Excellent analytical, communication, and stakeholder management skills\n\n6.Ability to manage multiple cases independently in an organized fashion\n\n7.Adaptability to a fast-paced environment\n\nPreferred Qualifications (Will Be a Plus but not a must):\n\n1.Diverse professional background, including experience in law firms, in-house legal teams, and/or judicial institutions (e.g., courts or prosecutorial bodies) in Saudi Arabia\n\n2.Overseas education experience in an English-speaking country\n\n3.Experience working with or advising multinational companies\n\n4.Familiarity with e-commerce, platform businesses, or fast-growing tech environments",
+        "precedence": null,
+        "highLight": "To work in a fast growing and dynamic business with an amicable transnational legal team.",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787105016000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4460431511",
+        "name": "品类运营专家",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "运营类",
+        "jobFamilyGroup": "产品运营",
+        "cityList": [
+          {
+            "code": null,
+            "name": "北京市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "核心本地商业-闪购事业部",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "1、品类策略：负责闪购超市KA业态下重点品类的策略制定，包括品类规划、货盘结构设计、选品策略及供应商管理，结合即时零售场景下的用户需求与LBS供给特征，制定差异化的品类打法；\n\n2、经营管理：基于品类角色定位，制定品类的定价策略、成本管控及补贴效率方案，建立有效的经营抓手，对品类经营损益负责；\n\n3、数据洞察：搭建并完善品类经营指标体系，对品类商品、商家、业态、渗透率、复购率等核心数据进行监控与量化分析，挖掘趋势变化与驱动因素，发现潜在的增长机会与经营缺陷，为业务决策提供数据支撑；\n\n4、流量与营销运营：结合站内运营场景与流量结构，输出品类的供需匹配策略、场域运营方案及营销打法（含神券、神价等工具的品类侧运用），为品效负责；\n\n5、品类成长：识别目标用户的消费趋势变化，整合供给优化、商品基建、AI工具等多种手段，推动品类下各细分类目的供给质量提升与规模增长；\n\n6、业务协同与复盘：负责重要经营议题的复盘分析，提炼结论输出业务策略，协同前线业务组、商家运营团队高效拿结果。",
+        "jobRequirement": "1、本科及以上学历，5年以上品类运营/商品运营相关经验，有超市、便利店、生鲜电商等业态经验者优先；\n\n2、具备较强的数据敏感性和逻辑思维能力，能熟练进行数据分析与经营诊断，有经营分析、商业分析经验者优先；\n\n3、对商品和用户有深度理解，能从数据中发现业务本质问题并提出解决方案；\n\n4、具备复杂业务协同能力，能独立负责大型项目推进，统筹多方高效达成目标；\n\n5、自驱力强，成就动机强烈，勇于接受挑战，能适应快节奏的工作状态；\n\n6、具备较强的AI学习意识，愿意主动探索AI工具在品类运营中的应用，提升工作效率。",
+        "precedence": null,
+        "highLight": "1、深入参与即时零售行业高速增长期的品类策略制定，全链路操盘；\n\n2、纵向可深耕品类构建完整运营能力，横向可跨品类在货盘、商家、定价、PB开发等模块拓展专业视野；\n\n3、团队鼓励AI工具应用与方法论创新，个人成长空间大。",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787105013000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4449163318",
+        "name": "闪购-便利店闪电仓-品类运营专家",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "运营类",
+        "jobFamilyGroup": "产品运营",
+        "cityList": [
+          {
+            "code": null,
+            "name": "北京市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "核心本地商业-闪购事业部",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "以平台视角负责核心品类运营管理，通过制定规则、搭建机制、运营商家与品牌资源，推动平台品类生态的健康发展，是连接商家、品牌商与用户之间的核心枢纽。",
+        "jobRequirement": "1、负责核心品类（饮料/零食/酒水/日化等）的平台运营策略制定，分析品类结构、商家供给、用户需求等数据，识别供需缺口，制定品类发展规划，推动品类交易增长与渗透率提升。\n2、搭建并优化商家分层运营体系，通过制定准入标准、商品质量规范、动销规则等机制，引导平台商家持续优化 SKU 结构、提升商品丰富度与服务质量。\n3、主导品牌合作，设计平台专属活动权益及联合营销方案，吸引品牌资源，提升品类品牌丰富度与用户心智。\n4、设计并落地品类激励与扶持政策，通过流量分配、活动资源、补贴机制等平台工具，驱动优质商家和商品的规模化增长\n5、结合大促节点规划平台级品类营销活动，联动商家、品牌商及内部市场、产品、BD 等团队协同执行，提升活动整体转化效率。\n6、持续追踪行业品类策略，输出市场洞察，为平台品类战略决策提供依据。",
+        "precedence": null,
+        "highLight": "即时零售是一种高确定性的生活方式，每年以超高速的在增长，未来五年即时零售行业市场规模将达1万亿，而闪电仓是即时零售行业的领头羊，当前已经超过一万个仓，未来三年将达到10w仓，现在已经衍生出5个以上年流水超10亿的品牌，高发展带来高机遇，期待一起共赢。",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787105011000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4438053812",
+        "name": "闪购-营销活动专家-3C行业方向",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "运营类",
+        "jobFamilyGroup": "产品运营",
+        "cityList": [
+          {
+            "code": null,
+            "name": "北京市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "核心本地商业-闪购事业部",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "1. 结合公司战略、行业热点及节日节点，制定科学的整合营销节奏，提升用户曝光和转化率。  \n2. 优化商家日常营销体系，包括工具简化、资源位运营、效果优化、数据监控与效果复盘。  \n3. 针对重点品类，主导品类营销活动，设计创新玩法，提升用户曝光和转化率。",
+        "jobRequirement": "岗位要求:\n1. 大学本科及以上学历，5年以上互联网营销运营经验  \n2. 熟悉本地生活或零售行业，具备较强的数据分析能力与策略思维。  \n3. 具备优秀的跨团队沟通与项目管理能力，能推动复杂项目落地。",
+        "precedence": null,
+        "highLight": "1. 参与核心业务增长，直接影响平台商家生态与用户消费体验。  \n2. 与行业头部3C品牌深度合作，积累丰富的商家资源与运营经验。  \n3. 团队氛围开放，成长空间大，有机会主导创新项目并推动业务突破。",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787105009000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4435059565",
+        "name": "快乐猴-深圳店长",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "零售类",
+        "jobFamilyGroup": "门店",
+        "cityList": [
+          {
+            "code": null,
+            "name": "深圳市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "食杂零售-快乐猴事业部",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "1.负责线下门店的日常运营管理，确保公司营运标准高效在门店落地，提升销售、毛利和客户满意度；\n2.负责团队的招聘、培训和绩效管理，确保团队的稳定和高效运作；\n3.管控店内损耗、提升门店人效，优化可控费用（如物料，水电煤等营运费用），达成主要考核KPI；\n4.对内各协同部门的日常高效交互，达成共识，高效执行总部和区域新项目落地；\n5.对外关系的建立维护，如相关政府职能部门（市场管理、消协等）、物业关系，打造协作融洽的合作伙伴。",
+        "jobRequirement": "1.大学专科及以上学历。\n2.至少3年以上线下门店营运管理领域工作经验。\n3.具有良好的团队管理能力、沟通能力和问题解决能力。\n4.具有较强的数据分析能力和业务推动能力，能够制定有效的运营策略和改进方案。\n5.具有责任心，能够独立思考和独立工作。\n6.掌握基本的AI工具，使用工具提升工作流程效率。",
+        "precedence": null,
+        "highLight": "1.提供丰富的线下门店管理经验和团队管理经验的机会。\n2.提供良好的职业发展空间和晋升机会，能够在公司内部快速成长。\n3.薪资福利优厚，公司提供完善的培训体系和职业发展计划，帮助员工实现个人职业目标。",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787105006000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4428189649",
+        "name": "Agent 开发工程师",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "技术类",
+        "jobFamilyGroup": "软件",
+        "cityList": [
+          {
+            "code": null,
+            "name": "北京市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "核心本地商业-基础研发平台",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "1. 负责 AI Agent 系统的架构设计与核心模块开发，包括任务规划、工具调用（Tool Use / MCP）、记忆管理、多 Agent 协同等能力建设\n2. 深度参与 LLM 集成与推理链路优化，研究 Prompt Engineering、Function Calling、RAG 等关键技术在生产环境的落地\n3. 设计并实现 Agent 框架的核心组件（Planner、Executor、Evaluator），保障系统的稳定性、可观测性和可扩展性\n4. 与业务团队密切合作，将 Agent 能力落地到具体场景，推动从 demo 到生产环境的全流程工程化\n5. 持续跟踪 AI Agent 领域前沿进展，将有价值的技术方案引入团队任职要求",
+        "jobRequirement": "1. 本科及以上学历，计算机相关专业，3年以上后端或 AI 工程开发经验\n2. 扎实的工程基础，熟悉 Python / Java / Go 至少一门，能写出高质量、可维护的代码\n3. 有 LLM 应用开发实际经验，熟悉 OpenAI / Anthropic / 主流开源模型的 API 使用，了解 Function Calling、Tool Use 机制\n4. 有 Agent 框架开发或使用经验（LangGraph、AutoGen、CrewAI、或自研框架），理解 ReAct / Plan-and-Execute 等 Agent 范式\n5. 熟悉 RAG 系统设计，包括向量检索、知识库构建、上下文管理等\n6. 有生产级 AI 系统落地经验，了解 Prompt 版本管理、Trace/Log 可观测性、评估体系建设等工程实践",
+        "precedence": null,
+        "highLight": "1. 参与前沿AI Agent技术研发，推动智能化应用落地。  \n2. 与高水平团队共同成长，提供广阔的技术发展空间。",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787105005000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4411483145",
+        "name": "小象综合分析财务BP",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "职能类",
+        "jobFamilyGroup": "财务",
+        "cityList": [
+          {
+            "code": null,
+            "name": "北京市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "财务平台",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "1. 深入理解业务模式，结合财务数据与业务指标，提供多维度的财务分析与决策支持。  \n2. 负责预算编制、执行监控、滚动预测及差异分析，推动业务目标达成。  \n3. 搭建并优化财务分析模型和长期预测模型，提升数据洞察效率与准确性。 探索 AI 工具在预测模型中的应用，提升预测准确率和响应速度。\n4. 定期输出经营分析报告，向管理层提供可落地的财务建议。能够借助 AI 辅助生成分析框架与报告初稿，提升产出效率。",
+        "jobRequirement": "1. 5年以上财务分析或财务BP相关工作经验，具备互联网或高增长行业背景优先。  \n2. 具备较强的逻辑思维、数据敏感度和业务理解能力。  \n3. 具备良好的沟通协调能力，能独立推动跨部门协作。\n4. 熟悉SQL、Power BI、AI工具等数据分析工具者优先。\n5. 具备 AI 工具学习意愿，能主动探索 AI 在财务场景中的落地应用。",
+        "precedence": null,
+        "highLight": "1. 深入参与核心业务决策，发挥财务价值引领作用。  \n2. 与高速发展的业务团队共同成长，发展空间广阔。  \n3. 扁平化管理，开放沟通氛围，鼓励创新与主动担当。  \n4. 身处 AI 应用探索前沿，有机会参与财务智能化转型实践。",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787104998000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4403512937",
+        "name": "航司商务经理",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "销售、客服与支持类",
+        "jobFamilyGroup": "销售",
+        "cityList": [
+          {
+            "code": null,
+            "name": "广州市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "核心本地商业-酒店旅行",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "1. 业务拓展：负责与国内外航空公司的商务合作，拓展航空资源，推动美团与航空公司在机票、服务等领域的深度合作。\n2. 战略合作：制定并执行与航空公司的合作策略，推动双方在流量、产品、技术、营销等方面的协同创新。\n3. 市场分析：分析航空市场动态、竞争格局及用户需求，制定相应的市场策略，提升美团在航空领域的市场份额。\n4. 商务谈判：主导与航空公司的商务谈判，确保合作条款的合理性和竞争力，推动合作协议的签署与落地。\n5. 项目管理：协调内部资源，推动合作项目的顺利实施，确保项目按时交付并达到预期目标。\n6. 客户关系维护：与航空公司保持长期稳定的合作关系，定期拜访客户，了解客户需求，提升客户满意度。\n7. 跨部门协作：与产品、技术、运营、市场等部门紧密合作，推动航空业务的产品优化和用户体验提升。",
+        "jobRequirement": "1. 学历背景：本科及以上学历，航空管理、市场营销、商务管理、经济学等相关专业优先。\n2. 工作经验：\n5年以上航空行业或OTA（在线旅游平台）或TO B、政府侧相关大客户工作经验，熟悉国企、航司、体制内企业业务决策流程及行业规则；\n有丰富的商务拓展、合作谈判经验，具备成功的合作案例。\n3. 行业知识：对航空市场有深刻理解，熟悉航空公司运营模式、票务系统、分销渠道及行业政策优先。\n4. 商务能力：具备优秀的商务谈判能力、沟通技巧和客户关系管理能力，能够独立完成商务合作的全流程。\n5. 数据分析：具备较强的数据分析能力，能够通过市场数据和用户行为分析，制定有效的业务策略。\n6. 团队协作：具备良好的跨部门协作能力，能够高效协调内外部资源，推动项目落地。\n7. 高效工作：能够在高强度、快节奏的工作环境中保持高效工作，具备较强的解决问题的能力。",
+        "precedence": null,
+        "highLight": "团队氛围良好，部门业务发展迅速，给个人充分的成长和晋升通道\n具备以下优先:\n• 有航空公司或OTA行业头部企业工作经验者优先；\n• 具备创新思维，能够提出具有前瞻性的合作模式和业务策略。",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787104988000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4402809516",
+        "name": "闪购-歪马-督导经理（山东/辽宁/吉林/黑龙江）",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "销售、客服与支持类",
+        "jobFamilyGroup": "销售",
+        "cityList": [
+          {
+            "code": null,
+            "name": "济南市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          },
+          {
+            "code": null,
+            "name": "沈阳市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          },
+          {
+            "code": null,
+            "name": "长春市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          },
+          {
+            "code": null,
+            "name": "哈尔滨市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "核心本地商业-闪购事业部",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "1.协助合作商组建和管理团队，辅导和监督合作商做好团队管理工作；\n2.对合作商各级人员形成有效赋能，在履约配送、推广获客、商品运营、门店经营等模块实现标准化管理、业绩达成和盈利管理；\n3.稽核门店在仓内管理履约体验地推获客标准化落地，提升各个环节效率；\n4.结合商管政策做上传下达，做好门店全生命周期管控，达成总部目标；\n5.收集行业和竞争信息，做好战场动态传达。\n6.负责管理省内各城市商及门店。",
+        "jobRequirement": "1.本科及以上学历，市场营销、商务管理或相关专业优先考虑。\n2.具备丰富的渠道管理经验，熟悉渠道销售流程和渠道拓展方法。\n3.具备较强的市场分析能力和数据分析能力，能够准确判断市场需求和销售趋势。\n4.具备良好的沟通能力和团队合作精神，能够与不同部门和合作伙伴进行有效沟通和协调。\n5.具备较强的计划和执行能力，能够制定并执行有效的渠道销售策略。\n6.具备较强的问题解决能力，保持良好的工作状态。",
+        "precedence": null,
+        "highLight": "1.能够接触到全面的渠道管理工作，为个人职业发展提供广阔的空间。\n2.可以与各类合作伙伴进行广泛的合作，提升沟通和协调能力。\n3.可以参与制定并执行渠道营销方案，提升销售业绩和市场份额。\n4.可以通过分析市场动态和销售数据，提供有针对性的销售策略和决策支持。\n5.可以在团队协作中提升自己的团队合作和领导能力。",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787104986000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4378750324",
+        "name": "快乐猴-门店经营分析",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "零售类",
+        "jobFamilyGroup": "门店",
+        "cityList": [
+          {
+            "code": null,
+            "name": "北京市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "食杂零售-快乐猴事业部",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "1. 经营分析与诊断：定期汇总并分析门店销售数据，输出经营分析报告，追踪门店核心经营指标（营业额、客单价、客流量、转化率等），识别异常波动并提出预警；\n2. 归因分析与赋能：通过深度经营分析、数据挖掘和行业研究，定位业务问题与增长机会，输出可执行的策略建议，对高/低绩效门店进行差异化归因分析，提炼可复用的增长经验；\n3. 专项牵头与落地实践：推进关键复杂专项，如新品上线分析、区域市场分析等，解决跨团队协作中的瓶颈问题，推动闭环管理，实现从策略到实践的高效转化；\n4. 跨部门协作：与财务、商品、供应链、商分以及前线团队等部门协作，推动跨团队成果落地，确保业务目标达成，为门店店长、区域负责人提供数据解读支持，辅助业务决策。",
+        "jobRequirement": "1. 本科及以上学历，统计学、数学、经济学等相关专业优先；\n2. 3年以上数据分析相关工作经验，极强的数据分析和逻辑推理能力，能独立完成复杂分析并撰写高质量报告；\n3. 具备良好的沟通协调能力，能够跨部门推动问题解决与策略落地；\n4. 工作细致、责任心强，能承受一定工作压力，具备良好的学习能力与自驱力；\n5. 有连锁零售/餐饮/服务行业经验者优先。\n6. 掌握基本的AI工具，使用工具提升工作流程效率。",
+        "precedence": null,
+        "highLight": "1. 加入快速发展的连锁品牌，参与门店规模化扩张与运营优化核心工作；\n2. 与资深运营团队深度合作，积累一线实战经验与行业洞察；\n3. 扁平化管理，成长空间大，有机会参与核心运营项目；\n4. 团队氛围积极，注重数据驱动与结果导向。",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787104978000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4366016490",
+        "name": "生鲜商品运营专家",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "零售类",
+        "jobFamilyGroup": "商品运营",
+        "cityList": [
+          {
+            "code": null,
+            "name": "北京市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "食杂零售-快驴事业部",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "1.基于生鲜品类特征，通过数据洞察定位增长的核心机会点，制定可落地的增长策略方案，建立全链路运营指标体系，为策略的规模增长目标负责。\n2.深度理解商品属性与客户需求，联动跨部门资源，搭建生鲜货盘，制定生鲜品质标准，迭代商家管理规则，推动商品供给变化。\n3.根据市场动态和业务需求，设计价格策略，确保价格竞争力，对价格执行效果进行跟踪分析，并通过数据分析挖掘问题，实现经营效率的提升。\n4.针对负责的策略和项目，能够建立数据监控模型，输出分析诊断报告，通过数据归因提出可行性改进方案，推动业务决策快速迭代。",
+        "jobRequirement": "1.5年以上电商/零售/快销品类运营背景，具备从策略拆解、设计目标指标体系，搭建运营机制，到推动落地的闭环管理实操经验。\n2.数据敏感度高，擅长从数据中洞察，归因分析等挖掘业务机会，形成解决方案并落地运营起来。\n3.较强的沟通资源撬动能力，主导过跨多个部门的复杂项目落地，擅长在资源受限情况下借力打力达成目标。\n4.主人翁意识，适应高强度工作节奏，抗挫能力强，持续不断的学习和创新能力。\n5.掌握基本的AI工具，使用工具提升工作流程效率。",
+        "precedence": null,
+        "highLight": "1.可以参与公司商品运营策略的制定和实施，对公司整体业务发展有重要影响；\n2.端到端完成参与品类规划到品类运营工作；（包括不限于商家运营、价格制定策略、货盘质量运营等）",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787104975000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4356134395",
+        "name": "到餐-全国大客户经理",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "销售、客服与支持类",
+        "jobFamilyGroup": "销售",
+        "cityList": [
+          {
+            "code": null,
+            "name": "北京市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          },
+          {
+            "code": null,
+            "name": "上海市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "核心本地商业-到餐事业部",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "1、负责推进全国头部正餐连锁品牌与美团在品牌营销、促销、用户运营等领域的深度商务合作。\n2、研究正餐行业特点，深入了解品牌的生意经营，帮助品牌制定专业的线上线下解决方案并协同落地运营。\n3、通过行业数据分析，品牌经营数据分析，线上经营数据分析指导客户线上线下经营迭代。\n4、在合作过程中，做好平台和商户的深入链接，能反向推动平台B端产品和C端产品的变革。\n5、深入洞察行业现状，打磨合作方法论，并预判行业趋势。",
+        "jobRequirement": "1、本科及以上学历，3年以上的销售或者市场经验，咨询行业、餐饮市场及互联网经历者优先。\n2、有很强的学习能力和适应能力，适应互联网行业的快速发展，精力充沛。",
+        "precedence": null,
+        "highLight": "1、拥有互联网（大厂）的工作经验。\n2、丰富的岗位、职能及跃迁机会。\n3、能够成为行业/领域的专家，提升个人影响力。\n4、锻炼自身的综合能力与水平。",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787104970000,
+        "tag": null,
+        "expiredTime": null,
+        "socialRecommendJob": null
+      },
+      {
+        "jobUnionId": "4346627453",
+        "name": "到餐-AI赋能运营专家",
+        "projectId": null,
+        "projectName": null,
+        "jobType": "3",
+        "jobSpecialCode": "5",
+        "jobSource": "1",
+        "jobStatus": "000",
+        "jobFamily": "运营类",
+        "jobFamilyGroup": "业务运营",
+        "cityList": [
+          {
+            "code": null,
+            "name": "北京市",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "workYear": null,
+        "department": [
+          {
+            "code": null,
+            "name": "核心本地商业-到餐事业部",
+            "children": null,
+            "sort": null,
+            "subCode": null,
+            "mapping": null,
+            "outerCode": null,
+            "bgNode": false
+          }
+        ],
+        "desc": "",
+        "departmentIntro": null,
+        "jobDuty": "负责 AI 技术方案的输出与落地，搭建销售场景下的智能工具与自动化流程。具体包括：基于业务需求设计 AI 解决方案，智能工单推送、绩效目标达成指引、营销智能链路等工具，将 AI 能力转化为可落地的产品或流程，与研发协同完成技术实现。",
+        "jobRequirement": "1. 业务诊断与流程梳理：深入调研销售部前后线的工作模式，识别各环节效率瓶颈与痛点完成端到端的业务流程梳理（SOP），为智能化改造提供清晰的业务逻辑基础。\n\n2. 智能化提效方案设计：设计并输出覆盖全链路的智能提效解决方案，确保方案既符合业务实际，又能带来可量化的效率提升（如缩短销售周期、降低人效成本等）。\n\n3. AI Agent 矩阵规划与落地： 针对销售部不同角色（一线销售、销售主管、后线等）的痛点，规划并设计专属的 AI Agent 解决方案。协同产品、研发或第三方AI技术团队，推进 Agent 的开发、测试、Prompt 调优及上线，确保工具的可用性与易用性。\n\n4. 运营推广与持续迭代：负责智能化方案及 Agent 工具在销售团队内部的培训、宣发与落地推广，降低员工使用门槛，提升工具渗透率。",
+        "precedence": null,
+        "highLight": "1. AI方向，机会多空间大\n2. 贴近业务，agent落地的场景",
+        "otherInfo": null,
+        "firstPostTime": null,
+        "refreshTime": 1787104966000,
         "tag": null,
         "expiredTime": null,
         "socialRecommendJob": null
@@ -5506,7 +5566,7 @@
       "pageNo": 2,
       "pageSize": 100,
       "totalPage": 24,
-      "totalCount": 2324
+      "totalCount": 2343
     },
     "traceId": null
   },

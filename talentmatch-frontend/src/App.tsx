@@ -21,7 +21,7 @@ import type { AssessmentViewModel } from "./types";
 import { isLoggedIn, getSavedUser, logout, authFetch, type AuthUser } from "./auth";
 import AuthGuard from "./components/auth/AuthGuard";
 import { CandidateAvatar } from "./components/common/CandidateAvatar";
-import { evaluateRequiredSkillCoverage, roleRequirementsFor } from "../match-engine";
+import { evaluateRequiredSkillCoverage, JOB_INTENT_LABEL_PATTERN, JOB_TITLE_CAPTURE_PATTERN, resolveRoleTemplateId, roleRequirementsFor } from "../match-engine";
 
 type Job = { id:string; name:string; description?:string };
 type Assessment = AssessmentViewModel;
@@ -36,7 +36,41 @@ type ExistingCandidate = {
   profileText?:string;
   avatar?:string;
   stage?:string;
+  latestAssessment?:{
+    id?:string;
+    jobId?:string;
+    jobTitle?:string;
+    score?:number;
+    matchLevel?:string;
+    skillGaps?:string[];
+    highlights?:string[];
+    radar?:{technical?:number;experience?:number;collaboration?:number;education?:number;softSkills?:number};
+    experienceMatch?:{relevance?:number;alignment?:number};
+    recommendation?:string;
+    scoreSource?:string;
+    scoreLocked?:boolean;
+    matching?:AssessmentViewModel["matching"];
+  };
+  recommendedJobs?:Array<{jobId:string;jobTitle:string;score:number}>;
 };
+
+function libraryAssessmentToResult(item:NonNullable<ExistingCandidate["latestAssessment"]>):Assessment{
+  const radar=item.radar||{};
+  const exp=item.experienceMatch||{relevance:item.score||0,alignment:item.score||0};
+  return {
+    score:Number(item.score)||0,
+    level:String(item.matchLevel||"已评估"),
+    industry:Number(exp.relevance)||Number(item.score)||0,
+    title:Number(exp.alignment)||Number(item.score)||0,
+    gaps:Array.isArray(item.skillGaps)?item.skillGaps:[],
+    strengths:Array.isArray(item.highlights)?item.highlights:[],
+    radar:[Number(radar.technical)||0,Number(radar.experience)||0,Number(radar.collaboration)||0,Number(radar.education)||0,Number(radar.softSkills)||0],
+    recommendation:item.recommendation,
+    scoreSource:item.scoreSource,
+    scoreLocked:item.scoreLocked,
+    matching:item.matching,
+  };
+}
 
 const MATCH_CARD_W = 268;
 const MATCH_CARD_COLLAPSED_H = 168;
@@ -419,8 +453,8 @@ const inferResumeFieldsClient=(text:string)=>{
   const surnames="李王张刘陈杨赵黄周吴徐孙马胡朱郭何罗高林郑梁谢唐许冯宋韩邓彭曹曾田萧潘袁蔡蒋余于杜叶程魏苏吕丁任卢姚钟姜崔谭陆范汪廖石金韦贾夏付方白邹孟熊秦邱江尹薛闫段雷侯龙史陶黎贺顾毛郝龚邵万钱严覃武戴莫孔沈董傅康乔文聂柳申向温樊安殷邢欧颜庄岳齐辛翟鲁褚阮童";
   const nameBlacklist=/简历|个人|电话|手机|邮箱|学校|大学|公司|岗位|职位|专业|学历|工程师|经理|主管|总监|专员|开发|前端|后端|算法|测试|运维|产品|设计|运营|技术|项目|经验|教育|工作/;
   const name=lines.map(line=>line.replace(/[^\u4e00-\u9fff]/g,"")).find(line=>/^[一-鿿]{2,4}$/.test(line)&&surnames.includes(line[0])&&!nameBlacklist.test(line))||"";
-  const intentTitle=(compact.match(/(?:求职意向|目标岗位|应聘岗位|期望职位|目标职位)[：:\s]*([^\n]{2,30})/i)||[])[1]||"";
-  const desiredJobTitle=normalizeJobTitle((intentTitle.replace(/[，,。；;|｜].*$/,"").trim()||(compact.match(/((?:资深|高级|中级|初级)?(?:前端|后端|全栈|Java|Go|Golang|Python|移动端|算法|数据|测试|运维|DevOps|产品|UI\/UX|设计|安全)(?:开发)?(?:工程师|经理|设计师|分析师|科学家|架构师))/i)||[])[1]||""));
+  const intentTitle=(compact.match(new RegExp(`${JOB_INTENT_LABEL_PATTERN.source}[：:\\s]*([^\\n]{2,40})`,"i"))||[])[1]||"";
+  const desiredJobTitle=normalizeJobTitle((intentTitle.replace(/[，,。；;|｜].*$/,"").trim()||(compact.match(JOB_TITLE_CAPTURE_PATTERN)||[])[1]||""));
   const skillKeywords=["Java","Python","Go","Golang","JavaScript","TypeScript","React","Vue","Angular","Node.js","Spring Boot","Spring","FastAPI","Kubernetes","Docker","MySQL","PostgreSQL","Redis","Kafka","Elasticsearch","微服务","分布式","机器学习","深度学习","NLP","LLM","RAG","PyTorch","TensorFlow","SQL","Linux","Git","HTML","CSS","性能优化"];
   const skills=skillKeywords.filter(skill=>compact.toLowerCase().includes(skill.toLowerCase())).slice(0,8);
   const yearsMatch=compact.match(/([一二三四五六七八九十\d]+)\s*年(?:以上|左右)?\s*(?:前端|后端|开发|工作|项目|经验)/);
@@ -434,7 +468,9 @@ const inferResumeFieldsClient=(text:string)=>{
 const matchJobOption=(title:string, options:Job[])=>{
   const normalized=normalizeJobTitle(title);
   if(!normalized)return undefined;
-  return options.find(option=>normalizeJobTitle(option.name)===normalized)
+  const resolvedId=resolveRoleTemplateId("", normalized);
+  return options.find(option=>option.id===resolvedId)
+    || options.find(option=>normalizeJobTitle(option.name)===normalized)
     || options.find(option=>normalizeJobTitle(option.name).includes(normalized)||normalized.includes(normalizeJobTitle(option.name)));
 };
 
@@ -447,7 +483,7 @@ const resolveEvaluateJob=(resumeText:string, cardJobTitle:string, options:Job[],
     return {job:matched, rematched:false, requestedScore, inferredScore:requestedScore, inferredTitle};
   }
   const inferredScore=evaluateRequiredSkillCoverage(roleRequirementsFor(inferred.id, inferred.name), resumeText).score;
-  if(requestedScore===0 && inferredScore>requestedScore){
+  if((requestedScore===0 || String(matched.id).startsWith("custom-")) && inferredScore>requestedScore){
     return {job:inferred, rematched:true, requestedScore, inferredScore, inferredTitle};
   }
   return {job:matched, rematched:false, requestedScore, inferredScore, inferredTitle};
@@ -996,21 +1032,23 @@ export default function App(){
       notify(`${existing.name||"该候选人"}已在画布中，已按简历意向更新目标岗位`);
       return;
     }
+    const stored=existing.latestAssessment;
     const skills=(existing.skills||[]).join("，");
     const years=existing.experienceYears?String(existing.experienceYears):"";
     const rawResume=existing.profileText||"";
     const inferred=inferResumeFieldsClient(rawResume||"");
-    const inferredJobTitle=normalizeJobTitle(inferred.desiredJobTitle||"");
+    const inferredJobTitle=normalizeJobTitle(stored?.jobTitle||inferred.desiredJobTitle||"");
     const inferredJobOption=inferredJobTitle?matchJobOption(inferredJobTitle, jobOptions):undefined;
-    const cardJob=inferredJobOption||job;
-    // #region agent log
-    fetch("http://127.0.0.1:7548/ingest/0f81154d-2635-4ba1-9239-2cb0d67fe146",{method:"POST",headers:{"Content-Type":"application/json","X-Debug-Session-Id":"ac4de3"},body:JSON.stringify({sessionId:"ac4de3",runId:"eval-debug",hypothesisId:"O6",location:"App.tsx:addExistingCandidateCard",message:"candidate target job inferred",data:{name:existing.name||"",currentJobId:job.id,currentJobTitle:job.name,inferredJobTitle,inferredJobId:inferredJobOption?.id||"",chosenJobId:cardJob.id,chosenJobTitle:cardJob.name},timestamp:Date.now()})}).catch(()=>{});
-    // #endregion
+    const cardJob=stored?.jobId
+      ? (jobOptions.find(option=>option.id===stored.jobId)||inferredJobOption||{id:stored.jobId,name:stored.jobTitle||job.name})
+      : (inferredJobOption||job);
+    const storedResult=stored&&Number.isFinite(Number(stored.score))?libraryAssessmentToResult(stored):null;
+    const cardId=crypto.randomUUID();
     setCardCounter(c=>c+1);
     setCandidateCards(prev=>{
       const pos=findFreeCardPosition(prev,workspaceSize.width/workspaceZoom,workspaceSize.height/workspaceZoom);
-      return [...prev,{
-        id:crypto.randomUUID(),
+      const card:CardData={
+        id:cardId,
         sourceCandidateId:existing.id,
         name:existing.name||"",
         avatar:existing.avatar,
@@ -1023,12 +1061,20 @@ export default function App(){
         targetJobId:cardJob.id,
         targetJobTitle:cardJob.name,
         x:pos.x,y:pos.y,
-        result:null,evaluating:false,
-      }];
+        result:storedResult,
+        evaluating:false,
+      };
+      if(storedResult){
+        card.resultPanel=defaultResultPanelNearCard(card, prev, workspaceSize.width/Math.max(workspaceZoom,0.1), workspaceSize.height/Math.max(workspaceZoom,0.1));
+      }
+      return [...prev,card];
     });
     setExistingCandidateId("");
     setLibraryOpen(false);
-    notify(`已添加已有候选人：${existing.name||"匿名候选人"}`);
+    if(storedResult) setLinkedCardId(cardId);
+    notify(storedResult
+      ?`已添加「${existing.name||"匿名候选人"}」，并带出「${stored?.jobTitle||cardJob.name}」${storedResult.score} 分评估结果`
+      :`已添加已有候选人：${existing.name||"匿名候选人"}`);
   },[candidateCards,existingCandidateId,existingCandidates,job,jobOptions,workspaceSize.height,workspaceSize.width,workspaceZoom]);
   const updateCard=useCallback((id:string,patch:Partial<CardData>)=>{
     setCandidateCards(prev=>prev.map(c=>c.id===id?{...c,...patch}:c));
@@ -1297,10 +1343,7 @@ export default function App(){
       let autoJobId = "_custom";
       let autoJobTitle = "";
       const desiredJobTitle=normalizeJobTitle(String(extracted.desiredJobTitle||""));
-      const desiredJobOption=desiredJobTitle
-        ? jobOptions.find(option=>normalizeJobTitle(option.name)===desiredJobTitle)
-          || jobOptions.find(option=>normalizeJobTitle(option.name).includes(desiredJobTitle)||desiredJobTitle.includes(normalizeJobTitle(option.name)))
-        : undefined;
+      const desiredJobOption=desiredJobTitle?matchJobOption(desiredJobTitle, jobOptions):undefined;
       if(desiredJobOption){
         autoJobId=desiredJobOption.id;
         autoJobTitle=desiredJobOption.name;
@@ -1484,7 +1527,7 @@ export default function App(){
             </button>
             {libraryOpen&&(
               <div className="match-sidebar__library-panel">
-                <p className="match-sidebar__library-hint">从人才库选用候选人</p>
+                <p className="match-sidebar__library-hint">从人才库选用候选人，可直接带出已保存的人岗评估结果</p>
                 {libraryCandidates.length?(
                   <div className="match-sidebar__library-list" role="listbox" aria-label="人才库候选人">
                     {libraryCandidates.map(item=>(
@@ -1506,7 +1549,10 @@ export default function App(){
                         />
                         <span>
                           <b>{item.name||"匿名候选人"}</b>
-                          <small>{item.stage||"人才库"} · {item.education||"学历待补充"} · {item.experienceYears||0} 年经验</small>
+                          <small>
+                            {item.stage||"人才库"} · {item.education||"学历待补充"} · {item.experienceYears||0} 年经验
+                            {typeof item.latestAssessment?.score==="number"?` · ${item.latestAssessment.jobTitle||"已评估"} ${item.latestAssessment.score}分`:""}
+                          </small>
                         </span>
                       </button>
                     ))}

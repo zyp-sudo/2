@@ -4,6 +4,8 @@ import test from "node:test";
 import {
   evaluateRequiredSkillCoverage,
   lockAssessmentToCoverage,
+  groupedDimensionScore,
+  unifiedRadarValues,
   roleRequirementsFor,
   type RoleRequirementSet,
 } from "../match-engine.ts";
@@ -19,7 +21,7 @@ test("computes the rounded weighted required-skill coverage score", () => {
     ],
   };
   const result = evaluateRequiredSkillCoverage(profile, "核心技能：Python\n项目经历：使用 Python 构建服务");
-  assert.equal(result.score, 67);
+  assert.equal(result.score, 59);
   assert.equal(result.numerator, 2);
   assert.equal(result.denominator, 3);
   assert.deepEqual(result.missingSkills.map((item) => item.skill), ["SQL"]);
@@ -31,6 +33,24 @@ test("returns zero and a configuration error for an empty required set", () => {
   assert.equal(result.score, 0);
   assert.equal(result.configurationValid, false);
   assert.match(result.configurationError || "", /必备技能集合为空/);
+});
+
+
+test("maps generic backend titles onto a skill dictionary instead of scoring zero", () => {
+  const generic = roleRequirementsFor("custom-后端开发工程师", "后端开发工程师");
+  assert.equal(generic.jobId, "backend");
+  assert.ok(generic.requirements.length > 0);
+  const javaBackend = roleRequirementsFor("custom-Java后端开发工程师", "Java后端开发工程师");
+  assert.equal(javaBackend.jobId, "java");
+  const unknown = roleRequirementsFor("custom-咖啡师", "咖啡师");
+  assert.equal(unknown.requirements.length, 0);
+  const javaCoverage = evaluateRequiredSkillCoverage(
+    roleRequirementsFor("custom-Java后端开发工程师", "Java后端开发工程师"),
+    "核心技能：Java、Spring Boot、MyBatis、MySQL、Redis、RabbitMQ\n项目经历：使用 Spring Boot 开发订单服务",
+  );
+  assert.equal(javaCoverage.configurationValid, true);
+  assert.ok(javaCoverage.score > 0);
+  assert.ok(javaCoverage.score <= 88);
 });
 
 
@@ -72,6 +92,8 @@ test("locks the deterministic score and gaps against model output", () => {
   const locked = lockAssessmentToCoverage({ score: 99, skillGaps: ["模型虚构缺口"], highlights: ["模型虚构经历"] }, coverage);
   assert.equal(locked.score, coverage.score);
   assert.equal(locked.scoreLocked, true);
+  assert.equal(locked.radar.technical, groupedDimensionScore(coverage, ["编程语言", "算法能力", "云原生", "架构能力", "数据能力"]));
+  assert.equal(locked.radar.experience, groupedDimensionScore(coverage, ["工程实践"]));
   assert.deepEqual(locked.skillGaps, coverage.missingSkills.slice(0, 5).map((item) => item.skill));
   assert.ok(!locked.highlights.some((item: string) => item.includes("模型虚构")));
 });
@@ -88,13 +110,30 @@ test("separates required coverage from a capped preferred-skill bonus", () => {
   };
   const requiredOnly = evaluateRequiredSkillCoverage(profile, "核心技能：Python");
   const withPreferred = evaluateRequiredSkillCoverage(profile, "核心技能：Python、Docker");
-  assert.equal(requiredOnly.requiredScore, 90);
+  assert.equal(requiredOnly.requiredScore, 80);
   assert.equal(requiredOnly.preferredBonus, 0);
-  assert.equal(requiredOnly.score, 90);
-  assert.equal(withPreferred.preferredBonus, 10);
-  assert.equal(withPreferred.score, 100);
+  assert.equal(requiredOnly.score, 80);
+  assert.equal(withPreferred.preferredBonus, 8);
+  assert.equal(withPreferred.score, 88);
+  assert.ok(withPreferred.score <= 88);
   assert.deepEqual(requiredOnly.missingSkills, []);
   assert.deepEqual(requiredOnly.missingPreferredSkills.map((item) => item.skill), ["Docker"]);
+});
+
+
+test("never publishes a perfect 100 from keyword coverage", () => {
+  const profile: RoleRequirementSet = {
+    jobId: "ceiling-test",
+    jobTitle: "全覆盖岗位",
+    requirements: [
+      { skill: "Python", aliases: ["Python"], weight: 1, dimension: "编程语言", kind: "required", prerequisites: [], sourceRequirement: "必须掌握 Python" },
+      { skill: "Docker", aliases: ["Docker"], weight: 1, dimension: "工程实践", kind: "preferred", prerequisites: [], sourceRequirement: "加分项：Docker" },
+    ],
+  };
+  const result = evaluateRequiredSkillCoverage(profile, "核心技能：Python、Docker");
+  assert.equal(result.score, 88);
+  assert.ok(result.score < 100);
+  assert.match(result.scoreMeaning, /上限 88/);
 });
 
 
@@ -114,5 +153,36 @@ test("rejects negated, planned and target-role mentions as skill evidence", () =
   ]) {
     assert.equal(evaluateRequiredSkillCoverage(profile, text).score, 0, text);
   }
-  assert.equal(evaluateRequiredSkillCoverage(profile, "项目经历：使用 Kubernetes 部署生产服务").score, 100);
+  assert.equal(evaluateRequiredSkillCoverage(profile, "项目经历：使用 Kubernetes 部署生产服务").score, 88);
+});
+
+
+test("unified radar uses the same 0-100 pentagon for every candidate", () => {
+  const chen = unifiedRadarValues({
+    configurationValid: true,
+    score: 100,
+    dimensionCoverage: [
+      { dimension: "编程语言", score: 100, matchedWeight: 1, totalWeight: 1 },
+      { dimension: "工程实践", score: 100, matchedWeight: 1, totalWeight: 1 },
+      { dimension: "数据能力", score: 100, matchedWeight: 1, totalWeight: 1 },
+      { dimension: "架构能力", score: 100, matchedWeight: 1, totalWeight: 1 },
+    ],
+  }, 100);
+  const lin = unifiedRadarValues({
+    configurationValid: true,
+    score: 66,
+    dimensionCoverage: [
+      { dimension: "编程语言", score: 73, matchedWeight: 3.7, totalWeight: 4.8 },
+      { dimension: "质量安全", score: 0, matchedWeight: 0, totalWeight: 1 },
+    ],
+  }, 66);
+  assert.equal(chen.length, 5);
+  assert.equal(lin.length, 5);
+  assert.deepEqual(chen, [100, 100, 100, 100, 100]);
+  assert.ok(lin[0] >= 70 && lin[0] < 85);
+  assert.equal(lin[4], 0);
+  assert.ok(chen.reduce((sum, item) => sum + item, 0) > lin.reduce((sum, item) => sum + item, 0));
+  const leftoverLin = [66, 66, 66, 80, 66];
+  const leftoverChen = [43, 41, 50, 50, 50];
+  assert.ok(leftoverLin.reduce((sum, item) => sum + item, 0) > leftoverChen.reduce((sum, item) => sum + item, 0));
 });

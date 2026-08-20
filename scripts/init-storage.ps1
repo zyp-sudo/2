@@ -12,6 +12,14 @@ function Assert-NativeSuccess([string]$Step) {
   }
 }
 
+$VenvPython = Join-Path $ProjectRoot ".venv\Scripts\python.exe"
+if (Test-Path -LiteralPath $VenvPython) {
+  $PythonExe = $VenvPython
+} else {
+  $PythonExe = (Get-Command python -ErrorAction Stop).Source
+}
+Write-Host ("    Storage Python: " + $PythonExe) -ForegroundColor DarkGray
+
 if ($SkipComposeUp) {
   Write-Host "==> Using existing MySQL, Neo4j, Elasticsearch and Milvus containers..." -ForegroundColor Cyan
 } else {
@@ -47,14 +55,19 @@ function Invoke-StorageSyncViaDocker {
   $network = docker inspect $MySQLContainer --format '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}' 2>$null
   if (-not $network) { throw "Cannot determine Docker network for $MySQLContainer" }
   Write-Host "    Running storage sync via Docker (network: $network)..." -ForegroundColor DarkGray
+  Write-Host "    Installing packages then syncing (output follows; first run can take several minutes)..." -ForegroundColor DarkGray
 
   $syncScript = @"
 import subprocess, sys
-subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-q',
+print('pip install storage deps...', flush=True)
+subprocess.check_call([sys.executable, '-m', 'pip', 'install',
     'pymysql', 'neo4j', 'sqlalchemy', 'elasticsearch>=8.13,<9',
     'python-dateutil', 'pydantic', 'pydantic-settings'])
+print('bootstrap_storage --sync...', flush=True)
 subprocess.check_call([sys.executable, 'scripts/bootstrap_storage.py', '--sync'])
+print('sync_mysql_to_es --auto...', flush=True)
 subprocess.check_call([sys.executable, 'scripts/sync_mysql_to_es.py', '--auto'])
+print('docker storage sync done', flush=True)
 "@
 
   $syncScriptBytes = [System.Text.Encoding]::UTF8.GetBytes($syncScript)
@@ -62,7 +75,9 @@ subprocess.check_call([sys.executable, 'scripts/sync_mysql_to_es.py', '--auto'])
 
   docker run --rm --network $network `
     -v "${ProjectRoot}:/workspace" `
+    -v "xh-talentmatch-pip-cache:/root/.cache/pip" `
     -w /workspace `
+    -e PYTHONUNBUFFERED=1 `
     -e MYSQL_URL="mysql+pymysql://root:password@$($MySQLContainer):3306/job_kg?charset=utf8mb4" `
     -e NEO4J_URI="bolt://$($Neo4jContainer):7687" `
     -e NEO4J_USERNAME="neo4j" `
@@ -81,7 +96,7 @@ $syncViaDocker = $false
 try {
   Write-Host "==> Incrementally synchronizing MySQL and Neo4j snapshots..." -ForegroundColor Cyan
   $ErrorActionPreference = "Stop"
-  python scripts/bootstrap_storage.py --sync
+  & $PythonExe scripts/bootstrap_storage.py --sync
   if ($LASTEXITCODE -ne 0) { throw "exit code $LASTEXITCODE" }
   Write-Host "    (host path)" -ForegroundColor DarkGray
 } catch {
@@ -93,7 +108,7 @@ if (-not $syncViaDocker) {
   try {
     Write-Host "==> Synchronizing MySQL job_postings to Elasticsearch..." -ForegroundColor Cyan
     $ErrorActionPreference = "Stop"
-    python scripts/sync_mysql_to_es.py --auto
+    & $PythonExe scripts/sync_mysql_to_es.py --auto
     if ($LASTEXITCODE -ne 0) { throw "exit code $LASTEXITCODE" }
     Write-Host "    (host path)" -ForegroundColor DarkGray
   } catch {

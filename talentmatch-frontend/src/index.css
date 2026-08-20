@@ -208,6 +208,7 @@ main { padding:32px; display:grid; grid-template-columns:repeat(12,minmax(0,1fr)
 .radar-line { stroke:rgba(255,255,255,.04); stroke-width:1; }
 .radar-value { fill:rgba(173,163,218,.22); stroke:#8063ff; stroke-width:2; }
 .radar-wrap text { fill:#c0bcd0; font-size:13px; font-weight:600; }
+.radar-wrap text.radar-scale { fill:#98a2b3; font-size:9px; font-weight:500; }
 
 /* Layout */
 .input-panel { grid-column:span 4; padding:32px; display:flex; flex-direction:column; min-height:calc(100vh - 188px); }
@@ -4014,6 +4015,85 @@ textarea:focus, input:focus, select:focus {
   font-size: 12px;
   color: #555;
   line-height: 1.6;
+}
+
+.comp-evidence__sources-btn {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  text-align: inherit;
+  text-decoration: none;
+  vertical-align: baseline;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.comp-evidence__sources-btn:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: 2px;
+}
+
+.comp-evidence__source-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.comp-evidence__source-list-item {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .03);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.comp-evidence__source-list-item:hover {
+  background: rgba(255, 255, 255, .06);
+}
+
+.comp-evidence__source-list-item b {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.comp-evidence__source-list-item small {
+  color: #9a96a6;
+  font-size: 12px;
+}
+
+.comp-evidence__source-citations {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.comp-evidence__source-cite {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 10px;
+}
+
+.comp-evidence__source-cite b {
+  font-size: 14px;
+}
+
+.comp-evidence__source-cite small {
+  color: #9a96a6;
+  font-size: 12px;
 }
 
 .comp-evidence__no-source {
